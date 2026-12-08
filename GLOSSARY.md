@@ -8,7 +8,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Customer**: A person who writes to a **Business** through a **Customer channel**. _Avoid_: User, end user, client
 
-**Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket. _Avoid_: Agent, support agent, staff
+**Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket or write an **Internal note**. _Avoid_: Agent, support agent, staff
 
 **Business admin**: A person who manages a **Business**'s knowledge, configuration, and metrics in the console. _Avoid_: Admin user
 
@@ -45,6 +45,8 @@ Customer support for a business: an AI answers its customers, and operators take
 **Claim**: An **Operator** taking an Open **Ticket**, which makes them its **Owner**. _Avoid_: Assign (an Operator assigns a Ticket to someone else)
 
 **Owner**: The one **Operator** who replies to the **Customer** on a **Ticket**. _Avoid_: Assignee
+
+**Internal note**: A message an **Operator** other than the **Owner** writes in a **Ticket**'s thread. It is stored with the Ticket, never sent to the **Customer**, and kept out of every **Agent run**'s prompt. It is not a **Message**, because it isn't part of the **Conversation**. _Avoid_: Comment, private message
 
 ## AI
 

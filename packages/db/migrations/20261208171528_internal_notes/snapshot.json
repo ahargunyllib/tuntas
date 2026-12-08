@@ -1,0 +1,386 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea8b2adc-cbfc-457e-9998-a0b854c952ce",
+  "prevIds": [
+    "ee510b59-d2f0-4872-bf0a-b710bcbaa995"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "internal_notes"
+      ],
+      "writes": [
+        "s|tbl|public.internal_notes",
+        "n|tbl|public.internal_notes",
+        "e|tbl|public.internal_notes",
+        "n|rel|public.internal_notes",
+        "n|type|public.internal_notes",
+        "n|rel|public.internal_notes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "internal_notes",
+        "internal_notes_external_idx"
+      ],
+      "writes": [
+        "s|idx|public.internal_notes_external_idx",
+        "n|idx|public.internal_notes_external_idx",
+        "e|idx|public.internal_notes_external_idx",
+        "n|rel|public.internal_notes_external_idx"
+      ],
+      "reads": [
+        "n|tbl|public.internal_notes",
+        "n|sch|public",
+        "n|col|public.internal_notes.ticket_id",
+        "n|col|public.internal_notes.external_channel",
+        "n|col|public.internal_notes.external_message_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "internal_notes"
+      ],
+      "writes": [
+        "s|fk|public.internal_notes.internal_notes_business_id_businesses_id_fkey",
+        "n|fk|public.internal_notes.internal_notes_business_id_businesses_id_fkey",
+        "e|fk|public.internal_notes.internal_notes_business_id_businesses_id_fkey",
+        "n|con|public.internal_notes.internal_notes_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.internal_notes",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.internal_notes.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "internal_notes"
+      ],
+      "writes": [
+        "s|fk|public.internal_notes.internal_notes_ticket_id_tickets_id_fkey",
+        "n|fk|public.internal_notes.internal_notes_ticket_id_tickets_id_fkey",
+        "e|fk|public.internal_notes.internal_notes_ticket_id_tickets_id_fkey",
+        "n|con|public.internal_notes.internal_notes_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.internal_notes",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.internal_notes.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "internal_notes"
+      ],
+      "writes": [
+        "s|fk|public.internal_notes.internal_notes_operator_id_operators_id_fkey",
+        "n|fk|public.internal_notes.internal_notes_operator_id_operators_id_fkey",
+        "e|fk|public.internal_notes.internal_notes_operator_id_operators_id_fkey",
+        "n|con|public.internal_notes.internal_notes_operator_id_operators_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.internal_notes",
+        "n|sch|public",
+        "n|tbl|public.operators",
+        "n|sch|public",
+        "n|col|public.internal_notes.operator_id",
+        "n|col|public.operators.id",
+        "e|uniqueness|public.operators.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "internal_notes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "ticket_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "operator_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "external_channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "external_message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "internal_notes_external_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "external_channel",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "external_message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "internal_notes_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "internal_notes_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "internal_notes_operator_id_operators_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "operator_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operators",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "internal_notes",
+        "name": "internal_notes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
