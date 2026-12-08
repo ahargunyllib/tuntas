@@ -17,6 +17,7 @@ export {
 export type {
   Conversation,
   ConversationMessage,
+  ConversationSummary,
   KnowledgeDocument,
   QueuedTicket,
   Ticket,

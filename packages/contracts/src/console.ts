@@ -102,6 +102,8 @@ export const consoleProcedures = {
 
 export type KnowledgeDocument = z.infer<typeof knowledgeDocumentSchema>;
 
+export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
+
 export type Conversation = z.infer<typeof conversationSchema>;
 
 export type ConversationMessage = z.infer<typeof conversationMessageSchema>;

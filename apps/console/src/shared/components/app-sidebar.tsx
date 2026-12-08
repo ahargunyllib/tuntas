@@ -3,6 +3,7 @@ import {
   BookOpenIcon,
   ComponentIcon,
   HouseIcon,
+  MessagesSquareIcon,
   TicketIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -21,7 +22,7 @@ import {
 } from "@/shared/components/ui/sidebar";
 
 interface NavItem {
-  to: "/" | "/knowledge" | "/tickets" | "/components";
+  to: "/" | "/knowledge" | "/conversations" | "/tickets" | "/components";
   label: string;
   icon: LucideIcon;
 }
@@ -32,6 +33,11 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/", label: "Home", icon: HouseIcon },
       { to: "/knowledge", label: "Knowledge", icon: BookOpenIcon },
+      {
+        to: "/conversations",
+        label: "Conversations",
+        icon: MessagesSquareIcon,
+      },
       { to: "/tickets", label: "Tickets", icon: TicketIcon },
     ],
   },
