@@ -1,4 +1,29 @@
-# Tuntas
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logos/tuntas-lockup-dark.svg">
+    <img src="docs/brand/logos/tuntas-lockup.svg" alt="tuntas" width="240">
+  </picture>
+</p>
+
+<p align="center"><strong>Support that sees it through.</strong></p>
+
+---
+
+Tuntas is an AI customer support platform for any kind of business. Customers keep talking to the business through the channels it already uses. The AI answers and investigates using the business's own knowledge and systems, and escalates to a human operator when it can't safely proceed. Operators handle escalations and approvals from a shared queue, with a summary of what the AI already did.
+
+_Tuntas_ is Indonesian for "done, seen through to the end". The goal is to resolve issues, not just answer messages.
+
+## Status
+
+Early development. This is a learning project for AI engineering, not a commercial product.
+
+## Docs
+
+- [Product overview](docs/product.md): the problem, scope, and how the product works
+- [Brand](docs/brand/BRAND.md): logo, colors, typography, and voice
+- [Architecture decisions](docs/adr/): why things are built the way they are
+
+## Development
 
 A Vite+ monorepo.
 
@@ -6,8 +31,6 @@ A Vite+ monorepo.
 | ---------------- | --------------------------------------------------------- |
 | `apps/website`   | The website                                               |
 | `packages/utils` | `@tuntas/utils`, shared helpers (internal, not versioned) |
-
-## Development
 
 Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`), then:
 
