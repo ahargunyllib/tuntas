@@ -13,13 +13,14 @@ import {
 import type { ButtonInteraction, Message } from "discord.js";
 import { z } from "zod";
 
+import type { ButtonPress } from "./button-press.ts";
 import { answerClaim } from "./claim.ts";
-import type { ClaimPress } from "./claim.ts";
 import { failureMessage } from "./failure-message.ts";
+import { answerMove } from "./move.ts";
 import type { OperatorCallOptions } from "./operator-call.ts";
 import { DiscordRequestFailed } from "./queue-channel.ts";
 import type { QueueChannel } from "./queue-channel.ts";
-import { CLAIM_BUTTON_ID } from "./render.ts";
+import { CLAIM_BUTTON_ID, moveOfButton } from "./render.ts";
 import { forwardThreadMessage } from "./thread-message.ts";
 import type { ThreadMessage } from "./thread-message.ts";
 
@@ -154,7 +155,7 @@ export const createQueueChannel = (
   };
 };
 
-const toClaimPress = (interaction: ButtonInteraction): ClaimPress => ({
+const toButtonPress = (interaction: ButtonInteraction): ButtonPress => ({
   threadId: interaction.message.id,
   operator: {
     externalId: interaction.user.id,
@@ -221,12 +222,22 @@ export const listenToOperators = (
   };
 
   client.on(Events.InteractionCreate, (interaction) => {
-    if (
-      interaction.isButton() &&
-      interaction.customId === CLAIM_BUTTON_ID &&
-      interaction.channelId === queueChannelId
-    ) {
-      void track(answerClaim(toClaimPress(interaction), options));
+    if (!interaction.isButton() || interaction.channelId !== queueChannelId) {
+      return;
+    }
+
+    if (interaction.customId === CLAIM_BUTTON_ID) {
+      void track(answerClaim(toButtonPress(interaction), options));
+
+      return;
+    }
+
+    const move = moveOfButton.safeParse(interaction.customId);
+
+    if (move.success) {
+      void track(
+        answerMove({ ...toButtonPress(interaction), move: move.data }, options)
+      );
     }
   });
 

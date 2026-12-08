@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { renderTicketCard } from "../src/render.ts";
+import {
+  CLAIM_BUTTON_ID,
+  moveOfButton,
+  renderCardUpdate,
+  renderTicketCard,
+} from "../src/render.ts";
 import { openTicket } from "./fixtures.ts";
 
 const EMBED_TOTAL_LIMIT = 6000;
@@ -62,5 +67,44 @@ describe(renderTicketCard, () => {
       "—",
       "—",
     ]);
+  });
+});
+
+const buttonsOn = (
+  status: Parameters<typeof renderCardUpdate>[0]["status"],
+  ownerName: string | null
+) =>
+  renderCardUpdate({
+    commandId: "cmd_update",
+    kind: "update_ticket",
+    threadId: "1300000000000000000",
+    ticketNumber: "TCK-1042",
+    status,
+    ownerName,
+  }).components.flatMap(({ components }) =>
+    components.map((button) =>
+      "custom_id" in button ? button.custom_id : null
+    )
+  );
+
+describe(renderCardUpdate, () => {
+  it("offers Claim on an Open Ticket without an Owner", () => {
+    expect(buttonsOn("open", null)).toStrictEqual([CLAIM_BUTTON_ID]);
+  });
+
+  it("offers the Owner's three moves on an In progress Ticket", () => {
+    expect(
+      buttonsOn("in_progress", "Ayu").map((customId) =>
+        moveOfButton.parse(customId)
+      )
+    ).toStrictEqual(["release", "wait_on_customer", "resolve"]);
+  });
+
+  it("offers nothing while a Ticket waits on the Customer, is Resolved, or is Closed", () => {
+    expect([
+      ...buttonsOn("waiting_on_customer", "Ayu"),
+      ...buttonsOn("resolved", "Ayu"),
+      ...buttonsOn("closed", "Ayu"),
+    ]).toStrictEqual([]);
   });
 });

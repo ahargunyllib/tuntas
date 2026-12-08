@@ -1,10 +1,12 @@
-import type { OutboxCommand } from "@tuntas/contracts";
+import { operatorMoveSchema } from "@tuntas/contracts";
+import type { OperatorMove, OutboxCommand } from "@tuntas/contracts";
 import { ButtonStyle, ComponentType } from "discord.js";
 import type {
   APIActionRowComponent,
   APIButtonComponent,
   APIEmbed,
 } from "discord.js";
+import { z } from "zod";
 
 type OpenTicket = Extract<OutboxCommand, { kind: "open_ticket" }>;
 
@@ -31,6 +33,17 @@ export interface ThreadPost {
 }
 
 export const CLAIM_BUTTON_ID = "ticket:claim";
+
+const MOVE_BUTTON_PREFIX = "ticket:move:";
+
+export const moveButtonId = (move: OperatorMove) =>
+  `${MOVE_BUTTON_PREFIX}${move}`;
+
+export const moveOfButton = z
+  .string()
+  .startsWith(MOVE_BUTTON_PREFIX)
+  .transform((customId) => customId.slice(MOVE_BUTTON_PREFIX.length))
+  .pipe(operatorMoveSchema);
 
 const MESSAGE_CONTENT_LIMIT = 2000;
 const THREAD_NAME_LIMIT = 100;
@@ -89,20 +102,51 @@ const claimRow: APIActionRowComponent<APIButtonComponent> = {
   ],
 };
 
+const MOVE_BUTTONS: {
+  move: OperatorMove;
+  label: string;
+  style: ButtonStyle.Primary | ButtonStyle.Secondary | ButtonStyle.Success;
+}[] = [
+  { move: "release", label: "Release", style: ButtonStyle.Secondary },
+  {
+    move: "wait_on_customer",
+    label: "Wait on customer",
+    style: ButtonStyle.Primary,
+  },
+  { move: "resolve", label: "Resolve", style: ButtonStyle.Success },
+];
+
+const moveRow: APIActionRowComponent<APIButtonComponent> = {
+  type: ComponentType.ActionRow,
+  components: MOVE_BUTTONS.map(({ move, label, style }) => ({
+    type: ComponentType.Button,
+    custom_id: moveButtonId(move),
+    style,
+    label,
+  })),
+};
+
+const cardButtons = (status: TicketStatus, ownerName: string | null) => {
+  if (status === "open" && ownerName === null) {
+    return [claimRow];
+  }
+
+  return status === "in_progress" ? [moveRow] : [];
+};
+
 const renderCardContent = (
   ticketNumber: string,
   status: TicketStatus,
   ownerName: string | null
 ): CardContent => {
   const owner = ownerName === null ? "Unclaimed" : `Owner: ${ownerName}`;
-  const claimable = status === "open" && ownerName === null;
 
   return {
     content: truncate(
       `**${ticketNumber}** · ${STATUS_LABELS[status]} · ${owner}`,
       MESSAGE_CONTENT_LIMIT
     ),
-    components: claimable ? [claimRow] : [],
+    components: cardButtons(status, ownerName),
   };
 };
 
