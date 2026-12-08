@@ -6,12 +6,14 @@ import type { EvlogOrpcContext } from "evlog/orpc";
 
 import type { FindConsoleBusiness } from "./modules/console/business.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
+import type { ConsoleSignIn } from "./modules/sign-in/auth.ts";
 
 export interface ServerDependencies {
   db: DB;
   outboxRelay: OutboxRelay;
   wakeAgentRuns: (() => void) | null;
   findConsoleBusiness: FindConsoleBusiness;
+  consoleSignIn: ConsoleSignIn;
 }
 
 export type ServerContext = EvlogOrpcContext &

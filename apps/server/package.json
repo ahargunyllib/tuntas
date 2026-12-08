@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ai-sdk/otel": "catalog:",
+    "@better-auth/drizzle-adapter": "catalog:",
     "@hono/node-server": "catalog:",
     "@openrouter/ai-sdk-provider": "catalog:",
     "@opentelemetry/api": "catalog:",
@@ -27,6 +28,7 @@
     "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",
     "ai": "catalog:",
+    "better-auth": "catalog:",
     "better-result": "catalog:",
     "drizzle-orm": "catalog:",
     "evlog": "catalog:",
