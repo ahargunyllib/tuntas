@@ -48,7 +48,8 @@ COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/packages/db/migrations ./apps/server/migrations
 WORKDIR /app/apps/server
 EXPOSE 3000
-CMD ["node", "--enable-source-maps", "dist/main.mjs"]
+# OpenTelemetry loads before the app, so it can patch http, pg, and undici (ADR-017).
+CMD ["node", "--enable-source-maps", "--import", "./dist/instrumentation.mjs", "dist/main.mjs"]
 
 FROM node AS discord-bot
 COPY --from=deps-discord-bot /app/node_modules ./node_modules

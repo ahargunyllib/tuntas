@@ -28,6 +28,13 @@
         dest: "{{ app_dir }}/compose.yaml"
         mode: "0640"
 
+    - name: Copy the Jaeger config
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../docker/jaeger"
+        dest: "{{ app_dir }}/docker/"
+        mode: "0644"
+        directory_mode: "0755"
+
     - name: Write the environment file
       ansible.builtin.template:
         src: app.env.j2

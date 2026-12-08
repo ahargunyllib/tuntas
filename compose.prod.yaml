@@ -1,7 +1,8 @@
 # Production: every app, PostgreSQL, and Caddy on one host (ADR-013).
 #   Locally:  POSTGRES_PASSWORD=dev docker compose -f compose.prod.yaml up --build
 #   On the host, the deploy step pulls the images CI built (TUNTAS_TAG) instead of building.
-# Only `web` publishes ports. Docker-published ports bypass the host firewall.
+# Only `web` publishes public ports. Docker-published ports bypass the host firewall, so
+# Jaeger's UI binds to the host's loopback and is opened through an SSH tunnel (ADR-017).
 name: tuntas
 
 x-app: &app
@@ -30,6 +31,10 @@ services:
     <<: *app
     image: ghcr.io/ahargunyllib/tuntas-server:${TUNTAS_TAG:-latest}
     build: { context: ., target: server }
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
     healthcheck:
       test:
         - CMD
@@ -90,7 +95,23 @@ services:
       timeout: 5s
       retries: 10
 
+  # Stores traces from the server (ADR-017). The server keeps running when it is down.
+  jaeger:
+    restart: unless-stopped
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    command: ["--config", "/etc/jaeger/config.yaml"]
+    environment:
+      # Jaeger traces itself to localhost:4317 by default, which doesn't exist here.
+      OTEL_TRACES_SAMPLER: always_off
+    ports:
+      - "127.0.0.1:16686:16686"
+    volumes:
+      - ./docker/jaeger/config.yaml:/etc/jaeger/config.yaml:ro
+      # The image runs as uid 10001, and only /var/tmp is writable for it.
+      - jaeger-data:/var/tmp
+
 volumes:
   caddy-data:
   caddy-config:
   postgres-data:
+  jaeger-data:

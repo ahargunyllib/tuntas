@@ -76,11 +76,21 @@ Check the `ssh-keyscan` output against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519
 
 ## Things to know
 
-- **Docker-published ports bypass UFW.** Only Caddy may publish ports (80 and 443). Other services stay on the Compose network. Never publish PostgreSQL.
+- **Docker-published ports bypass UFW.** Only Caddy publishes public ports (80 and 443). Jaeger's UI binds to `127.0.0.1:16686` only (ADR-017). Other services stay on the Compose network. Never publish PostgreSQL.
 - **`deploy` is root-equivalent** (passwordless sudo and the `docker` group). Guard every key in `keys/`, including the CI key in GitHub.
 - **GHCR packages start private.** After the first release, make each `tuntas-*` package public, or the pull fails.
 - **Docker doesn't update automatically.** Its packages are outside Ubuntu's security pocket, and an update restarts every container. Run `sudo apt upgrade` by hand.
 - **Lost the key?** Use the provider's web console to log in and fix `~deploy/.ssh/authorized_keys`.
+
+## Traces
+
+The server sends traces to Jaeger on the host (ADR-017). Its UI isn't public. Open it through an SSH tunnel, then browse to http://localhost:16686:
+
+```bash
+ssh -N -L 16686:localhost:16686 deploy@<ip>
+```
+
+Traces are kept for 7 days (`docker/jaeger/config.yaml`), in the `jaeger-data` volume. They aren't backed up.
 
 ## Test locally
 

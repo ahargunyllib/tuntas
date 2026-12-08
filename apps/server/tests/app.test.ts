@@ -1,3 +1,5 @@
+import { context, trace } from "@opentelemetry/api";
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
@@ -15,6 +17,8 @@ initLogger({
     events.push(event);
   },
 });
+
+new NodeTracerProvider().register();
 
 const app = createApp();
 
@@ -75,6 +79,21 @@ describe(createApp, () => {
       level: "warn",
       operation: "system.ping",
       error: { message: "Input validation failed", cause: undefined },
+    });
+  });
+
+  it("links the wide event to the active trace", async () => {
+    const span = trace.getTracer("test").startSpan("request");
+    const spanContext = trace.setSpan(context.active(), span);
+
+    await context.with(spanContext, async () => {
+      await client.system.ping({ from: "test" });
+    });
+    span.end();
+
+    expect(events[0]).toMatchObject({
+      traceId: span.spanContext().traceId,
+      spanId: span.spanContext().spanId,
     });
   });
 

@@ -7,6 +7,7 @@ These rules apply to `apps/server/src`. The server is the only app with state (A
 ```text
 apps/server/src/
 ├── main.ts           # process entry: parse env, start the server, shut down
+├── instrumentation.ts # loaded with --import before main.ts: OpenTelemetry (ADR-017)
 ├── app.ts            # Hono composition root: middleware, /health, the RPC handler
 ├── orpc.ts           # the implementer: implement(contract) with shared middleware
 ├── router.ts         # joins the module routers into the contract implementation

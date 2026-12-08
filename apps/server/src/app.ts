@@ -4,7 +4,7 @@ import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 
 import { router } from "./router.ts";
-import { logRefusalsAsWarnings } from "./wide-event.ts";
+import { enrichWideEvent } from "./wide-event.ts";
 
 const RPC_PREFIX = "/rpc";
 
@@ -14,7 +14,7 @@ export const createApp = () => {
 
   app.get("/health", (c) => c.json({ status: "ok" }));
 
-  app.use(evlog({ enrich: logRefusalsAsWarnings }));
+  app.use(evlog({ enrich: enrichWideEvent }));
 
   app.all(`${RPC_PREFIX}/*`, async (c) => {
     const { matched, response } = await rpc.handle(c.req.raw, {

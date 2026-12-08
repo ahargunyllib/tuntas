@@ -10,7 +10,7 @@ A wide event is for debugging. An **Event** in the glossary is a domain record i
 | --- | --- |
 | evlog Hono middleware (`app.ts`) | `requestId`, `method`, `path`, `status`, `durationMs`, `level`, `timestamp`, `service`, `environment`, `error` |
 | evlog oRPC middleware (`router.ts`) | `operation`: the procedure path, such as `system.ping` |
-| `logRefusalsAsWarnings` (`wide-event.ts`) | lowers a 4xx to `warn` and drops `error.cause`, which holds the rejected input |
+| `enrichWideEvent` (`wide-event.ts`) | lowers a 4xx to `warn` and drops `error.cause`, which holds the rejected input; adds `traceId` and `spanId` of the active span |
 | Procedures | business context, set with `context.log.set(...)` |
 
 `/health` is registered before the middleware, so it logs nothing.
@@ -29,8 +29,19 @@ Each agent run and each outbox delivery gets its own wide event when that code l
 - Start it with `createRequestLogger` from `evlog`, set `operation` (`agent_run`, `outbox_delivery`) and the record's ID, and `emit()` it in a `finally`.
 - For an agent run, wrap the model with `createAILogger` from `evlog/ai` to record model, tokens, tool calls, and cost. Keep its `prompt`, `output`, and `toolInputs` capture off.
 
+## Traces
+
+The production image loads OpenTelemetry before the app (`src/instrumentation.ts`, [ADR-017](../adr/0017-opentelemetry-traces-in-jaeger.md)). It traces incoming HTTP requests (not `/health`), each oRPC procedure with its steps (`@orpc/otel`), `pg` queries, and outgoing `fetch`, and exports them to Jaeger.
+
+- A wide event's `traceId` finds the same request in Jaeger.
+- Background work starts its own root span, the same unit as its wide event.
+- Span attributes follow the logging rule: IDs, states, counts, and outcomes only.
+- The AI SDK records prompts and outputs by default. Register `@ai-sdk/otel` with `registerTelemetry`, and pass `telemetry: { functionId, recordInputs: false, recordOutputs: false }` on every call.
+- Drizzle has no spans of its own (its tracing is compiled out). Queries show up through the `pg` instrumentation.
+- `vp run dev` and tests don't load the SDK, so they need no Jaeger. Tests that need a span register a `NodeTracerProvider` (`apps/server/tests/app.test.ts`).
+
 ## Reading events
 
 - **Development:** `vp run dev` prints each event, pretty, to the terminal.
-- **Production:** `NODE_ENV=production` prints one JSON line per event to stdout. Filter by `requestId`, `operation`, or `level`.
+- **Production:** `NODE_ENV=production` prints one JSON line per event to stdout. Filter by `requestId`, `operation`, `level`, or `traceId`. Traces are in Jaeger (see `infra/README.md`).
 - **Tests:** call `initLogger({ silent: true, drain })` and assert on the drained events (`apps/server/tests/app.test.ts`).
