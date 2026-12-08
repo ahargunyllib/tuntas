@@ -96,6 +96,10 @@ Every customer conversation is recorded, together with its outcome (resolved by 
 
 This keeps the queue limited to work that needs a person, while the conversation records still let us measure how the AI performs on the conversations it handles alone.
 
+- A conversation ends after 24 hours without a message (configurable per business). The customer's next message starts a new one.
+- A conversation that produced a ticket ends as escalated.
+- **After an escalation, the AI steps back.** It tells the customer once that a person will take over, then stays silent while the ticket is Open or In progress. The customer's messages go to the ticket, so the operator sees them.
+
 ### States
 
 ```mermaid
@@ -138,8 +142,9 @@ stateDiagram-v2
 ### Operator workflow
 
 - **Pull model:** Operators take tickets from the shared queue themselves, or one operator assigns a ticket to another manually. The system never assigns tickets automatically.
+- **Anyone who can see the queue can claim.** There is no separate operator signup: claiming a ticket for the first time registers the operator.
 - **Unclaimed reminder:** A pull model risks tickets that nobody picks up. If a ticket stays Open longer than a configured time, the platform pings the operators.
-- **One owner per ticket:** The owner is the only one who replies to the customer, so the customer never gets two different answers. Other operators can add internal notes.
+- **One owner per ticket:** The owner is the only one who replies to the customer, so the customer never gets two different answers. In the ticket's thread, the owner's messages go to the customer, and other operators' messages stay as internal notes.
 - **Handing off:** An operator who can't handle a ticket hands it to another operator or releases it back to the queue.
 - **Handoff summary:** Before taking over, the operator sees a summary instead of the full transcript:
   - what the customer wants
