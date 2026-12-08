@@ -26,3 +26,15 @@ export const findBusinessAdmin = async (
 
   return { status: "signed_in", businessAdmin: user };
 };
+
+export const signInLogFields = (found: BusinessAdminLookup) => {
+  if (found.status === "signed_in") {
+    return { status: found.status, userId: found.businessAdmin.id };
+  }
+
+  if (found.status === "not_allowed") {
+    return { status: found.status, userId: found.userId };
+  }
+
+  return { status: found.status };
+};

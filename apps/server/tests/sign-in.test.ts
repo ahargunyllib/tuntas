@@ -1,13 +1,8 @@
-import { betterAuth } from "better-auth";
-import { testUtils } from "better-auth/plugins";
 import { initLogger } from "evlog";
 import type { WideEvent } from "evlog";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { betterAuthOptions } from "../src/modules/sign-in/auth.ts";
-import { resolveSignInSettings } from "../src/modules/sign-in/settings.ts";
-import type { SignInEnv } from "../src/modules/sign-in/settings.ts";
-import { createHarness } from "./harness.ts";
+import { createHarness, signInEnv, uniqueEmail } from "./harness.ts";
 
 const events: WideEvent[] = [];
 
@@ -18,44 +13,7 @@ initLogger({
   },
 });
 
-const { db, app, appWithSignIn, clientOf, close } = createHarness();
-
-const BASE_URL = "http://localhost";
-
-const signInEnv = (allowedEmails: string[]): SignInEnv => ({
-  BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
-  BETTER_AUTH_URL: BASE_URL,
-  GOOGLE_CLIENT_ID: "google-client-id",
-  GOOGLE_CLIENT_SECRET: "google-client-secret",
-  CONSOLE_ALLOWED_EMAILS: allowedEmails.join(","),
-});
-
-const testAuthFor = (env: SignInEnv) => {
-  const resolved = resolveSignInSettings(env);
-
-  if (resolved.status === "unavailable") {
-    throw new Error("The test sign-in settings are incomplete");
-  }
-
-  return betterAuth({
-    ...betterAuthOptions(db, resolved.settings),
-    plugins: [testUtils()],
-  });
-};
-
-const uniqueEmail = () => `admin-${crypto.randomUUID()}@example.com`;
-
-const signInAs = async (env: SignInEnv, email: string) => {
-  const { test } = await testAuthFor(env).$context;
-
-  const user = await test.saveUser(
-    test.createUser({ email, name: "Sari", image: null })
-  );
-
-  const { headers } = await test.login({ userId: user.id });
-
-  return Object.fromEntries(headers);
-};
+const { app, appWithSignIn, clientOf, signInAs, close } = createHarness();
 
 describe("sign-in status", () => {
   beforeEach(() => {

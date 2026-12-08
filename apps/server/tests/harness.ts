@@ -10,13 +10,29 @@ import {
 } from "@tuntas/db";
 import type { BusinessId } from "@tuntas/db";
 import { testDatabaseUrl } from "@tuntas/db/testing";
+import { betterAuth } from "better-auth";
+import { testUtils } from "better-auth/plugins";
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
 import { findSeededBusiness } from "../src/modules/console/business.ts";
 import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
-import { consoleSignInFrom } from "../src/modules/sign-in/auth.ts";
+import {
+  betterAuthOptions,
+  consoleSignInFrom,
+} from "../src/modules/sign-in/auth.ts";
+import { resolveSignInSettings } from "../src/modules/sign-in/settings.ts";
 import type { SignInEnv } from "../src/modules/sign-in/settings.ts";
+
+export const signInEnv = (allowedEmails: string[]): SignInEnv => ({
+  BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
+  BETTER_AUTH_URL: "http://localhost",
+  GOOGLE_CLIENT_ID: "google-client-id",
+  GOOGLE_CLIENT_SECRET: "google-client-secret",
+  CONSOLE_ALLOWED_EMAILS: allowedEmails.join(","),
+});
+
+export const uniqueEmail = () => `admin-${crypto.randomUUID()}@example.com`;
 
 export const createHarness = () => {
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
@@ -52,23 +68,51 @@ export const createHarness = () => {
   const clientFor = (key?: string) =>
     clientOf(app, key === undefined ? {} : { authorization: `Bearer ${key}` });
 
-  const consoleClientFor = (businessId: BusinessId) =>
-    clientOf(
+  const appWithSignIn = (env: SignInEnv) =>
+    createApp({
+      ...dependencies,
+      consoleSignIn: consoleSignInFrom(db, env),
+    });
+
+  const signInAs = async (env: SignInEnv, email: string) => {
+    const resolved = resolveSignInSettings(env);
+
+    if (resolved.status === "unavailable") {
+      throw new Error("The test sign-in settings are incomplete");
+    }
+
+    const testAuth = betterAuth({
+      ...betterAuthOptions(db, resolved.settings),
+      plugins: [testUtils()],
+    });
+
+    const { test } = await testAuth.$context;
+
+    const user = await test.saveUser(
+      test.createUser({ email, name: "Sari", image: null })
+    );
+
+    const { headers } = await test.login({ userId: user.id });
+
+    return Object.fromEntries(headers);
+  };
+
+  const consoleClientFor = async (businessId: BusinessId) => {
+    const email = uniqueEmail();
+    const env = signInEnv([email]);
+
+    return clientOf(
       createApp({
         ...dependencies,
+        consoleSignIn: consoleSignInFrom(db, env),
         findConsoleBusiness: async () =>
           await db.query.businessesTable.findFirst({
             where: { id: businessId },
           }),
       }),
-      {}
+      await signInAs(env, email)
     );
-
-  const appWithSignIn = (signInEnv: SignInEnv) =>
-    createApp({
-      ...dependencies,
-      consoleSignIn: consoleSignInFrom(db, signInEnv),
-    });
+  };
 
   const close = async () => {
     shutdown.abort();
@@ -83,6 +127,7 @@ export const createHarness = () => {
     clientFor,
     consoleClientFor,
     appWithSignIn,
+    signInAs,
     clientOf,
     close,
   };

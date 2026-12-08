@@ -1,7 +1,7 @@
 import type { SignInStatus } from "@tuntas/contracts";
 
 import { os } from "../../orpc.ts";
-import { findBusinessAdmin } from "./service.ts";
+import { findBusinessAdmin, signInLogFields } from "./service.ts";
 
 export const signInRouter = {
   status: os.signIn.status.handler(
@@ -11,26 +11,22 @@ export const signInRouter = {
         context.headers
       );
 
+      context.log.set({ signIn: signInLogFields(found) });
+
       if (found.status === "signed_in") {
-        const { id, name, email, image } = found.businessAdmin;
-        context.log.set({ signIn: { status: found.status, userId: id } });
+        const { name, email, image } = found.businessAdmin;
 
         return { status: found.status, businessAdmin: { name, email, image } };
       }
 
-      if (found.status === "not_allowed") {
-        context.log.set({
-          signIn: { status: found.status, userId: found.userId },
-        });
-
-        return { status: found.status };
+      if (found.status === "unavailable") {
+        return {
+          status: found.status,
+          missingSettings: [...found.missingSettings],
+        };
       }
 
-      context.log.set({ signIn: { status: found.status } });
-
-      return found.status === "unavailable"
-        ? { status: found.status, missingSettings: [...found.missingSettings] }
-        : found;
+      return { status: found.status };
     }
   ),
 };
