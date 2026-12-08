@@ -18,6 +18,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # @types/node follows the Node major in .node-version. Bump both by hand, together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     # pnpm refuses versions that are too new, so an earlier update would fail to install.
     cooldown:
       default-days: 3
