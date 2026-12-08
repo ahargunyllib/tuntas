@@ -38,6 +38,27 @@ procedure handler (router.ts) → service → repository → @tuntas/db
 - **Policy**: deterministic rules with no I/O, the first place to test (see [testing](testing.md)).
 - Only handlers know about `ORPCError` and HTTP status.
 
+## Expected failures
+
+A service returns `Result<T, E>` from better-result when its caller decides what a failure means (ADR-015). The errors are `TaggedError` classes in the module's `errors.ts`, named in glossary terms. The handler maps them with an exhaustive `match` onto the contract's errors:
+
+```ts
+const claimed = await claimTicket(
+  context.db,
+  context.connection,
+  input.threadId,
+  input.operator
+);
+
+if (claimed.isErr()) {
+  throw claimed.error.match({
+    TicketNotFound: () => errors.TICKET_NOT_FOUND(),
+    TicketAlreadyClaimed: ({ ticketNumber, ownerName }) =>
+      errors.TICKET_ALREADY_CLAIMED({ data: { ticketNumber, ownerName } }),
+  });
+}
+```
+
 ## Process lifecycle
 
 - Await all work needed for a correct response.

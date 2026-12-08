@@ -1,12 +1,7 @@
-import { ORPCError } from "@orpc/server";
-
 import { customerChannelRouter } from "./modules/customer-channel/router.ts";
+import { operatorChannelRouter } from "./modules/operator-channel/router.ts";
 import { outboxRouter } from "./modules/outbox/router.ts";
 import { os } from "./orpc.ts";
-
-const notImplemented = () => {
-  throw new ORPCError("NOT_IMPLEMENTED");
-};
 
 export const router = os.router({
   system: {
@@ -17,9 +12,6 @@ export const router = os.router({
     }),
   },
   customerChannel: customerChannelRouter,
-  operatorChannel: {
-    claimTicket: os.operatorChannel.claimTicket.handler(notImplemented),
-    postMessage: os.operatorChannel.postMessage.handler(notImplemented),
-  },
+  operatorChannel: operatorChannelRouter,
   outbox: outboxRouter,
 });

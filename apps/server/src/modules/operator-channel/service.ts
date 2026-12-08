@@ -1,0 +1,284 @@
+import {
+  channelRefsTable,
+  conversationsTable,
+  eventsTable,
+  messagesTable,
+  operatorsTable,
+  ticketsTable,
+} from "@tuntas/db";
+import type { DB, OPERATOR_CHANNELS } from "@tuntas/db";
+import { Result } from "better-result";
+import { and, eq, sql } from "drizzle-orm";
+
+import type { Transaction } from "../../shared/database.ts";
+import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import type { OutboxTarget } from "../outbox/relay.ts";
+import { enqueueOutboxCommand } from "../outbox/service.ts";
+import { TicketAlreadyClaimed, TicketNotFound } from "./errors.ts";
+
+export interface OperatorConnection {
+  businessId: string;
+  channel: (typeof OPERATOR_CHANNELS)[number];
+}
+
+export interface ChannelOperator {
+  externalId: string;
+  displayName: string;
+}
+
+const ticketNotFound = () =>
+  Result.err(
+    new TicketNotFound({ message: "No open ticket belongs to this thread" })
+  );
+
+const findTicketByThread = async (
+  tx: Transaction,
+  connection: OperatorConnection,
+  threadId: string
+) => {
+  const [ticket] = await tx
+    .select({
+      id: ticketsTable.id,
+      number: ticketsTable.number,
+      status: ticketsTable.status,
+      ownerId: ticketsTable.ownerId,
+      conversationId: ticketsTable.conversationId,
+    })
+    .from(ticketsTable)
+    .innerJoin(
+      channelRefsTable,
+      and(
+        eq(channelRefsTable.entityType, "ticket"),
+        eq(channelRefsTable.entityId, ticketsTable.id),
+        eq(channelRefsTable.channel, connection.channel)
+      )
+    )
+    .where(
+      and(
+        eq(channelRefsTable.externalId, threadId),
+        eq(ticketsTable.businessId, connection.businessId)
+      )
+    )
+    .for("update", { of: ticketsTable })
+    .limit(1);
+
+  return ticket;
+};
+
+const findOperator = async (
+  tx: Transaction,
+  connection: OperatorConnection,
+  externalId: string
+) => {
+  const [operator] = await tx
+    .select({ id: operatorsTable.id, displayName: operatorsTable.displayName })
+    .from(operatorsTable)
+    .where(
+      and(
+        eq(operatorsTable.businessId, connection.businessId),
+        eq(operatorsTable.channel, connection.channel),
+        eq(operatorsTable.externalUserId, externalId)
+      )
+    )
+    .limit(1);
+
+  return operator;
+};
+
+const registerOperator = async (
+  tx: Transaction,
+  connection: OperatorConnection,
+  operator: ChannelOperator
+) => {
+  const [registered] = await tx
+    .insert(operatorsTable)
+    .values({
+      businessId: connection.businessId,
+      channel: connection.channel,
+      externalUserId: operator.externalId,
+      displayName: operator.displayName,
+    })
+    .onConflictDoUpdate({
+      target: [
+        operatorsTable.businessId,
+        operatorsTable.channel,
+        operatorsTable.externalUserId,
+      ],
+      set: { displayName: operator.displayName },
+    })
+    .returning({ id: operatorsTable.id });
+
+  return registered.id;
+};
+
+const ownerNameOf = async (tx: Transaction, ownerId: string) => {
+  const [owner] = await tx
+    .select({ displayName: operatorsTable.displayName })
+    .from(operatorsTable)
+    .where(eq(operatorsTable.id, ownerId))
+    .limit(1);
+
+  return owner.displayName;
+};
+
+export type ClaimedTicket =
+  | {
+      status: "claimed";
+      ticketId: string;
+      ticketNumber: string;
+      operatorId: string;
+    }
+  | { status: "already_owner"; ticketId: string; ticketNumber: string };
+
+export const claimTicket = async (
+  db: DB,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator
+): Promise<Result<ClaimedTicket, TicketNotFound | TicketAlreadyClaimed>> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const ticketNumber = formatTicketNumber(ticket.number);
+
+    if (ticket.ownerId !== null) {
+      const current = await findOperator(tx, connection, operator.externalId);
+
+      if (current?.id === ticket.ownerId) {
+        return Result.ok({
+          status: "already_owner" as const,
+          ticketId: ticket.id,
+          ticketNumber,
+        });
+      }
+
+      return Result.err(
+        new TicketAlreadyClaimed({
+          ticketNumber,
+          ownerName: await ownerNameOf(tx, ticket.ownerId),
+          message: "Another operator owns this ticket",
+        })
+      );
+    }
+
+    if (ticket.status !== "open") {
+      return ticketNotFound();
+    }
+
+    const operatorId = await registerOperator(tx, connection, operator);
+
+    await tx
+      .update(ticketsTable)
+      .set({
+        ownerId: operatorId,
+        status: "in_progress",
+        claimedAt: sql`now()`,
+      })
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: connection.businessId,
+      type: "ticket.claimed",
+      subjectId: ticket.id,
+      data: { operatorId },
+    });
+    await enqueueOutboxCommand(tx, connection, {
+      kind: "update_ticket",
+      ticketId: ticket.id,
+      ticketNumber,
+      status: "in_progress",
+      ownerName: operator.displayName,
+    });
+
+    return Result.ok({
+      status: "claimed" as const,
+      ticketId: ticket.id,
+      ticketNumber,
+      operatorId,
+    });
+  });
+
+export interface OperatorMessage {
+  externalId: string;
+  text: string;
+}
+
+export type PostedMessage =
+  | { visibility: "internal_note"; ticketId: string }
+  | {
+      visibility: "sent_to_customer";
+      ticketId: string;
+      messageId: string | undefined;
+      customerTarget: OutboxTarget;
+    };
+
+export const postOperatorMessage = async (
+  db: DB,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator,
+  message: OperatorMessage
+): Promise<Result<PostedMessage, TicketNotFound>> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const author = await findOperator(tx, connection, operator.externalId);
+
+    if (author === undefined || author.id !== ticket.ownerId) {
+      return Result.ok({
+        visibility: "internal_note" as const,
+        ticketId: ticket.id,
+      });
+    }
+
+    const [conversation] = await tx
+      .update(conversationsTable)
+      .set({ lastMessageAt: sql`now()` })
+      .where(eq(conversationsTable.id, ticket.conversationId))
+      .returning({
+        channel: conversationsTable.channel,
+        externalChatId: conversationsTable.externalChatId,
+      });
+
+    const customerTarget = {
+      businessId: connection.businessId,
+      channel: conversation.channel,
+    };
+
+    const [stored] = await tx
+      .insert(messagesTable)
+      .values({
+        businessId: connection.businessId,
+        conversationId: ticket.conversationId,
+        author: "operator",
+        operatorId: author.id,
+        body: message.text,
+        externalChannel: connection.channel,
+        externalChatId: threadId,
+        externalMessageId: message.externalId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: messagesTable.id });
+
+    if (stored !== undefined) {
+      await enqueueOutboxCommand(tx, customerTarget, {
+        kind: "send_message",
+        chatId: conversation.externalChatId,
+        text: message.text,
+      });
+    }
+
+    return Result.ok({
+      visibility: "sent_to_customer" as const,
+      ticketId: ticket.id,
+      messageId: stored?.id,
+      customerTarget,
+    });
+  });

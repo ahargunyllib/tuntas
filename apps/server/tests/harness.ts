@@ -2,6 +2,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
 import {
+  channelRefsTable,
   conversationsTable,
   createDB,
   customersTable,
@@ -81,4 +82,17 @@ export const createTicket = async (db: DB, businessId: string) => {
     .returning();
 
   return { ticket, conversation, chatId };
+};
+
+export const createTicketInThread = async (db: DB, businessId: string) => {
+  const threadId = `thread-${crypto.randomUUID()}`;
+  const { ticket, conversation, chatId } = await createTicket(db, businessId);
+  await db.insert(channelRefsTable).values({
+    entityType: "ticket",
+    entityId: ticket.id,
+    channel: "discord",
+    externalId: threadId,
+  });
+
+  return { ticket, conversation, threadId, chatId };
 };
