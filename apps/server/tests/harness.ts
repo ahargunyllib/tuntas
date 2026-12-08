@@ -135,7 +135,11 @@ export const createHarness = () => {
 
 type DB = ReturnType<typeof createDB>;
 
-export const createTicket = async (db: DB, businessId: BusinessId) => {
+export const createTicket = async (
+  db: DB,
+  businessId: BusinessId,
+  number = 1001
+) => {
   const chatId = `chat-${crypto.randomUUID()}`;
 
   const [customer] = await db
@@ -163,7 +167,7 @@ export const createTicket = async (db: DB, businessId: BusinessId) => {
     .values({
       businessId,
       conversationId: conversation.id,
-      number: 1001,
+      number,
       handoffSummary: {
         customerWants: "A refund",
         aiChecked: [],
@@ -176,9 +180,19 @@ export const createTicket = async (db: DB, businessId: BusinessId) => {
   return { ticket, conversation, chatId };
 };
 
-export const createTicketInThread = async (db: DB, businessId: BusinessId) => {
+export const createTicketInThread = async (
+  db: DB,
+  businessId: BusinessId,
+  number = 1001
+) => {
   const threadId = `thread-${crypto.randomUUID()}`;
-  const { ticket, conversation, chatId } = await createTicket(db, businessId);
+
+  const { ticket, conversation, chatId } = await createTicket(
+    db,
+    businessId,
+    number
+  );
+
   await db.insert(channelRefsTable).values({
     entityType: "ticket",
     entityId: ticket.id,

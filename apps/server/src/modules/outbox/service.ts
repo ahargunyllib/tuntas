@@ -41,7 +41,14 @@ export const enqueueOutboxCommands = async (
 
   const rows = await db
     .insert(outboxCommandsTable)
-    .values(parts.map(({ kind, ...payload }) => ({ ...target, kind, payload })))
+    .values(
+      parts.map(({ kind, ...payload }) => ({
+        businessId: target.businessId,
+        channel: target.channel,
+        kind,
+        payload,
+      }))
+    )
     .returning({ id: outboxCommandsTable.id });
 
   return rows.map((row) => row.id);

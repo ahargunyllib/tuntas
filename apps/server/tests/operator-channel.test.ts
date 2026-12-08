@@ -148,6 +148,22 @@ describe("operator channel", () => {
     ]);
   });
 
+  it("claims one Ticket after another through the same Discord connection", async () => {
+    const { business, client, threadId } = await setUp();
+    const second = await createTicketInThread(db, business.id, 1002);
+
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    await client.operatorChannel.claimTicket({
+      threadId: second.threadId,
+      operator: budi,
+    });
+
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      { kind: "update_ticket", payload: { ownerName: "Ayu" } },
+      { kind: "update_ticket", payload: { ownerName: "Budi" } },
+    ]);
+  });
+
   it("tells a second operator who already claimed the ticket", async () => {
     const { client, threadId } = await setUp();
     await client.operatorChannel.claimTicket({ threadId, operator: ayu });
