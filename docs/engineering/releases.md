@@ -6,11 +6,12 @@ How a change gets from a branch to `main`, and how to undo it.
 
 ```text
 main → short-lived branch → pull request → CI (Ready, Secret scan, PR title) → squash merge to main
-  main → deploy (when an app has a deploy workflow)
+  main → CI green → release: images to GHCR (sha-<commit>, latest) → deploy (not built yet)
 ```
 
 - **Branch from `main`, merge back to `main`.** Keep branches short-lived: a few days at most. There are no release branches and no release pull requests.
-- **`main` is what ships.** Every green push to `main` deploys. There is no deploy workflow yet. When an app gets one, add it as `deploy-<app>.yml`, list it below, and add its configuration and secrets to this file.
+- **`main` is what ships.** Every green push to `main` builds the production images (`docker-bake.hcl`) and pushes them to GHCR as `ghcr.io/ahargunyllib/tuntas-<app>`. Deploying them to the VPS (ADR-013) is the next step.
+  - GHCR makes a new package private. After the first release, set each `tuntas-*` package to **Public** in its package settings, so the VPS pulls without a token.
 - **Versions are fixed at `0.1.0`.** There are no changesets, changelogs, or release tags for now.
 
 | Workflow | Runs on | Does |
@@ -18,6 +19,7 @@ main → short-lived branch → pull request → CI (Ready, Secret scan, PR titl
 | `ci.yml` | every pull request, every push to `main` | `vp run ready` (format, lint, unused code, types, tests), then `vp run build`. A secret scan with TruffleHog. |
 | `pr-title.yml` | pull request opened, edited, or pushed | Checks the title format |
 | `infra.yml` | pull requests and pushes to `main` that change `infra/` | Ansible syntax check and `ansible-lint` |
+| `release.yml` | CI succeeding on a push to `main` | Builds every image and pushes it to GHCR with `GITHUB_TOKEN` |
 
 Dependabot opens weekly update pull requests for npm packages and GitHub Actions. The lint toolchain (`vite-plus`, `oxlint`, `oxlint-tsgolint`, `oxfmt`, `ultracite`) moves as one group. When `vite-plus` moves, set the `vite` alias in `pnpm-workspace.yaml` by hand to the `vite-plus-core` version that `vite-plus` pins.
 
