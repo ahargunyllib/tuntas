@@ -21,6 +21,7 @@ export type {
   ConversationMessage,
   ConversationSummary,
   CustomerTexts,
+  InternalNote,
   KnowledgeDocument,
   QueuedTicket,
   Ticket,

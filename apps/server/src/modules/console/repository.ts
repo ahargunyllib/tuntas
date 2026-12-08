@@ -3,6 +3,7 @@ import {
   businessesTable,
   conversationsTable,
   customersTable,
+  internalNotesTable,
   knowledgeDocumentsTable,
   messagesTable,
   operatorsTable,
@@ -13,6 +14,7 @@ import type {
   ConversationId,
   KnowledgeDocumentId,
   SelectBusiness,
+  TicketId,
 } from "@tuntas/db";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
@@ -222,3 +224,23 @@ export const findTicket = async (
 
   return ticket;
 };
+
+export const listInternalNotes = async (db: Executor, ticketId: TicketId) =>
+  await db
+    .select({
+      internalNoteId: internalNotesTable.id,
+      operatorName: operatorsTable.displayName,
+      body: internalNotesTable.body,
+      writtenAt: internalNotesTable.createdAt,
+    })
+    .from(internalNotesTable)
+    .innerJoin(
+      operatorsTable,
+      eq(operatorsTable.id, internalNotesTable.operatorId)
+    )
+    .where(eq(internalNotesTable.ticketId, ticketId))
+    .orderBy(asc(internalNotesTable.createdAt), asc(internalNotesTable.id));
+
+export type InternalNoteRow = Awaited<
+  ReturnType<typeof listInternalNotes>
+>[number];

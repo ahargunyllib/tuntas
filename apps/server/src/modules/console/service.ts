@@ -22,6 +22,7 @@ import {
   findKnowledgeDocument,
   findTicket,
   insertKnowledgeDocument,
+  listInternalNotes,
   listMessages,
   updateKnowledgeBody,
 } from "./repository.ts";
@@ -94,5 +95,10 @@ export const getTicket = async (
     );
   }
 
-  return Result.ok({ ticketId: ticket.ticketId, ticket: toTicket(ticket) });
+  const internalNotes = await listInternalNotes(db, ticket.ticketId);
+
+  return Result.ok({
+    ticketId: ticket.ticketId,
+    ticket: toTicket(ticket, internalNotes),
+  });
 };

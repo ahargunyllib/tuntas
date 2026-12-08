@@ -93,7 +93,13 @@ export const createMockRouter = () => {
           tickets
             .filter(isQueued)
             .toSorted(byQueueOrder)
-            .map(({ handoffSummary: _handoffSummary, ...ticket }) => ticket)
+            .map(
+              ({
+                handoffSummary: _handoffSummary,
+                internalNotes: _internalNotes,
+                ...ticket
+              }) => ticket
+            )
         ),
         get: os.console.tickets.get.handler(({ input, errors }) => {
           const found = tickets.find(

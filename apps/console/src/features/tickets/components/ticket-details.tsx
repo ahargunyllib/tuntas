@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 
+import { InternalNotes } from "./internal-notes";
 import { TicketStatusBadge } from "./ticket-status-badge";
 import { UrgencyLabel } from "./urgency-label";
 
@@ -135,5 +136,6 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
         </SummarySection>
       </CardContent>
     </Card>
+    <InternalNotes notes={ticket.internalNotes} />
   </>
 );
