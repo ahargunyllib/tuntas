@@ -83,9 +83,11 @@ const escalate = async (
     urgency,
     summary,
   });
-  await sendToCustomer(tx, conversation, "ai", handover);
+  const messageId = await sendToCustomer(tx, conversation, "ai", handover);
 
   log.set({ ticket: { id: opened.id, number: opened.number, urgency } });
+
+  return messageId;
 };
 
 const recordAnswer = async (
@@ -104,8 +106,24 @@ const recordAnswer = async (
 
   switch (decision.action) {
     case "reply": {
-      await sendToCustomer(tx, context.conversation, "ai", decision.message);
-      await finishRun(tx, run.id, "succeeded", "reply", record);
+      const messageId = await sendToCustomer(
+        tx,
+        context.conversation,
+        "ai",
+        decision.message
+      );
+
+      await finishRun(
+        tx,
+        run.id,
+        {
+          status: "succeeded",
+          decision: "reply",
+          sources: decision.sources,
+          messageId,
+        },
+        record
+      );
 
       return "replied";
     }
@@ -113,13 +131,24 @@ const recordAnswer = async (
     case "escalate": {
       const { urgency, ...summary } = decision.handoff;
 
-      await escalate(
+      const messageId = await escalate(
         tx,
         context,
         { urgency, summary, handover: decision.message },
         log
       );
-      await finishRun(tx, run.id, "succeeded", "escalate", record);
+
+      await finishRun(
+        tx,
+        run.id,
+        {
+          status: "succeeded",
+          decision: "escalate",
+          sources: decision.sources,
+          messageId,
+        },
+        record
+      );
 
       return "escalated";
     }
@@ -172,7 +201,7 @@ const recordFailure = async (
     lastAnswered?.answeredThrough ?? new Date(0)
   );
 
-  await escalate(
+  const messageId = await escalate(
     tx,
     context,
     {
@@ -182,7 +211,13 @@ const recordFailure = async (
     },
     log
   );
-  await finishRun(tx, run.id, "failed", null, record);
+
+  await finishRun(
+    tx,
+    run.id,
+    { status: "failed", decision: null, sources: [], messageId },
+    record
+  );
 
   return "gave_up";
 };

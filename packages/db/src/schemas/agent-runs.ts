@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { businessesTable } from "./businesses.ts";
-import { conversationsTable } from "./conversations.ts";
+import { conversationsTable, messagesTable } from "./conversations.ts";
 import { id, pgTable, timestamps, timestamptz } from "./table.ts";
 
 export const AGENT_RUN_STATUSES = [
@@ -32,6 +32,12 @@ export const agentRunsTable = pgTable(
     answeredThrough: timestamptz().notNull(),
     model: t.text(),
     decision: t.text({ enum: AGENT_DECISIONS }),
+    sources: t
+      .text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    messageId: t.text().references(() => messagesTable.id),
     inputTokens: t.integer(),
     outputTokens: t.integer(),
     costUsd: t.numeric({ precision: 12, scale: 8, mode: "number" }),
@@ -45,6 +51,7 @@ export const agentRunsTable = pgTable(
     uniqueIndex("agent_runs_one_active_idx")
       .on(table.conversationId)
       .where(sql`${table.status} in ('pending', 'running')`),
+    uniqueIndex("agent_runs_message_idx").on(table.messageId),
     index("agent_runs_due_idx").on(table.status, table.nextAttemptAt),
     index("agent_runs_conversation_idx").on(
       table.conversationId,

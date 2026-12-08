@@ -219,12 +219,15 @@ export const sendToCustomer = async (
   author: Extract<SelectMessage["author"], "ai" | "system">,
   text: string
 ) => {
-  await tx.insert(messagesTable).values({
-    businessId: conversation.businessId,
-    conversationId: conversation.id,
-    author,
-    body: text,
-  });
+  const [message] = await tx
+    .insert(messagesTable)
+    .values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      author,
+      body: text,
+    })
+    .returning({ id: messagesTable.id });
 
   await tx
     .update(conversationsTable)
@@ -236,6 +239,8 @@ export const sendToCustomer = async (
     chatId: conversation.externalChatId,
     text,
   });
+
+  return message.id;
 };
 
 export const openTicket = async (
@@ -269,16 +274,20 @@ export type RunRecord = Pick<
   "model" | "inputTokens" | "outputTokens" | "costUsd" | "durationMs" | "error"
 >;
 
+export type RunEnd = Pick<
+  InsertAgentRun,
+  "decision" | "sources" | "messageId"
+> & { status: "succeeded" | "failed" };
+
 export const finishRun = async (
   tx: Transaction,
   runId: string,
-  status: "succeeded" | "failed",
-  decision: InsertAgentRun["decision"],
+  end: RunEnd,
   record: RunRecord
 ) => {
   await tx
     .update(agentRunsTable)
-    .set({ ...record, status, decision, finishedAt: sql`now()` })
+    .set({ ...record, ...end, finishedAt: sql`now()` })
     .where(eq(agentRunsTable.id, runId));
 };
 

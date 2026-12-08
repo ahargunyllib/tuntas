@@ -17,7 +17,10 @@ import type { WideEvent } from "evlog";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { DELAY_NOTICE } from "../src/modules/agent-runs/policy.ts";
+import {
+  AI_UNAVAILABLE_HANDOVER,
+  DELAY_NOTICE,
+} from "../src/modules/agent-runs/policy.ts";
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import type { AgentRunSettings } from "../src/modules/agent-runs/service.ts";
 import { storedOutboxCommandSchema } from "../src/modules/outbox/commands.ts";
@@ -167,6 +170,17 @@ const runsOf = async (conversationId: string) =>
     .from(agentRunsTable)
     .where(eq(agentRunsTable.conversationId, conversationId));
 
+const sentBy = async (conversationId: string) =>
+  await db
+    .select({
+      sources: agentRunsTable.sources,
+      author: messagesTable.author,
+      body: messagesTable.body,
+    })
+    .from(agentRunsTable)
+    .innerJoin(messagesTable, eq(messagesTable.id, agentRunsTable.messageId))
+    .where(eq(agentRunsTable.conversationId, conversationId));
+
 describe(runConversation, () => {
   beforeEach(() => {
     events.length = 0;
@@ -264,6 +278,26 @@ describe(runConversation, () => {
     expect(notified).toStrictEqual([
       { businessId: business.id, channel: "telegram" },
       { businessId: business.id, channel: "discord" },
+    ]);
+  });
+
+  it("records the sources each run used and the Message it sent", async () => {
+    const replied = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    const escalated = await seedConversation([
+      customerAsked("Blender saya rusak, saya mau refund."),
+    ]);
+
+    await run(replied.conversation.id, modelAnswering(REPLY));
+    await run(escalated.conversation.id, modelAnswering(ESCALATION));
+
+    await expect(sentBy(replied.conversation.id)).resolves.toStrictEqual([
+      { sources: REPLY.sources, author: "ai", body: REPLY.message },
+    ]);
+    await expect(sentBy(escalated.conversation.id)).resolves.toStrictEqual([
+      { sources: ESCALATION.sources, author: "ai", body: ESCALATION.message },
     ]);
   });
 
@@ -449,6 +483,9 @@ describe(runConversation, () => {
     });
     await expect(runsOf(conversation.id)).resolves.toMatchObject([
       { status: "failed", attempts: 3, decision: null },
+    ]);
+    await expect(sentBy(conversation.id)).resolves.toStrictEqual([
+      { sources: [], author: "ai", body: AI_UNAVAILABLE_HANDOVER },
     ]);
 
     const commands = await commandsOf(business.id);
