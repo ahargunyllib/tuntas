@@ -6,6 +6,7 @@ How agents read and write this repo's domain documentation. Tuntas has one bound
 
 - **`GLOSSARY.md`** at the repo root: the domain vocabulary.
 - **`docs/product.md`**: what the product does, its scope, how conversations become tickets, and ticket states. Product only, no technical detail.
+- **`docs/roadmap.md`**: the order in which that scope gets built, as GitHub issues.
 - **`docs/adr/`**: read the ADRs that touch the area you work in.
 
 Add or change a term through the `/domain-modeling` skill when it is resolved.
