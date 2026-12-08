@@ -18,7 +18,7 @@
   - The AI SDK records model spans with `experimental_telemetry`, with `recordInputs` and `recordOutputs` off.
   - Each background unit of work (an agent run, an outbox delivery) is a root span, the same unit as its wide event.
 - **Logs link to traces.** The wide event records `traceId`. Logs stay on stdout with evlog (ADR-011), and Jaeger stores only traces.
-- **Export OTLP over HTTP** to `jaeger:4318` on the Compose network. Without `OTEL_EXPORTER_OTLP_ENDPOINT`, the SDK exports nothing, so tests and local runs need no Jaeger.
+- **Export OTLP over HTTP** to `jaeger:4318` on the Compose network. Only the production image loads the SDK. `vp run dev` and tests don't, so they need no Jaeger.
 - **Jaeger v2 all-in-one** runs as a Compose service, with Badger storage on a volume and a fixed retention.
 - **The Jaeger UI is not public.** It binds to `127.0.0.1:16686` on the host and is opened through an SSH tunnel (`ssh -L 16686:localhost:16686`). Caddy doesn't route to it.
 - **Sample every trace.** Traffic is a demo's worth (ADR-013).
