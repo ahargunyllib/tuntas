@@ -1,0 +1,10 @@
+# Managed by Ansible (infra/playbooks/01-hardening.yml).
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+AllowUsers {{ deploy_user }}
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no

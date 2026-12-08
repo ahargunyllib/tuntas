@@ -1,0 +1,49 @@
+---
+# Runs as the provider's user and creates the deploy user every later play logs in as.
+# Once 01-hardening disables root login, this play finds the bootstrap user unreachable and skips.
+- name: Create the deploy user
+  hosts: vps
+  become: true
+  gather_facts: false
+  vars_files:
+    - ../vars/host.yml
+  vars:
+    ansible_user: "{{ bootstrap_user }}"
+
+  tasks:
+    - name: Check whether the bootstrap user can still log in
+      ansible.builtin.ping:
+      ignore_unreachable: true
+      register: bootstrap_login
+
+    - name: Skip when the host is already bootstrapped
+      when: bootstrap_login.unreachable | default(false)
+      block:
+        - name: Explain the skip
+          ansible.builtin.debug:
+            msg: >-
+              {{ bootstrap_user }} can't log in, so this host is treated as bootstrapped. On a fresh host, check that your key is on {{ bootstrap_user }}.
+
+        - name: End this play for the host
+          ansible.builtin.meta: end_host
+
+    - name: Create the deploy user
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        shell: /bin/bash
+        password_lock: true
+
+    - name: Authorize the deploy SSH key
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ lookup('ansible.builtin.file', deploy_ssh_public_key_file | expanduser) }}"
+        exclusive: true
+
+    - name: Allow passwordless sudo for the deploy user
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/90-{{ deploy_user }}"
+        content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: visudo -cf %s

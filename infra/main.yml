@@ -1,0 +1,7 @@
+---
+- name: Bootstrap
+  ansible.builtin.import_playbook: playbooks/00-bootstrap.yml
+- name: Hardening
+  ansible.builtin.import_playbook: playbooks/01-hardening.yml
+- name: Docker
+  ansible.builtin.import_playbook: playbooks/02-docker.yml

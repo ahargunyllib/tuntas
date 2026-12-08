@@ -37,3 +37,6 @@ dist-ssr
 
 # Alchemy
 .alchemy
+
+# Ansible inventory with real host addresses (infra/inventory/hosts.example.ini is the template)
+infra/inventory/hosts.ini

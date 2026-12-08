@@ -1,0 +1,161 @@
+---
+# Logs in as the deploy user, so a broken key fails here while root login still works.
+- name: Harden the host
+  hosts: vps
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vars/host.yml
+  vars:
+    ansible_user: "{{ deploy_user }}"
+
+  tasks:
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - fail2ban
+          - ufw
+          - unattended-upgrades
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Set the timezone
+      community.general.timezone:
+        name: "{{ host_timezone }}"
+
+    - name: Create the journald drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Cap the journal size
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/00-tuntas.conf
+        content: |
+          [Journal]
+          SystemMaxUse=500M
+        mode: "0644"
+      notify: Restart journald
+
+    # SSH: sshd keeps the first value it reads, and 00- sorts before the provider's
+    # files (such as 50-cloud-init.conf, which may turn password login back on).
+    - name: Configure SSH
+      ansible.builtin.template:
+        src: sshd.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-tuntas.conf
+        mode: "0644"
+      notify: Restart SSH
+
+    - name: Check the SSH configuration
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+    # Firewall: allow SSH before enabling, so the current session survives.
+    - name: Rate-limit SSH
+      community.general.ufw:
+        rule: limit
+        port: "{{ firewall_ssh_port }}"
+        proto: tcp
+
+    - name: Open service ports
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop: "{{ firewall_open_ports }}"
+
+    - name: Deny incoming and allow outgoing by default, and enable the firewall
+      community.general.ufw:
+        state: enabled
+        default: "{{ item.policy }}"
+        direction: "{{ item.direction }}"
+      loop:
+        - { direction: incoming, policy: deny }
+        - { direction: outgoing, policy: allow }
+
+    - name: Configure fail2ban
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/tuntas.local
+        content: |
+          [sshd]
+          enabled = true
+          maxretry = 5
+          findtime = 10m
+          bantime = 1h
+        mode: "0644"
+      notify: Restart fail2ban
+
+    - name: Enable fail2ban
+      ansible.builtin.systemd_service:
+        name: fail2ban
+        enabled: true
+        state: started
+
+    - name: Turn on automatic updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    # Ubuntu's 50unattended-upgrades already limits updates to the security pocket.
+    - name: Configure automatic updates
+      ansible.builtin.template:
+        src: unattended-upgrades.j2
+        dest: /etc/apt/apt.conf.d/52tuntas-unattended-upgrades
+        mode: "0644"
+
+    - name: Create the swap file
+      when: swap_size_mb | int > 0 and ansible_swaptotal_mb == 0
+      block:
+        - name: Allocate the swap file
+          ansible.builtin.command: fallocate -l {{ swap_size_mb }}M /swapfile
+          args:
+            creates: /swapfile
+
+        - name: Restrict the swap file
+          ansible.builtin.file:
+            path: /swapfile
+            mode: "0600"
+
+        - name: Format the swap file
+          ansible.builtin.command: mkswap /swapfile
+          changed_when: true
+
+        - name: Turn on the swap file
+          ansible.builtin.command: swapon /swapfile
+          changed_when: true
+
+        - name: Turn on the swap file at boot
+          ansible.posix.mount:
+            src: /swapfile
+            path: none
+            fstype: swap
+            opts: sw
+            state: present
+
+    - name: Prefer RAM over swap
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "10"
+        sysctl_file: /etc/sysctl.d/90-tuntas.conf
+
+  handlers:
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+
+    - name: Restart SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: restarted
+
+    - name: Restart fail2ban
+      ansible.builtin.systemd_service:
+        name: fail2ban
+        state: restarted

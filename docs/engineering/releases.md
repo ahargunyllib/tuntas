@@ -17,6 +17,7 @@ main → short-lived branch → pull request → CI (Ready, Secret scan, PR titl
 | --- | --- | --- |
 | `ci.yml` | every pull request, every push to `main` | `vp run ready` (format, lint, unused code, types, tests), then `vp run build`. A secret scan with TruffleHog. |
 | `pr-title.yml` | pull request opened, edited, or pushed | Checks the title format |
+| `infra.yml` | pull requests and pushes to `main` that change `infra/` | Ansible syntax check and `ansible-lint` |
 
 Dependabot opens weekly update pull requests for npm packages and GitHub Actions. The lint toolchain (`vite-plus`, `oxlint`, `oxlint-tsgolint`, `oxfmt`, `ultracite`) moves as one group. When `vite-plus` moves, set the `vite` alias in `pnpm-workspace.yaml` by hand to the `vite-plus-core` version that `vite-plus` pins.
 
