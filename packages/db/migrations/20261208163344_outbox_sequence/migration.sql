@@ -1,0 +1,3 @@
+ALTER TABLE "outbox_commands" ADD COLUMN "sequence" bigint GENERATED ALWAYS AS IDENTITY (sequence name "outbox_commands_sequence_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1);--> statement-breakpoint
+DROP INDEX "outbox_commands_pending_idx";--> statement-breakpoint
+CREATE INDEX "outbox_commands_pending_idx" ON "outbox_commands" ("business_id","channel","status","sequence");

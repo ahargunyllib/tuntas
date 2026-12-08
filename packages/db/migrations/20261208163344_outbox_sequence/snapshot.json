@@ -1,0 +1,117 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ee510b59-d2f0-4872-bf0a-b710bcbaa995",
+  "prevIds": [
+    "d369eccf-7bd9-46c6-99bc-daa5b96e1e9c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outbox_commands",
+        "sequence"
+      ],
+      "writes": [
+        "s|col|public.outbox_commands.sequence",
+        "n|col|public.outbox_commands.sequence",
+        "e|col|public.outbox_commands.sequence"
+      ],
+      "reads": [
+        "n|tbl|public.outbox_commands",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outbox_commands",
+        "outbox_commands_pending_idx"
+      ],
+      "writes": [
+        "s|idx|public.outbox_commands_pending_idx",
+        "n|idx|public.outbox_commands_pending_idx",
+        "e|idx|public.outbox_commands_pending_idx",
+        "n|rel|public.outbox_commands_pending_idx"
+      ],
+      "reads": [
+        "n|tbl|public.outbox_commands",
+        "n|sch|public",
+        "n|col|public.outbox_commands.business_id",
+        "n|col|public.outbox_commands.channel",
+        "n|col|public.outbox_commands.status",
+        "n|col|public.outbox_commands.sequence"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "04ade3242de3ba6a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outbox_commands",
+        "name": "sequence",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "outbox_commands_sequence_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"outbox_commands_pending_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sequence",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

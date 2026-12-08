@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { createApp } from "./app.ts";
 import { migrateDatabase } from "./migrate.ts";
+import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { seedDatabase } from "./seed.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
@@ -33,7 +34,10 @@ const startServer = () => {
   });
 
   const handleRequest = getRequestListener(
-    createApp({ db: createDB(pool) }).fetch
+    createApp({
+      db: createDB(pool),
+      outboxRelay: createOutboxRelay(backgroundWork.signal),
+    }).fetch
   );
 
   const server = createServer((request, response) => {

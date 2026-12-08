@@ -1,10 +1,16 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
-import { createDB } from "@tuntas/db";
+import {
+  conversationsTable,
+  createDB,
+  customersTable,
+  ticketsTable,
+} from "@tuntas/db";
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
+import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
 
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
@@ -13,7 +19,9 @@ const TEST_DATABASE_URL =
 export const createHarness = () => {
   const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 4 });
   const db = createDB(pool);
-  const app = createApp({ db });
+  const shutdown = new AbortController();
+  const outboxRelay = createOutboxRelay(shutdown.signal);
+  const app = createApp({ db, outboxRelay });
 
   const clientFor = (key?: string): ServerClient =>
     createORPCClient(
@@ -25,8 +33,52 @@ export const createHarness = () => {
     );
 
   const close = async () => {
+    shutdown.abort();
     await pool.end();
   };
 
-  return { app, db, clientFor, close };
+  return { app, db, outboxRelay, clientFor, close };
+};
+
+type DB = ReturnType<typeof createDB>;
+
+export const createTicket = async (db: DB, businessId: string) => {
+  const chatId = `chat-${crypto.randomUUID()}`;
+
+  const [customer] = await db
+    .insert(customersTable)
+    .values({
+      businessId,
+      channel: "telegram",
+      externalUserId: crypto.randomUUID(),
+      displayName: "Rina",
+    })
+    .returning();
+
+  const [conversation] = await db
+    .insert(conversationsTable)
+    .values({
+      businessId,
+      customerId: customer.id,
+      channel: "telegram",
+      externalChatId: chatId,
+    })
+    .returning();
+
+  const [ticket] = await db
+    .insert(ticketsTable)
+    .values({
+      businessId,
+      conversationId: conversation.id,
+      number: 1001,
+      handoffSummary: {
+        customerWants: "A refund",
+        aiChecked: [],
+        escalationReason: "Refunds need a person",
+        suggestedNextSteps: [],
+      },
+    })
+    .returning();
+
+  return { ticket, conversation, chatId };
 };

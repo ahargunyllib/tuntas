@@ -61,6 +61,7 @@ export const outboxCommandsTable = pgTable(
   "outbox_commands",
   (t) => ({
     id: id("outboxCommand"),
+    sequence: t.bigint({ mode: "number" }).generatedAlwaysAsIdentity(),
     businessId: t
       .text()
       .notNull()
@@ -80,7 +81,7 @@ export const outboxCommandsTable = pgTable(
       table.businessId,
       table.channel,
       table.status,
-      table.createdAt
+      table.sequence
     ),
   ]
 );

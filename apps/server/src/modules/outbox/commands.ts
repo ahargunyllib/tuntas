@@ -1,0 +1,41 @@
+import {
+  handoffSummarySchema,
+  ticketStatusSchema,
+  ticketUrgencySchema,
+} from "@tuntas/contracts";
+import { z } from "zod";
+
+const ticketReference = {
+  ticketId: z.string().min(1),
+  ticketNumber: z.string().min(1),
+};
+
+export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("send_message"),
+    chatId: z.string().min(1),
+    text: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal("open_ticket"),
+    ...ticketReference,
+    customerName: z.string().min(1),
+    urgency: ticketUrgencySchema,
+    summary: handoffSummarySchema,
+  }),
+  z.object({
+    kind: z.literal("post_to_ticket"),
+    ticketId: z.string().min(1),
+    author: z.enum(["customer", "system"]),
+    authorName: z.string().min(1),
+    text: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal("update_ticket"),
+    ...ticketReference,
+    status: ticketStatusSchema,
+    ownerName: z.string().min(1).nullable(),
+  }),
+]);
+
+export type StoredOutboxCommand = z.infer<typeof storedOutboxCommandSchema>;

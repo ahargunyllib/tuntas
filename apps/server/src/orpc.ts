@@ -4,8 +4,11 @@ import type { DB } from "@tuntas/db";
 import { evlog } from "evlog/orpc";
 import type { EvlogOrpcContext } from "evlog/orpc";
 
+import type { OutboxRelay } from "./modules/outbox/relay.ts";
+
 export interface ServerDependencies {
   db: DB;
+  outboxRelay: OutboxRelay;
 }
 
 export type ServerContext = EvlogOrpcContext &
