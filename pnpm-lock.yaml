@@ -459,12 +459,24 @@ importers:
       '@tuntas/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@tuntas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       evlog:
         specifier: 'catalog:'
         version: 2.39.0(@orpc/server@1.17.3(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
       hono:
         specifier: 'catalog:'
         version: 4.13.23
+      nanoid:
+        specifier: 'catalog:'
+        version: 6.0.2
+      pg:
+        specifier: 'catalog:'
+        version: 8.23.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -475,6 +487,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
+      '@types/pg':
+        specifier: 'catalog:'
+        version: 8.23.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

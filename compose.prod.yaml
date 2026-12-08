@@ -1,0 +1,96 @@
+# Production: every app, PostgreSQL, and Caddy on one host (ADR-013).
+#   Locally:  POSTGRES_PASSWORD=dev docker compose -f compose.prod.yaml up --build
+#   On the host, the deploy step pulls the images CI built (TUNTAS_TAG) instead of building.
+# Only `web` publishes ports. Docker-published ports bypass the host firewall.
+name: tuntas
+
+x-app: &app
+  restart: unless-stopped
+  init: true
+
+services:
+  web:
+    <<: *app
+    image: ghcr.io/ahargunyllib/tuntas-web:${TUNTAS_TAG:-latest}
+    build: { context: ., target: web }
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      server:
+        condition: service_healthy
+
+  server:
+    <<: *app
+    image: ghcr.io/ahargunyllib/tuntas-server:${TUNTAS_TAG:-latest}
+    build: { context: ., target: server }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Applies migrations, then exits. The server starts only if it succeeds (ADR-005).
+  migrate:
+    image: ghcr.io/ahargunyllib/tuntas-server:${TUNTAS_TAG:-latest}
+    command: ["node", "--enable-source-maps", "dist/main.mjs", "migrate"]
+    environment:
+      DATABASE_URL: postgres://tuntas:${POSTGRES_PASSWORD:?}@postgres:5432/tuntas # ggignore: filled from .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  discord-bot:
+    <<: *app
+    image: ghcr.io/ahargunyllib/tuntas-discord-bot:${TUNTAS_TAG:-latest}
+    build: { context: ., target: discord-bot }
+    environment:
+      SERVER_URL: http://server:3000
+    depends_on:
+      server:
+        condition: service_healthy
+
+  telegram-bot:
+    <<: *app
+    image: ghcr.io/ahargunyllib/tuntas-telegram-bot:${TUNTAS_TAG:-latest}
+    build: { context: ., target: telegram-bot }
+    environment:
+      SERVER_URL: http://server:3000
+    depends_on:
+      server:
+        condition: service_healthy
+
+  postgres:
+    restart: unless-stopped
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tuntas
+      POSTGRES_DB: tuntas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tuntas -d tuntas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:

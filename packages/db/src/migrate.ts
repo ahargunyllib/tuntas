@@ -1,9 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
 
-import { createDB, LOCAL_DATABASE_URL } from "./db.ts";
 import type { DB } from "./db.ts";
 
 export const MIGRATIONS_FOLDER = fileURLToPath(
@@ -19,16 +17,3 @@ export const runMigrations = async (
     throw new Error(`Migrations failed: ${JSON.stringify(failure)}`);
   }
 };
-
-if (import.meta.main) {
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL ?? LOCAL_DATABASE_URL,
-    max: 1,
-  });
-  try {
-    await runMigrations(createDB(pool));
-    console.log("Migrations applied.");
-  } finally {
-    await pool.end();
-  }
-}
