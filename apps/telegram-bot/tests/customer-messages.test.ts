@@ -153,4 +153,22 @@ describe(createBot, () => {
     ).resolves.toBeUndefined();
     expect(calls).toBe(1);
   });
+
+  it("stops on a refused connection key without retrying or confirming the update", async () => {
+    let calls = 0;
+
+    const bot = createTestBot(
+      fakeServer({
+        receiveMessage: ({ errors }) => {
+          calls += 1;
+          throw errors.UNAUTHORIZED();
+        },
+      })
+    );
+
+    await expect(bot.handleUpdate(customerUpdate(1, "Hello"))).rejects.toThrow(
+      "ConnectionKeyRefused"
+    );
+    expect(calls).toBe(1);
+  });
 });

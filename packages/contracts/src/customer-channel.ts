@@ -1,10 +1,13 @@
-import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-import { channelMessageSchema, channelUserSchema } from "./channel.ts";
+import {
+  channelMessageSchema,
+  channelProcedure,
+  channelUserSchema,
+} from "./channel.ts";
 
 export const customerChannel = {
-  receiveMessage: oc
+  receiveMessage: channelProcedure
     .input(
       z.object({
         chat: z.object({ externalId: z.string().min(1) }),

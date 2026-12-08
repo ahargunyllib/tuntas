@@ -212,6 +212,20 @@ describe(runOutbox, () => {
     expect(server.acks).toHaveLength(1);
   });
 
+  it("stops without retrying when the server refuses its connection key", async () => {
+    const server = createFakeServer({ connectionRefused: true });
+    const shutdown = new AbortController();
+
+    await runOutbox({
+      server: server.client,
+      queue: createFakeQueueChannel().queue,
+      signal: shutdown.signal,
+      retryDelay: RETRY_DELAY,
+    });
+
+    expect(server.streamsOpened()).toBe(1);
+  });
+
   it("authenticates with its channel connection key", async () => {
     const { server } = await deliverAll([openTicket("cmd_open")]);
 

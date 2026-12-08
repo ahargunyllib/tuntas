@@ -41,7 +41,7 @@ const EMBED_AUTHOR_LIMIT = 256;
 const EMBED_DESCRIPTION_LIMIT = 4096;
 const EMPTY_FIELD = "—";
 
-const STATUS_LABELS: Record<TicketStatus, string> = {
+export const STATUS_LABELS: Record<TicketStatus, string> = {
   open: "Open",
   in_progress: "In progress",
   waiting_on_customer: "Waiting on customer",

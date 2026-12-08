@@ -7,7 +7,7 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 - **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, and a Claim button. The bot acks the command with the thread ID.
 - **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner. The Claim button shows only while the Ticket is Open with no Owner.
 - **Posts Customer and system messages** in the thread for `post_to_ticket`.
-- **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours." or "TCK-1042 is already claimed by Ayu."
+- **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours.", "TCK-1042 is already claimed by Ayu.", or, for a Ticket that can't be claimed, "TCK-1042 is Closed, so it can't be claimed."
 - **Sends Operator messages to the server.** Each message in a ticket thread goes to `operatorChannel.postMessage`. The server decides who sees it, and the bot reacts to the message:
 
   | Reaction | Meaning                                            |
@@ -19,6 +19,8 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 The bot keeps no state ([ADR-003](../../docs/adr/0003-one-app-per-process.md)). A thread's ID is the ID of the card it starts from, so the bot finds the card to update from the thread ID alone.
 
 Commands arrive one at a time through `outbox.stream`, and the bot acks each one before it gets the next. If the stream fails, the bot reconnects after 1 s, doubling the wait up to 30 s. A failed Discord call is acked as a failure. It is retryable for rate limits, server errors, and network errors, and not retryable when Discord refuses the request, such as a missing permission or a deleted thread.
+
+If the server refuses the connection key (`UNAUTHORIZED` for a wrong key, `FORBIDDEN` for a customer channel's key), that is a configuration problem, not an outage. The bot logs it once in `outbox_stream` and stops reading the outbox until it restarts with the right key. A Claim press or a thread message answered this way tells the Operator to have the bot's settings checked.
 
 ## Create the Discord app
 
@@ -56,8 +58,6 @@ vp run dev                                               # every app, the bot in
 ```
 
 `vp run dev` in `apps/discord-bot` runs only the bot. It loads `.env` from the app folder when the file exists. Without it, the bot stays idle.
-
-Until the server implements the operator channel ([#40](https://github.com/ahargunyllib/tuntas/issues/40)), it answers `NOT_IMPLEMENTED`. The bot logs each failed connection and keeps retrying.
 
 Stop the bot with `Ctrl+C` or `SIGTERM`. It stops reading the outbox, finishes the command and the Operator actions in progress, then disconnects from Discord. It exits after 8 s whatever happens.
 

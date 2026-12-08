@@ -30,6 +30,7 @@ export const CONNECTION_KEY = "connection-key-for-tests";
 export interface FakeServerOptions {
   commands?: OutboxCommand[];
   refusedStreams?: number;
+  connectionRefused?: boolean;
   claimTicket?: ClaimHandler | undefined;
   postMessage?: PostHandler | undefined;
   timeline?: string[];
@@ -38,6 +39,7 @@ export interface FakeServerOptions {
 export const createFakeServer = ({
   commands = [],
   refusedStreams = 0,
+  connectionRefused = false,
   claimTicket = notImplemented,
   postMessage = notImplemented,
   timeline = [],
@@ -72,8 +74,15 @@ export const createFakeServer = ({
       }),
     },
     outbox: {
-      stream: os.outbox.stream.handler(async function* stream({ signal }) {
+      stream: os.outbox.stream.handler(async function* stream({
+        signal,
+        errors,
+      }) {
         streamsOpened += 1;
+
+        if (connectionRefused) {
+          throw errors.UNAUTHORIZED();
+        }
 
         if (streamsOpened <= refusedStreams) {
           throw new ORPCError("NOT_IMPLEMENTED");

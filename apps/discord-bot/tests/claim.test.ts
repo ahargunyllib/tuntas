@@ -79,6 +79,28 @@ describe(answerClaim, () => {
     );
   });
 
+  it("says why a Closed ticket can't be claimed", async () => {
+    const server = await pressClaim(({ errors }) => {
+      throw errors.TICKET_NOT_CLAIMABLE({
+        data: { ticketNumber: "TCK-1042", status: "closed" },
+      });
+    });
+
+    expect(server.timeline.at(-1)).toBe(
+      "answered: TCK-1042 is Closed, so it can't be claimed."
+    );
+  });
+
+  it("tells the Operator to check the bot's settings when the server refuses its key", async () => {
+    const server = await pressClaim(({ errors }) => {
+      throw errors.UNAUTHORIZED();
+    });
+
+    expect(server.timeline.at(-1)).toBe(
+      "answered: Tuntas didn't accept this bot's connection key, so nothing changed. Ask whoever runs Tuntas to check the Discord bot's settings."
+    );
+  });
+
   it("answers within its timeout when the server doesn't respond", async () => {
     const started = Date.now();
 

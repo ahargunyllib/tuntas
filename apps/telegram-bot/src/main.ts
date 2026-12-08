@@ -2,9 +2,14 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
 import { createRequestLogger, initLogger } from "evlog";
+import { BotError } from "grammy";
 import { z } from "zod";
 
 import { createBot, POLLING_TIMEOUT_SECONDS } from "./bot.ts";
+import {
+  ConnectionKeyRefused,
+  connectionKeyRefused,
+} from "./connection-refused.ts";
 import { idleUntil, readEnv } from "./env.ts";
 import { deliverOutbox } from "./outbox.ts";
 
@@ -17,6 +22,10 @@ const env = readEnv(process.env);
 initLogger({ env: { service: "tuntas-telegram-bot" }, redact: true });
 
 const shutdown = new AbortController();
+
+const refusedPolling = z
+  .instanceof(BotError)
+  .refine((stopped) => ConnectionKeyRefused.is(stopped.error));
 
 const onSignal = (signal: NodeJS.Signals) => {
   if (shutdown.signal.aborted) {
@@ -69,15 +78,40 @@ const run = async (
     { once: true }
   );
 
-  await Promise.all([
-    bot.start({
-      allowed_updates: ["message"],
-      timeout: POLLING_TIMEOUT_SECONDS,
-      onStart: (me) => {
-        console.log(`telegram-bot polling as @${me.username}`);
-      },
-    }),
-    deliverOutbox({
+  let refused = false;
+
+  const stopOnRefusal = () => {
+    if (refused) {
+      return;
+    }
+
+    refused = true;
+    const log = createRequestLogger({ operation: "connection_key" });
+    log.error(connectionKeyRefused());
+    log.warn("the bot stays idle until it restarts with a valid key");
+    log.emit();
+  };
+
+  const polling = async () => {
+    try {
+      await bot.start({
+        allowed_updates: ["message"],
+        timeout: POLLING_TIMEOUT_SECONDS,
+        onStart: (me) => {
+          console.log(`telegram-bot polling as @${me.username}`);
+        },
+      });
+    } catch (error) {
+      if (!refusedPolling.safeParse(error).success) {
+        throw error;
+      }
+
+      stopOnRefusal();
+    }
+  };
+
+  const delivering = async () => {
+    const end = await deliverOutbox({
       server,
       api: bot.api,
       shutdown: shutdown.signal,
@@ -85,8 +119,18 @@ const run = async (
         initialMs: RECONNECT_INITIAL_DELAY_MS,
         maxMs: RECONNECT_MAX_DELAY_MS,
       },
-    }),
-  ]);
+    });
+
+    if (end === "connection_refused") {
+      stopOnRefusal();
+    }
+  };
+
+  await Promise.all([polling(), delivering()]);
+
+  if (refused) {
+    await idleUntil(shutdown.signal);
+  }
 };
 
 if (env.configured) {
