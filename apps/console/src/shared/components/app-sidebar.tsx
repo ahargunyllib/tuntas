@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ComponentIcon, HouseIcon } from "lucide-react";
+import { BookOpenIcon, ComponentIcon, HouseIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { TuntasLockup } from "@/shared/components/tuntas-lockup";
@@ -16,18 +16,27 @@ import {
 } from "@/shared/components/ui/sidebar";
 
 interface NavItem {
-  to: "/" | "/components";
+  to: "/" | "/knowledge" | "/components";
   label: string;
   icon: LucideIcon;
 }
 
 const navGroups: { label: string; items: NavItem[] }[] = [
-  { label: "Console", items: [{ to: "/", label: "Home", icon: HouseIcon }] },
+  {
+    label: "Console",
+    items: [
+      { to: "/", label: "Home", icon: HouseIcon },
+      { to: "/knowledge", label: "Knowledge", icon: BookOpenIcon },
+    ],
+  },
   {
     label: "Development",
     items: [{ to: "/components", label: "Components", icon: ComponentIcon }],
   },
 ];
+
+const isCurrent = (pathname: string, to: NavItem["to"]) =>
+  to === "/" ? pathname === to : pathname.startsWith(to);
 
 export const AppSidebar = () => {
   const pathname = useRouterState({
@@ -50,7 +59,7 @@ export const AppSidebar = () => {
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton
-                      isActive={pathname === item.to}
+                      isActive={isCurrent(pathname, item.to)}
                       render={<Link to={item.to} />}
                     >
                       <item.icon />
