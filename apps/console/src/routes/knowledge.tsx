@@ -1,0 +1,19 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { KnowledgeDocumentContainer } from "@/features/knowledge/containers/knowledge-document-container";
+
+const KnowledgePage = () => (
+  <>
+    <div className="flex flex-col gap-1">
+      <h1 className="text-title">Knowledge</h1>
+      <p className="text-muted-foreground">
+        The AI answers customers only from this document.
+      </p>
+    </div>
+    <KnowledgeDocumentContainer />
+  </>
+);
+
+export const Route = createFileRoute("/knowledge")({
+  component: KnowledgePage,
+});

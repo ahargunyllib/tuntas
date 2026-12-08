@@ -1,8 +1,7 @@
-import type { AnyFieldApi } from "@tanstack/react-form";
 import { format } from "date-fns";
 import { CalendarIcon, GlobeIcon } from "lucide-react";
-import { z } from "zod";
 
+import { FieldErrors, isFieldInvalid } from "@/shared/components/field-errors";
 import { Button } from "@/shared/components/ui/button";
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Card, CardContent, CardFooter } from "@/shared/components/ui/card";
@@ -19,7 +18,6 @@ import {
   Field,
   FieldContent,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -58,27 +56,6 @@ import {
 import { ShowcaseSection } from "./showcase-section";
 
 const formId = "business-config-form";
-
-const isFieldInvalid = (field: AnyFieldApi) =>
-  !field.state.meta.isValid &&
-  (field.state.meta.isBlurred || field.form.state.submissionAttempts > 0);
-
-const fieldErrorMessages = z.array(
-  z.union([
-    z.string().transform((message) => ({ message })),
-    z.looseObject({ message: z.string() }),
-  ])
-);
-
-const FieldErrors = ({ field }: { field: AnyFieldApi }) => {
-  if (!isFieldInvalid(field)) {
-    return null;
-  }
-
-  const errors = fieldErrorMessages.safeParse(field.state.meta.errors);
-
-  return <FieldError errors={errors.success ? errors.data : []} />;
-};
 
 export const FormShowcase = () => {
   const form = useBusinessConfigForm();
