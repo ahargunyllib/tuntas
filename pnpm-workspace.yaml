@@ -55,8 +55,19 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
   evlog: ^2.39.0
+  # OpenTelemetry (ADR-017). The 0.x packages are experimental: bump them together.
+  "@opentelemetry/api": ^1.10.0
+  "@opentelemetry/instrumentation": ^0.302.0
+  "@opentelemetry/instrumentation-http": ^0.302.0
+  "@opentelemetry/instrumentation-pg": ^0.79.1
+  "@opentelemetry/instrumentation-undici": ^0.36.1
+  "@opentelemetry/sdk-node": ^0.302.0
+  "@opentelemetry/sdk-trace-node": ^2.12.0
 overrides:
   vite@*: "catalog:"
+# protobufjs (from the OTLP exporters) only checks its version on install.
+allowBuilds:
+  protobufjs: false
 peerDependencyRules:
   allowAny:
     - vite

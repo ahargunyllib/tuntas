@@ -12,6 +12,12 @@
   },
   "dependencies": {
     "@hono/node-server": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/instrumentation": "catalog:",
+    "@opentelemetry/instrumentation-http": "catalog:",
+    "@opentelemetry/instrumentation-pg": "catalog:",
+    "@opentelemetry/instrumentation-undici": "catalog:",
+    "@opentelemetry/sdk-node": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
     "@tuntas/contracts": "workspace:*",
@@ -24,6 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@opentelemetry/sdk-trace-node": "catalog:",
     "@orpc/client": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
