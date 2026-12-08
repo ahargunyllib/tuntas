@@ -1,0 +1,111 @@
+import { MockLanguageModelV4 } from "ai/test";
+import { describe, expect, it } from "vite-plus/test";
+
+import { decide } from "../src/modules/agent-runs/model.ts";
+import { buildPrompt } from "../src/modules/agent-runs/prompt.ts";
+import {
+  ESCALATION,
+  failingModel,
+  FAKE_USAGE,
+  generated,
+  hangingModel,
+  modelAnswering,
+  REPLY,
+} from "./fake-model.ts";
+import type { FakeModel } from "./fake-model.ts";
+
+const TIMEOUT_MS = 5000;
+
+const prompt = buildPrompt({
+  businessName: "Toko Contoh",
+  knowledge: {
+    title: "Kebijakan toko",
+    body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
+  },
+  messages: [
+    { author: "customer", body: "Halo" },
+    { author: "ai", body: "Halo, ada yang bisa dibantu?" },
+    { author: "customer", body: "Kapan pesanan saya dikirim?" },
+  ],
+});
+
+const decideWith = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
+  await decide(model, prompt, new AbortController().signal, timeoutMs);
+
+describe(buildPrompt, () => {
+  it("puts the whole Knowledge document in the instructions and keeps the Messages in order", () => {
+    expect(prompt.instructions).toContain(
+      "## Pengiriman\nPesanan dikirim dalam 2 hari kerja."
+    );
+    expect(prompt.messages).toStrictEqual([
+      { role: "user", content: "Halo" },
+      { role: "assistant", content: "Halo, ada yang bisa dibantu?" },
+      { role: "user", content: "Kapan pesanan saya dikirim?" },
+    ]);
+  });
+});
+
+describe(decide, () => {
+  it("reads a reply with the model, tokens, and OpenRouter cost", async () => {
+    const model = new MockLanguageModelV4({
+      modelId: "fake/decider",
+      doGenerate: {
+        ...generated(JSON.stringify(REPLY)),
+        providerMetadata: { openrouter: { usage: { cost: 0.000042 } } },
+      },
+    });
+
+    const answer = await decideWith(model);
+
+    expect(answer.unwrap()).toStrictEqual({
+      decision: {
+        action: "reply",
+        message: REPLY.message,
+        sources: REPLY.sources,
+      },
+      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: 0.000042 },
+    });
+  });
+
+  it("reads an escalation with its Handoff summary and urgency", async () => {
+    const answer = await decideWith(modelAnswering(ESCALATION));
+
+    expect(answer.unwrap().decision).toStrictEqual(ESCALATION);
+  });
+
+  it("refuses an escalation without a Handoff summary", async () => {
+    const answer = await decideWith(
+      modelAnswering({ ...ESCALATION, handoff: null })
+    );
+
+    expect(answer.isErr() && answer.error._tag).toBe("InvalidDecision");
+  });
+
+  it("refuses output that isn't a decision", async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: generated("Pesanan dikirim besok."),
+    });
+
+    const answer = await decideWith(model);
+
+    expect(answer.isErr() && answer.error._tag).toBe("InvalidDecision");
+  });
+
+  it("reports a provider failure", async () => {
+    const answer = await decideWith(failingModel());
+
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "ModelCallFailed",
+      message: "provider is down",
+    });
+  });
+
+  it("stops a model call that outlives the timeout", async () => {
+    const answer = await decideWith(hangingModel(), 50);
+
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "RunTimedOut",
+      message: "No decision within 50 ms",
+    });
+  });
+});

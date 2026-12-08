@@ -248,6 +248,9 @@ catalogs:
     '@vitejs/plugin-react':
       specifier: ^6.3.1
       version: 6.3.1
+    ai:
+      specifier: ^7.1.1
+      version: 7.1.1
     better-result:
       specifier: ^3.0.1
       version: 3.0.1
@@ -478,7 +481,7 @@ importers:
         version: 14.28.1
       evlog:
         specifier: 'catalog:'
-        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
+        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(ai@7.1.1(zod@4.6.7))(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -534,6 +537,9 @@ importers:
       '@tuntas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      ai:
+        specifier: 'catalog:'
+        version: 7.1.1(zod@4.6.7)
       better-result:
         specifier: 'catalog:'
         version: 3.0.1
@@ -542,7 +548,7 @@ importers:
         version: 1.0.0-rc.6(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       evlog:
         specifier: 'catalog:'
-        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
+        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(ai@7.1.1(zod@4.6.7))(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
       hono:
         specifier: 'catalog:'
         version: 4.13.23
@@ -591,7 +597,7 @@ importers:
         version: 3.0.1
       evlog:
         specifier: 'catalog:'
-        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
+        version: 2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(ai@7.1.1(zod@4.6.7))(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
       grammy:
         specifier: 'catalog:'
         version: 1.48.0
@@ -654,6 +660,22 @@ importers:
         version: 7.0.2
 
 packages:
+
+  '@ai-sdk/gateway@4.0.163':
+    resolution: {integrity: sha512-ueAF0MX1UqYHilDIXWjnNkwJBrMu8xHU7rCFGgm7zt1r1soxYETQ8HQybl+9oVQSXNSvWKZ3RgHKJFeLOPE6Qg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@5.0.88':
+    resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider@4.0.40':
+    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
+    engines: {node: '>=22'}
 
   '@babel/code-frame@7.29.17':
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
@@ -2284,6 +2306,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@vercel/oidc@3.2.0':
+    resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
+    engines: {node: '>= 20'}
+
   '@vitejs/plugin-react@6.3.1':
     resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2460,6 +2486,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@workflow/serde@4.1.0':
+    resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
+
   '@yuku-toolchain/darwin-arm64@0.29.0':
     resolution: {integrity: sha512-/K9IaF2LUmB2czLZcWuq6qKnADbKddhHb5Bsxh2JUExPO+E7lAdRDoN4TwBUuwHMfgashiQcn9eH2DXWCZzRHw==}
     cpu: [arm64]
@@ -2498,6 +2527,12 @@ packages:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
     engines: {node: '>=0.4.0'}
     hasBin: true
+
+  ai@7.1.1:
+    resolution: {integrity: sha512-P9LEBIcPs7X8ZQLoEP2wVdOP+l3tjEVn89B91W2R3XSdSpKOXhT/+Ofe+mDOIcA/D4m8aABbmDuIOqiBtBepOA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
@@ -3033,6 +3068,10 @@ packages:
   eventemitter3@5.0.4:
     resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
 
+  eventsource-parser@3.1.1:
+    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
+    engines: {node: '>=18.0.0'}
+
   evlog@2.39.0:
     resolution: {integrity: sha512-iCLogWHLT/Nr8qZ+X8MnlEo06UPBRJA1eCwKCtTo9LaLPFY3lqnrt5qbIo0P+G1YjFeK2zSF2Wxtm9ddqk460A==}
     engines: {node: '>=18.0.0'}
@@ -3375,6 +3414,9 @@ packages:
 
   json-schema-typed@7.0.3:
     resolution: {integrity: sha512-7DE8mpG+/fVw+dTpjbxnx47TaMnDfOI1jwft9g1VybltZCduyRQPJPvc+zzKY9WPHxhPWczyFuYa6I8Mw4iU5A==}
+
+  json-schema@0.4.0:
+    resolution: {integrity: sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==}
 
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
@@ -4422,6 +4464,25 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@ai-sdk/gateway@4.0.163(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      '@vercel/oidc': 3.2.0
+      zod: 4.6.7
+
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
+  '@ai-sdk/provider@4.0.40':
+    dependencies:
+      json-schema: 0.4.0
 
   '@babel/code-frame@7.29.17':
     dependencies:
@@ -5923,6 +5984,8 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
+  '@vercel/oidc@3.2.0': {}
+
   '@vitejs/plugin-react@6.3.1(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
@@ -6112,6 +6175,8 @@ snapshots:
   '@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0':
     optional: true
 
+  '@workflow/serde@4.1.0': {}
+
   '@yuku-toolchain/darwin-arm64@0.29.0':
     optional: true
 
@@ -6135,6 +6200,13 @@ snapshots:
       event-target-shim: 5.0.1
 
   acorn@8.19.0: {}
+
+  ai@7.1.1(zod@4.6.7):
+    dependencies:
+      '@ai-sdk/gateway': 4.0.163(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      zod: 4.6.7
 
   ajv-formats@2.1.1:
     dependencies:
@@ -6453,11 +6525,14 @@ snapshots:
 
   eventemitter3@5.0.4: {}
 
-  evlog@2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1):
+  eventsource-parser@3.1.1: {}
+
+  evlog@2.39.0(@orpc/server@1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1))(@types/node@24.19.4)(ai@7.1.1(zod@4.6.7))(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1):
     dependencies:
       vite: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)'
     optionalDependencies:
       '@orpc/server': 1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1)
+      ai: 7.1.1(zod@4.6.7)
       hono: 4.13.23
       react: 19.3.1
     transitivePeerDependencies:
@@ -6733,6 +6808,8 @@ snapshots:
   json-schema-traverse@1.0.0: {}
 
   json-schema-typed@7.0.3: {}
+
+  json-schema@0.4.0: {}
 
   json5@2.2.3: {}
 
