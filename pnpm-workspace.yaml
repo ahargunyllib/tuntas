@@ -6,7 +6,8 @@ packages:
 catalogMode: prefer
 
 catalog:
-  "@types/node": ^26
+  # Must match the Node major in .node-version.
+  "@types/node": ^24
   knip: ^6.50.0
   oxfmt: ^0.81.0
   oxlint: ^1.96.0
