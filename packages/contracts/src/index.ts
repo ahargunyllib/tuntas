@@ -18,6 +18,7 @@ export type {
   Conversation,
   ConversationMessage,
   KnowledgeDocument,
+  QueuedTicket,
   Ticket,
 } from "./console.ts";
 

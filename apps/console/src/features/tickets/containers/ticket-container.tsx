@@ -1,0 +1,42 @@
+import { isDefinedError } from "@orpc/client";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+
+import {
+  LoadError,
+  LoadingState,
+  NotFoundState,
+} from "@/shared/components/query-state";
+import { Button } from "@/shared/components/ui/button";
+import { orpc } from "@/shared/lib/orpc";
+
+import { TicketDetails } from "../components/ticket-details";
+
+export const TicketContainer = ({ ticketNumber }: { ticketNumber: string }) => {
+  const ticket = useQuery(
+    orpc.console.tickets.get.queryOptions({ input: { ticketNumber } })
+  );
+
+  if (ticket.isPending) {
+    return <LoadingState label="Loading the ticket…" />;
+  }
+
+  if (ticket.isError) {
+    return isDefinedError(ticket.error) &&
+      (ticket.error.code === "TICKET_NOT_FOUND" ||
+        ticket.error.code === "BAD_REQUEST") ? (
+      <NotFoundState
+        description="Ticket numbers look like TCK-1042. Check the link, or find the ticket in the queue."
+        title={`We couldn't find ${ticketNumber}`}
+      >
+        <Button render={<Link to="/tickets" />} variant="outline">
+          Go to the queue
+        </Button>
+      </NotFoundState>
+    ) : (
+      <LoadError title="We couldn't load the ticket" />
+    );
+  }
+
+  return <TicketDetails ticket={ticket.data} />;
+};
