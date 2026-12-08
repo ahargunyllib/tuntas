@@ -16,8 +16,10 @@
     "@fontsource-variable/plus-jakarta-sans": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/tanstack-query": "catalog:",
+    "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "@tanstack/react-table": "catalog:",
     "@tuntas/contracts": "workspace:*",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
@@ -26,7 +28,8 @@
     "react": "catalog:",
     "react-day-picker": "catalog:",
     "react-dom": "catalog:",
-    "recharts": "catalog:"
+    "recharts": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
