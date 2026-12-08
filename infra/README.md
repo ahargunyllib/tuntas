@@ -62,6 +62,7 @@ Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars
 | `openrouter_api_key` | `OPENROUTER_API_KEY` | The server runs without Agent runs. |
 | `telegram_bot_token`, `telegram_channel_connection_key` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_CONNECTION_KEY` | The Telegram bot stays idle. |
 | `discord_bot_token`, `discord_queue_channel_id`, `discord_channel_connection_key` | `DISCORD_BOT_TOKEN`, `DISCORD_QUEUE_CHANNEL_ID`, `DISCORD_CHANNEL_CONNECTION_KEY` | The Discord bot stays idle. |
+| `better_auth_secret`, `google_client_id`, `google_client_secret`, `console_allowed_emails` | `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CONSOLE_ALLOWED_EMAILS` | Nobody can sign in to the console, and it shows why. |
 
 The connection keys come from the server's `connection-keys` command. Run it in `/opt/tuntas`:
 
@@ -72,6 +73,29 @@ docker compose run --rm migrate node dist/main.mjs connection-keys "<business na
 It creates the Business with that name only when none exists; otherwise it uses the Business the console shows and ignores the name. It prints new Telegram and Discord keys once, and the old keys stop working, so put both in the vault and deploy. Running it again is safe, but every run replaces the keys the bots use. Quote `discord_queue_channel_id` in YAML. A Discord queue channel ID that is set but isn't a Discord ID stops the Discord bot from starting.
 
 CI fails if `vars/secrets.yml` is ever committed unencrypted. If that happens, rotate every value in it.
+
+### Console sign-in
+
+The console signs Business admins in with Google ([ADR-019](../docs/adr/0019-console-sign-in-with-better-auth.md)). The template writes `BETTER_AUTH_URL=https://<site_address>` itself. To turn sign-in on:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), pick or create a project. Under **Google Auth Platform → Branding**, set the app name and support email. Under **Audience**, choose **External** and publish the app, or keep it in testing and add each Business admin as a test user.
+2. Under **Clients**, create an OAuth client of type **Web application** with these **Authorized redirect URIs**:
+   - `https://tuntas.ahargunyllib.dev/api/auth/callback/google` (production, `https://<site_address>/...`)
+   - `http://localhost:5173/api/auth/callback/google` (local dev through the console's Vite server)
+3. Put the values in the vault (`ansible-vault edit --vault-password-file .vault-password vars/secrets.yml`):
+
+   ```yaml
+   better_auth_secret: <output of `openssl rand -base64 32`>
+   google_client_id: <client ID>
+   google_client_secret: <client secret>
+   console_allowed_emails: "you@example.com,teammate@example.com"
+   ```
+
+4. Deploy (`ansible-playbook deploy.yml ...`, or let the next release do it). `/rpc/signIn/status` then answers `signed_out` instead of `unavailable`.
+
+Changing who may sign in is an edit to `console_allowed_emails` and a deploy. Someone taken off the list loses access on their next request. Rotating `better_auth_secret` signs everyone out.
+
+For local dev, set the same five values as environment variables for `vp run dev`, in their upper-case names, with `BETTER_AUTH_URL=http://localhost:5173`.
 
 ### Deploy from GitHub Actions
 

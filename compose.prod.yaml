@@ -36,6 +36,12 @@ services:
     environment:
       DATABASE_URL: postgres://tuntas:${POSTGRES_PASSWORD:?}@postgres:5432/tuntas # ggignore: filled from .env
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Without all five, nobody can sign in to the console (ADR-019).
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      CONSOLE_ALLOWED_EMAILS: ${CONSOLE_ALLOWED_EMAILS:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none
