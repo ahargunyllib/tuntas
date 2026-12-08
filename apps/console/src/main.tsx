@@ -5,7 +5,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { routeTree } from "./routeTree.gen";
+import { Toaster } from "./shared/components/ui/toast";
+import { TooltipProvider } from "./shared/components/ui/tooltip";
 import { queryClient } from "./shared/lib/query-client";
+import { ThemeProvider } from "./shared/lib/theme";
 
 import "./index.css";
 
@@ -14,7 +17,13 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: "intent",
   Wrap: ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <TooltipProvider>
+          <Toaster>{children}</Toaster>
+        </TooltipProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   ),
 });
 

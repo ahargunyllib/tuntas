@@ -88,4 +88,4 @@ The AI's replies to customers follow **each business's** voice, configured per b
 
 ## Using this system
 
-Read `tokens.json` for every value. Colors are semantic tokens with a light and a dark theme; the light theme is the default. Text on a brand fill is `on-brand`, never hard-coded white. Logos are in `logos/`.
+Read `tokens.json` for every value. The console copies them into `apps/console/src/index.css` as CSS variables and Tailwind utilities (`bg-surface-raised`, `text-attention`, `text-title`), and maps the shadcn/ui names (`primary`, `muted`, ...) onto them; its components live in `apps/console/src/shared/components/ui`. Colors are semantic tokens with a light and a dark theme; the light theme is the default. Text on a brand fill is `on-brand`, never hard-coded white. Logos are in `logos/`.
