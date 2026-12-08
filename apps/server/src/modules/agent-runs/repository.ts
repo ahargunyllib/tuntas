@@ -1,0 +1,282 @@
+import {
+  agentRunsTable,
+  businessesTable,
+  conversationsTable,
+  messagesTable,
+  ticketsTable,
+} from "@tuntas/db";
+import type {
+  HandoffSummary,
+  InsertAgentRun,
+  SelectConversation,
+  SelectMessage,
+  TICKET_URGENCIES,
+} from "@tuntas/db";
+import { and, asc, eq, gt, lte, max, sql } from "drizzle-orm";
+
+import type { Transaction } from "../../shared/database.ts";
+import type { OutboxTarget } from "../outbox/relay.ts";
+import { enqueueOutboxCommand } from "../outbox/service.ts";
+
+const isDue = (quietMs: number) => sql`
+  ${conversationsTable.status} = 'open'
+  and not exists (
+    select 1 from ${ticketsTable}
+    where ${ticketsTable.conversationId} = ${conversationsTable.id}
+      and ${ticketsTable.status} in ('open', 'in_progress')
+  )
+  and not exists (
+    select 1 from ${agentRunsTable}
+    where ${agentRunsTable.conversationId} = ${conversationsTable.id}
+      and (
+        ${agentRunsTable.status} = 'running'
+        or (${agentRunsTable.status} = 'pending' and ${agentRunsTable.nextAttemptAt} > now())
+      )
+  )
+  and exists (
+    select 1 from ${messagesTable}
+    where ${messagesTable.conversationId} = ${conversationsTable.id}
+      and ${messagesTable.author} = 'customer'
+      and ${messagesTable.createdAt} > coalesce((
+        select max(${agentRunsTable.answeredThrough}) from ${agentRunsTable}
+        where ${agentRunsTable.conversationId} = ${conversationsTable.id}
+          and ${agentRunsTable.status} in ('succeeded', 'failed')
+      ), '-infinity')
+  )
+  and not exists (
+    select 1 from ${messagesTable}
+    where ${messagesTable.conversationId} = ${conversationsTable.id}
+      and ${messagesTable.author} = 'customer'
+      and ${messagesTable.createdAt} > now() - make_interval(secs => ${quietMs / 1000})
+  )
+`;
+
+export const lockDueConversation = async (
+  tx: Transaction,
+  quietMs: number,
+  conversationId: string
+) => {
+  const [conversation] = await tx
+    .select()
+    .from(conversationsTable)
+    .where(and(eq(conversationsTable.id, conversationId), isDue(quietMs)))
+    .for("update", { skipLocked: true });
+
+  return conversation;
+};
+
+export const claimRun = async (
+  tx: Transaction,
+  conversation: SelectConversation
+) => {
+  const [latest] = await tx
+    .select({ at: max(messagesTable.createdAt) })
+    .from(messagesTable)
+    .where(
+      and(
+        eq(messagesTable.conversationId, conversation.id),
+        eq(messagesTable.author, "customer")
+      )
+    );
+
+  if (latest?.at === null || latest?.at === undefined) {
+    throw new Error(
+      `Due conversation ${conversation.id} has no customer message`
+    );
+  }
+
+  const answeredThrough = latest.at;
+
+  const [pending] = await tx
+    .update(agentRunsTable)
+    .set({
+      status: "running",
+      attempts: sql`${agentRunsTable.attempts} + 1`,
+      answeredThrough,
+      startedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(agentRunsTable.conversationId, conversation.id),
+        eq(agentRunsTable.status, "pending")
+      )
+    )
+    .returning();
+
+  if (pending !== undefined) {
+    return pending;
+  }
+
+  const [created] = await tx
+    .insert(agentRunsTable)
+    .values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      status: "running",
+      attempts: 1,
+      answeredThrough,
+      startedAt: sql`now()`,
+    })
+    .returning();
+
+  return created;
+};
+
+export const loadRunContext = async (
+  tx: Transaction,
+  conversation: SelectConversation,
+  answeredThrough: Date
+) => {
+  const business = await tx.query.businessesTable.findFirst({
+    where: { id: conversation.businessId },
+  });
+
+  const customer = await tx.query.customersTable.findFirst({
+    where: { id: conversation.customerId },
+  });
+
+  const knowledge = await tx.query.knowledgeDocumentsTable.findFirst({
+    where: { businessId: conversation.businessId },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const messages = await tx
+    .select({ author: messagesTable.author, body: messagesTable.body })
+    .from(messagesTable)
+    .where(
+      and(
+        eq(messagesTable.conversationId, conversation.id),
+        lte(messagesTable.createdAt, answeredThrough)
+      )
+    )
+    .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
+
+  if (business === undefined || customer === undefined) {
+    throw new Error(
+      `Conversation ${conversation.id} lost its business or customer`
+    );
+  }
+
+  return { conversation, business, customer, knowledge, messages };
+};
+
+export type RunContext = Awaited<ReturnType<typeof loadRunContext>>;
+
+export const customerMessagesSince = async (
+  tx: Transaction,
+  conversationId: string,
+  since: Date
+) => {
+  const rows = await tx
+    .select({ body: messagesTable.body })
+    .from(messagesTable)
+    .where(
+      and(
+        eq(messagesTable.conversationId, conversationId),
+        eq(messagesTable.author, "customer"),
+        gt(messagesTable.createdAt, since)
+      )
+    )
+    .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
+
+  return rows.map((row) => row.body);
+};
+
+export const customerTarget = (
+  conversation: SelectConversation
+): OutboxTarget => ({
+  businessId: conversation.businessId,
+  channel: conversation.channel,
+});
+
+export const operatorTarget = (
+  conversation: SelectConversation
+): OutboxTarget => ({
+  businessId: conversation.businessId,
+  channel: "discord",
+});
+
+export const sendToCustomer = async (
+  tx: Transaction,
+  conversation: SelectConversation,
+  author: Extract<SelectMessage["author"], "ai" | "system">,
+  text: string
+) => {
+  await tx.insert(messagesTable).values({
+    businessId: conversation.businessId,
+    conversationId: conversation.id,
+    author,
+    body: text,
+  });
+
+  await tx
+    .update(conversationsTable)
+    .set({ lastMessageAt: sql`now()` })
+    .where(eq(conversationsTable.id, conversation.id));
+
+  await enqueueOutboxCommand(tx, customerTarget(conversation), {
+    kind: "send_message",
+    chatId: conversation.externalChatId,
+    text,
+  });
+};
+
+export const openTicket = async (
+  tx: Transaction,
+  conversation: SelectConversation,
+  urgency: (typeof TICKET_URGENCIES)[number],
+  handoffSummary: HandoffSummary
+) => {
+  const [business] = await tx
+    .update(businessesTable)
+    .set({ lastTicketNumber: sql`${businessesTable.lastTicketNumber} + 1` })
+    .where(eq(businessesTable.id, conversation.businessId))
+    .returning({ lastTicketNumber: businessesTable.lastTicketNumber });
+
+  const [ticket] = await tx
+    .insert(ticketsTable)
+    .values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      number: business.lastTicketNumber,
+      urgency,
+      handoffSummary,
+    })
+    .returning();
+
+  return ticket;
+};
+
+export type RunRecord = Pick<
+  InsertAgentRun,
+  "model" | "inputTokens" | "outputTokens" | "costUsd" | "durationMs" | "error"
+>;
+
+export const finishRun = async (
+  tx: Transaction,
+  runId: string,
+  status: "succeeded" | "failed",
+  decision: InsertAgentRun["decision"],
+  record: RunRecord
+) => {
+  await tx
+    .update(agentRunsTable)
+    .set({ ...record, status, decision, finishedAt: sql`now()` })
+    .where(eq(agentRunsTable.id, runId));
+};
+
+export const scheduleRetry = async (
+  tx: Transaction,
+  runId: string,
+  retryInMs: number,
+  record: RunRecord
+) => {
+  await tx
+    .update(agentRunsTable)
+    .set({
+      ...record,
+      status: "pending",
+      nextAttemptAt: sql`now() + make_interval(secs => ${retryInMs / 1000})`,
+    })
+    .where(eq(agentRunsTable.id, runId));
+};

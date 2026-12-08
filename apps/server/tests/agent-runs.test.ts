@@ -1,0 +1,432 @@
+import {
+  agentRunsTable,
+  businessesTable,
+  conversationsTable,
+  createDB,
+  customersTable,
+  knowledgeDocumentsTable,
+  messagesTable,
+  outboxCommandsTable,
+  ticketsTable,
+} from "@tuntas/db";
+import type { SelectMessage } from "@tuntas/db";
+import { asc, eq } from "drizzle-orm";
+import { initLogger } from "evlog";
+import type { WideEvent } from "evlog";
+import { Pool } from "pg";
+import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
+
+import { DELAY_NOTICE } from "../src/modules/agent-runs/policy.ts";
+import { runConversation } from "../src/modules/agent-runs/service.ts";
+import type { AgentRunSettings } from "../src/modules/agent-runs/service.ts";
+import { storedOutboxCommandSchema } from "../src/modules/outbox/commands.ts";
+import type { OutboxTarget } from "../src/modules/outbox/relay.ts";
+import type { FakeModel } from "./fake-model.ts";
+import {
+  ESCALATION,
+  failingModel,
+  hangingModel,
+  modelAnswering,
+  REPLY,
+} from "./fake-model.ts";
+
+const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgres://tuntas@localhost:5432/tuntas_test";
+
+const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 4 });
+const db = createDB(pool);
+
+const events: WideEvent[] = [];
+
+initLogger({
+  silent: true,
+  drain: ({ event }) => {
+    events.push(event);
+  },
+});
+
+const settings: AgentRunSettings = {
+  quietMs: 3000,
+  runTimeoutMs: 5000,
+  retryDelaysMs: [0, 0],
+};
+
+const KNOWLEDGE = [
+  "## Pengiriman",
+  "Pesanan dikirim dalam 2 hari kerja.",
+  "## Pengembalian",
+  "Barang bisa dikembalikan dalam 7 hari.",
+].join("\n");
+
+const SECONDS_AGO = (seconds: number) => new Date(Date.now() - seconds * 1000);
+
+interface SeedMessage {
+  author: SelectMessage["author"];
+  body: string;
+  at: Date;
+}
+
+const seedConversation = async (messages: SeedMessage[]) => {
+  const [business] = await db
+    .insert(businessesTable)
+    .values({ name: "Toko Contoh" })
+    .returning();
+
+  await db.insert(knowledgeDocumentsTable).values({
+    businessId: business.id,
+    title: "Kebijakan toko",
+    body: KNOWLEDGE,
+  });
+
+  const [customer] = await db
+    .insert(customersTable)
+    .values({
+      businessId: business.id,
+      channel: "telegram",
+      externalUserId: crypto.randomUUID(),
+      displayName: "Rina",
+    })
+    .returning();
+
+  const [conversation] = await db
+    .insert(conversationsTable)
+    .values({
+      businessId: business.id,
+      customerId: customer.id,
+      channel: "telegram",
+      externalChatId: `chat-${crypto.randomUUID()}`,
+    })
+    .returning();
+
+  await db.insert(messagesTable).values(
+    messages.map((message) => ({
+      businessId: business.id,
+      conversationId: conversation.id,
+      author: message.author,
+      body: message.body,
+      createdAt: message.at,
+    }))
+  );
+
+  return { business, customer, conversation };
+};
+
+const customerAsked = (body: string, at = SECONDS_AGO(10)): SeedMessage => ({
+  author: "customer",
+  body,
+  at,
+});
+
+const notified: OutboxTarget[] = [];
+
+const outboxRelay = {
+  notify: (target: OutboxTarget) => {
+    notified.push(target);
+  },
+};
+
+const run = async (
+  conversationId: string,
+  model: FakeModel,
+  signal = new AbortController().signal
+) =>
+  await runConversation(
+    { db, model, outboxRelay, settings },
+    conversationId,
+    signal
+  );
+
+const messagesOf = async (conversationId: string) =>
+  await db
+    .select({ author: messagesTable.author, body: messagesTable.body })
+    .from(messagesTable)
+    .where(eq(messagesTable.conversationId, conversationId))
+    .orderBy(asc(messagesTable.createdAt));
+
+const commandsOf = async (businessId: string) => {
+  const rows = await db
+    .select()
+    .from(outboxCommandsTable)
+    .where(eq(outboxCommandsTable.businessId, businessId))
+    .orderBy(asc(outboxCommandsTable.sequence));
+
+  return rows.map((row) => ({
+    channel: row.channel,
+    command: storedOutboxCommandSchema.parse({
+      ...row.payload,
+      kind: row.kind,
+    }),
+  }));
+};
+
+const runsOf = async (conversationId: string) =>
+  await db
+    .select()
+    .from(agentRunsTable)
+    .where(eq(agentRunsTable.conversationId, conversationId));
+
+describe(runConversation, () => {
+  beforeEach(() => {
+    events.length = 0;
+    notified.length = 0;
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it("replies from the knowledge document and queues the reply for the customer channel", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    const model = modelAnswering(REPLY);
+
+    await expect(run(conversation.id, model)).resolves.toBe("replied");
+
+    expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain(
+      "Pesanan dikirim dalam 2 hari kerja."
+    );
+    await expect(messagesOf(conversation.id)).resolves.toStrictEqual([
+      { author: "customer", body: "Kapan pesanan saya dikirim?" },
+      { author: "ai", body: REPLY.message },
+    ]);
+
+    await expect(commandsOf(business.id)).resolves.toStrictEqual([
+      {
+        channel: "telegram",
+        command: {
+          kind: "send_message",
+          chatId: conversation.externalChatId,
+          text: REPLY.message,
+        },
+      },
+    ]);
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      {
+        status: "succeeded",
+        decision: "reply",
+        attempts: 1,
+        model: "fake/decider",
+        inputTokens: 812,
+        outputTokens: 64,
+        error: null,
+      },
+    ]);
+  });
+
+  it("escalates with a Handoff summary when the knowledge document doesn't answer", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Blender saya rusak, saya mau refund."),
+    ]);
+
+    await expect(
+      run(conversation.id, modelAnswering(ESCALATION))
+    ).resolves.toBe("escalated");
+
+    const [ticket] = await db
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.conversationId, conversation.id));
+
+    const { urgency, ...summary } = ESCALATION.handoff;
+
+    expect(ticket).toMatchObject({
+      number: 1001,
+      status: "open",
+      urgency,
+      handoffSummary: summary,
+    });
+
+    await expect(commandsOf(business.id)).resolves.toStrictEqual([
+      {
+        channel: "discord",
+        command: {
+          kind: "open_ticket",
+          ticketId: ticket.id,
+          ticketNumber: "TCK-1001",
+          customerName: "Rina",
+          urgency: "high",
+          summary,
+        },
+      },
+      {
+        channel: "telegram",
+        command: {
+          kind: "send_message",
+          chatId: conversation.externalChatId,
+          text: ESCALATION.message,
+        },
+      },
+    ]);
+    expect(notified).toStrictEqual([
+      { businessId: business.id, channel: "telegram" },
+      { businessId: business.id, channel: "discord" },
+    ]);
+  });
+
+  it("waits until the Conversation has been quiet for 3 seconds", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Halo?", new Date()),
+    ]);
+
+    const model = modelAnswering(REPLY);
+
+    await expect(run(conversation.id, model)).resolves.toBe("not_due");
+    expect(model.doGenerateCalls).toHaveLength(0);
+  });
+
+  it("stays silent while the Conversation has an Open Ticket", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Masih ada orang?"),
+    ]);
+
+    await db.insert(ticketsTable).values({
+      businessId: business.id,
+      conversationId: conversation.id,
+      number: 1001,
+      handoffSummary: {
+        customerWants: "A refund",
+        aiChecked: [],
+        escalationReason: "Refunds need an operator",
+        suggestedNextSteps: [],
+      },
+    });
+
+    await expect(run(conversation.id, modelAnswering(REPLY))).resolves.toBe(
+      "not_due"
+    );
+  });
+
+  it("answers a burst of Customer Messages in one run, and runs again only for a newer one", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Halo", SECONDS_AGO(12)),
+      customerAsked("Kapan pesanan saya dikirim?", SECONDS_AGO(11)),
+    ]);
+
+    const model = modelAnswering(REPLY);
+
+    await expect(run(conversation.id, model)).resolves.toBe("replied");
+    await expect(run(conversation.id, model)).resolves.toBe("not_due");
+    expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain("Halo");
+
+    await db.insert(messagesTable).values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      author: "customer",
+      body: "Terima kasih!",
+      createdAt: SECONDS_AGO(5),
+    });
+
+    await expect(run(conversation.id, model)).resolves.toBe("replied");
+    expect(model.doGenerateCalls).toHaveLength(2);
+  });
+
+  it("retries a failed run and tells the Customer once that the answer will take a moment", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Kapan toko buka?"),
+    ]);
+
+    const model = failingModel();
+
+    await expect(run(conversation.id, model)).resolves.toBe("retrying");
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      {
+        status: "pending",
+        attempts: 1,
+        model: "fake/broken",
+        error: "ModelCallFailed: provider is down",
+      },
+    ]);
+    await expect(run(conversation.id, model)).resolves.toBe("retrying");
+
+    const commands = await commandsOf(business.id);
+
+    expect(commands.map(({ command }) => command)).toStrictEqual([
+      {
+        kind: "send_message",
+        chatId: conversation.externalChatId,
+        text: DELAY_NOTICE,
+      },
+    ]);
+  });
+
+  it("escalates as AI unavailable after 3 failed attempts, with the Customer's latest Messages", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Kapan toko buka?", SECONDS_AGO(11)),
+      customerAsked("Halo?", SECONDS_AGO(10)),
+    ]);
+
+    const model = failingModel();
+
+    await run(conversation.id, model);
+    await run(conversation.id, model);
+
+    await expect(run(conversation.id, model)).resolves.toBe("gave_up");
+
+    const [ticket] = await db
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.conversationId, conversation.id));
+
+    expect(ticket.handoffSummary).toStrictEqual({
+      customerWants: "Kapan toko buka?\nHalo?",
+      aiChecked: [],
+      escalationReason: "AI unavailable",
+      suggestedNextSteps: [],
+    });
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      { status: "failed", attempts: 3, decision: null },
+    ]);
+
+    const commands = await commandsOf(business.id);
+
+    expect(commands.map(({ command }) => command.kind)).toStrictEqual([
+      "send_message",
+      "open_ticket",
+      "send_message",
+    ]);
+  });
+
+  it("leaves no partial writes when shutdown interrupts a run", async () => {
+    const { business, conversation } = await seedConversation([
+      customerAsked("Halo?"),
+    ]);
+
+    const shutdown = new AbortController();
+    const running = run(conversation.id, hangingModel(), shutdown.signal);
+
+    setTimeout(() => {
+      shutdown.abort();
+    }, 50);
+
+    await expect(running).resolves.toBe("interrupted");
+    await expect(commandsOf(business.id)).resolves.toStrictEqual([]);
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      { status: "running", attempts: 1 },
+    ]);
+  });
+
+  it("logs one wide event per run without message bodies or AI output", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    await run(conversation.id, modelAnswering(REPLY));
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      operation: "agent_run",
+      conversation: { id: conversation.id },
+      agentRun: {
+        attempt: 1,
+        decision: "reply",
+        outcome: "replied",
+        sources: 1,
+      },
+      ai: { inputTokens: 812, outputTokens: 64 },
+    });
+    expect(JSON.stringify(events[0])).not.toContain("dikirim");
+  });
+});

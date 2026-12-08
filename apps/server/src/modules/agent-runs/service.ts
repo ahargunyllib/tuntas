@@ -1,0 +1,345 @@
+import { isSpanContextValid, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { DB, SelectAgentRun, SelectConversation } from "@tuntas/db";
+import { createRequestLogger } from "evlog";
+import type { RequestLogger } from "evlog";
+import { createAILogger } from "evlog/ai";
+
+import type { Transaction } from "../../shared/database.ts";
+import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import type { OutboxRelay } from "../outbox/relay.ts";
+import { enqueueOutboxCommand } from "../outbox/service.ts";
+import type { DecideError } from "./errors.ts";
+import { decide } from "./model.ts";
+import type { AgentModel, ModelAnswer } from "./model.ts";
+import {
+  AI_UNAVAILABLE_HANDOVER,
+  aiUnavailableHandoff,
+  DELAY_NOTICE,
+  MAX_ATTEMPTS,
+  nextAttemptDelayMs,
+} from "./policy.ts";
+import { buildPrompt } from "./prompt.ts";
+import {
+  claimRun,
+  customerMessagesSince,
+  customerTarget,
+  finishRun,
+  loadRunContext,
+  lockDueConversation,
+  openTicket,
+  operatorTarget,
+  scheduleRetry,
+  sendToCustomer,
+} from "./repository.ts";
+import type { RunContext, RunRecord } from "./repository.ts";
+
+export interface AgentRunSettings {
+  quietMs: number;
+  runTimeoutMs: number;
+  retryDelaysMs: readonly number[];
+}
+
+export interface AgentRunDeps {
+  db: DB;
+  model: AgentModel;
+  outboxRelay: Pick<OutboxRelay, "notify">;
+  settings: AgentRunSettings;
+}
+
+export type RunOutcome =
+  | "not_due"
+  | "replied"
+  | "escalated"
+  | "retrying"
+  | "gave_up"
+  | "interrupted";
+
+const tracer = trace.getTracer("tuntas-server");
+
+interface Escalation {
+  urgency: Parameters<typeof openTicket>[2];
+  summary: Parameters<typeof openTicket>[3];
+  handover: string;
+}
+
+const escalate = async (
+  tx: Transaction,
+  context: RunContext,
+  { urgency, summary, handover }: Escalation,
+  log: RequestLogger
+) => {
+  const { conversation } = context;
+  const opened = await openTicket(tx, conversation, urgency, summary);
+
+  await enqueueOutboxCommand(tx, operatorTarget(conversation), {
+    kind: "open_ticket",
+    ticketId: opened.id,
+    ticketNumber: formatTicketNumber(opened.number),
+    customerName: context.customer.displayName,
+    urgency,
+    summary,
+  });
+  await sendToCustomer(tx, conversation, "ai", handover);
+
+  log.set({ ticket: { id: opened.id, number: opened.number, urgency } });
+};
+
+const recordAnswer = async (
+  tx: Transaction,
+  run: SelectAgentRun,
+  context: RunContext,
+  answer: ModelAnswer,
+  record: RunRecord,
+  log: RequestLogger
+): Promise<RunOutcome> => {
+  const { decision } = answer;
+
+  log.set({
+    agentRun: { decision: decision.action, sources: decision.sources.length },
+  });
+
+  switch (decision.action) {
+    case "reply": {
+      await sendToCustomer(tx, context.conversation, "ai", decision.message);
+      await finishRun(tx, run.id, "succeeded", "reply", record);
+
+      return "replied";
+    }
+
+    case "escalate": {
+      const { urgency, ...summary } = decision.handoff;
+
+      await escalate(
+        tx,
+        context,
+        { urgency, summary, handover: decision.message },
+        log
+      );
+      await finishRun(tx, run.id, "succeeded", "escalate", record);
+
+      return "escalated";
+    }
+
+    default: {
+      throw new Error("Unknown agent decision", {
+        cause: decision satisfies never,
+      });
+    }
+  }
+};
+
+const recordFailure = async (
+  tx: Transaction,
+  run: SelectAgentRun,
+  context: RunContext,
+  error: DecideError,
+  record: RunRecord,
+  deps: AgentRunDeps,
+  log: RequestLogger
+): Promise<RunOutcome> => {
+  log.set({ agentRun: { error: error._tag } });
+
+  if (run.attempts < MAX_ATTEMPTS) {
+    if (run.attempts === 1) {
+      await sendToCustomer(tx, context.conversation, "system", DELAY_NOTICE);
+    }
+
+    await scheduleRetry(
+      tx,
+      run.id,
+      nextAttemptDelayMs(deps.settings.retryDelaysMs, run.attempts),
+      record
+    );
+
+    return "retrying";
+  }
+
+  const lastAnswered = await tx.query.agentRunsTable.findFirst({
+    where: {
+      conversationId: context.conversation.id,
+      status: { in: ["succeeded", "failed"] },
+    },
+    orderBy: { answeredThrough: "desc" },
+  });
+
+  const unanswered = await customerMessagesSince(
+    tx,
+    context.conversation.id,
+    lastAnswered?.answeredThrough ?? new Date(0)
+  );
+
+  await escalate(
+    tx,
+    context,
+    {
+      urgency: "normal",
+      summary: aiUnavailableHandoff(unanswered),
+      handover: AI_UNAVAILABLE_HANDOVER,
+    },
+    log
+  );
+  await finishRun(tx, run.id, "failed", null, record);
+
+  return "gave_up";
+};
+
+const execute = async (
+  deps: AgentRunDeps,
+  run: SelectAgentRun,
+  context: RunContext,
+  signal: AbortSignal,
+  log: RequestLogger
+): Promise<RunOutcome> => {
+  const startedAt = performance.now();
+
+  const answer = await decide(
+    createAILogger(log).wrap(deps.model),
+    buildPrompt({
+      businessName: context.business.name,
+      knowledge: context.knowledge,
+      messages: context.messages,
+    }),
+    signal,
+    deps.settings.runTimeoutMs
+  );
+
+  if (signal.aborted) {
+    return "interrupted";
+  }
+
+  const durationMs = Math.round(performance.now() - startedAt);
+
+  log.set({ agentRun: { durationMs } });
+
+  const outcome = await deps.db.transaction(async (tx) =>
+    answer.isOk()
+      ? await recordAnswer(
+          tx,
+          run,
+          context,
+          answer.value,
+          { ...answer.value.usage, durationMs, error: null },
+          log
+        )
+      : await recordFailure(
+          tx,
+          run,
+          context,
+          answer.error,
+          {
+            model: deps.model.modelId,
+            inputTokens: null,
+            outputTokens: null,
+            costUsd: null,
+            durationMs,
+            error: `${answer.error._tag}: ${answer.error.message}`,
+          },
+          deps,
+          log
+        )
+  );
+
+  deps.outboxRelay.notify(customerTarget(context.conversation));
+
+  if (outcome === "escalated" || outcome === "gave_up") {
+    deps.outboxRelay.notify(operatorTarget(context.conversation));
+  }
+
+  return outcome;
+};
+
+const withRunEvent = async (
+  run: SelectAgentRun,
+  conversation: SelectConversation,
+  work: (log: RequestLogger) => Promise<RunOutcome>
+) =>
+  await tracer.startActiveSpan("agent_run", async (span) => {
+    const log = createRequestLogger({ operation: "agent_run" });
+    const spanContext = span.spanContext();
+
+    if (isSpanContextValid(spanContext)) {
+      log.set({ traceId: spanContext.traceId, spanId: spanContext.spanId });
+    }
+
+    span.setAttributes({
+      "tuntas.agent_run.id": run.id,
+      "tuntas.agent_run.attempt": run.attempts,
+      "tuntas.conversation.id": conversation.id,
+    });
+    log.set({
+      agentRun: { id: run.id, attempt: run.attempts },
+      conversation: { id: conversation.id },
+      business: { id: conversation.businessId },
+    });
+
+    try {
+      const outcome = await work(log);
+
+      log.set({ agentRun: { outcome } });
+      span.setAttribute("tuntas.agent_run.outcome", outcome);
+
+      if (outcome === "retrying" || outcome === "gave_up") {
+        log.warn("the agent run failed");
+      }
+
+      return outcome;
+    } catch (error) {
+      const failure =
+        error instanceof Error ? error : new Error("Agent run crashed");
+
+      log.error(failure);
+      span.recordException(failure);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw error;
+    } finally {
+      log.emit();
+      span.end();
+    }
+  });
+
+const run = async (
+  deps: AgentRunDeps,
+  signal: AbortSignal,
+  lock: (tx: Transaction) => Promise<SelectConversation | undefined>
+): Promise<RunOutcome> => {
+  const claimed = await deps.db.transaction(async (tx) => {
+    const conversation = await lock(tx);
+
+    if (conversation === undefined) {
+      return null;
+    }
+
+    const agentRun = await claimRun(tx, conversation);
+
+    const context = await loadRunContext(
+      tx,
+      conversation,
+      agentRun.answeredThrough
+    );
+
+    return { agentRun, context };
+  });
+
+  if (claimed === null) {
+    return "not_due";
+  }
+
+  return await withRunEvent(
+    claimed.agentRun,
+    claimed.context.conversation,
+    async (log) =>
+      await execute(deps, claimed.agentRun, claimed.context, signal, log)
+  );
+};
+
+export const runConversation = async (
+  deps: AgentRunDeps,
+  conversationId: string,
+  signal: AbortSignal
+) =>
+  await run(
+    deps,
+    signal,
+    async (tx) =>
+      await lockDueConversation(tx, deps.settings.quietMs, conversationId)
+  );
