@@ -1,4 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    "apps/server": {
+      // Imported by the bundled @tuntas/contracts, so it must stay external (see vite.config.ts).
+      "ignoreDependencies": ["@orpc/contract"],
+    },
+  },
 }

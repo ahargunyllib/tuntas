@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "ready": "vp check && vp run knip && vp run -r typecheck && vp test",
-    "dev": "vp run -r dev",
+    "dev": "vp run -r --parallel dev",
     "build": "vp run -r build",
     "knip": "knip",
     "typecheck": "vp run -r typecheck",

@@ -25,18 +25,21 @@ Early development. This is a learning project for AI engineering, not a commerci
 
 ## Development
 
-A Vite+ monorepo.
+A Vite+ monorepo with one app per process ([ADR-003](docs/adr/0003-one-app-per-process.md)).
 
-| Path             | What                                                      |
-| ---------------- | --------------------------------------------------------- |
-| `apps/website`   | The website                                               |
-| `packages/utils` | `@tuntas/utils`, shared helpers (internal, not versioned) |
+| Path | What |
+| --- | --- |
+| `apps/console` | Web app for business admins (React, TanStack Router) |
+| `apps/server` | HTTP and RPC API (Hono, oRPC), the AI agent, tickets, scheduled jobs |
+| `apps/discord-bot` | Operator channel adapter |
+| `apps/telegram-bot` | Customer channel adapter |
+| `packages/contracts` | `@tuntas/contracts`, the RPC contract between the server and its clients |
 
 Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`), then:
 
 ```bash
 vp install        # install dependencies and the pre-commit hook
-vp run dev        # run every app's dev server
+vp run dev        # run every app in watch mode (the console proxies /rpc to the server on :3000)
 vp run ready      # format, lint, unused code, types, and tests (same as CI)
 vp run build      # build every app
 ```

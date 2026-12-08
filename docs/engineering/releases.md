@@ -33,9 +33,9 @@ Run `vp run ready` before you push. CI runs the same checks.
 `type(scope)!: what is different afterwards, in plain words`
 
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
-- Scope is optional: the app or area, such as `website` or `utils`.
+- Scope is optional: the app or area, such as `server`, `console`, or `contracts`.
 - `!` means someone outside the pull request must act.
-- Example: `feat(website): show the project list on the home page`.
+- Example: `feat(console): show open tickets on the home page`.
 
 ## Undo
 
