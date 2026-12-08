@@ -28,7 +28,7 @@ packages/
 - **The contract is the adapter interface.** A new channel is a new app that implements the contract, with no change to the server.
 - **The server owns all state.** A bot keeps nothing that has to survive a restart.
 - **Scheduled jobs run in the server**, driven by database state (for example, a periodic query for tickets Resolved more than N days ago), not by in-memory timers. The server runs as one replica.
-- **A package is created only when code has a second consumer.** Until then, the code lives in the app that uses it.
+- **A package is created only when code has a second consumer**, or owns tooling that runs on its own, such as the database schema and migrations (ADR-005). Until then, the code lives in the app that uses it.
 - The template `apps/website` and `packages/utils` are removed.
 - Later: `apps/sim` serves the simulated businesses' mock APIs as its own process, so the platform calls it over HTTP like a real business system. The test-scenario runner goes in `tools/`.
 
