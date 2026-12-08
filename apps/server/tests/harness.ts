@@ -9,18 +9,15 @@ import {
   ticketsTable,
 } from "@tuntas/db";
 import type { BusinessId } from "@tuntas/db";
+import { testDatabaseUrl } from "@tuntas/db/testing";
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
 import { findSeededBusiness } from "../src/modules/console/business.ts";
 import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
 
-const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgres://tuntas@localhost:5432/tuntas_test";
-
 export const createHarness = () => {
-  const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 4 });
+  const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
   const db = createDB(pool);
   const shutdown = new AbortController();
   const outboxRelay = createOutboxRelay(shutdown.signal);

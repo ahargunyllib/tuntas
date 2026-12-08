@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run knip && vp run -r typecheck && vp test",
     "dev": "vp run -r --parallel --no-cache dev",
     "build": "vp run -r build",
     "knip": "knip",

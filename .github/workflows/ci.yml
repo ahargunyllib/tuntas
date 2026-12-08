@@ -18,19 +18,19 @@ jobs:
     name: Ready
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # packages/db tests run against tuntas_test. The throwaway server trusts every
-    # connection, so CI holds no password.
+    # Database tests create their own database on this server (packages/db/src/testing.ts).
+    # The throwaway server trusts every connection, so CI holds no password.
     services:
       postgres:
         image: postgres:18-alpine
         env:
           POSTGRES_USER: tuntas
-          POSTGRES_DB: tuntas_test
+          POSTGRES_DB: tuntas
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U tuntas -d tuntas_test" --health-interval 2s --health-timeout 5s --health-retries 15
+          --health-cmd "pg_isready -U tuntas -d tuntas" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: voidzero-dev/setup-vp@v1.22.0

@@ -2,13 +2,16 @@ import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 
 import { createDB, runMigrations } from "../src/index.ts";
-
-export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgres://tuntas@localhost:5432/tuntas_test";
+import {
+  createTestDatabaseIfMissing,
+  testDatabaseUrl,
+} from "../src/testing.ts";
 
 const resetTestDatabase = async () => {
-  const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 1 });
+  const databaseUrl = testDatabaseUrl();
+  await createTestDatabaseIfMissing(databaseUrl);
+
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
   const db = createDB(pool);
 
   try {

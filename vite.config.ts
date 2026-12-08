@@ -91,6 +91,10 @@ export default defineConfig({
   run: {
     cache: true,
     tasks: {
+      ready: {
+        command: "vp check && vp run knip && vp run -r typecheck && vp test",
+        cache: { env: ["TEST_DATABASE_URL"] },
+      },
       "db:up": {
         command: "docker compose up -d --wait postgres",
         cache: false,
