@@ -34,6 +34,7 @@ Use one bot per environment. Telegram lets only one process poll a token, so a s
 
 - **The server can't take a message:** the bot retries twice, then stops without confirming the update and exits. After a restart Telegram delivers the update again, and the server answers `duplicate` for a message it already stored.
 - **The server rejects a message** (a 4xx other than 401): the bot logs it and moves on.
+- **The server refuses the connection key** (`UNAUTHORIZED` for a wrong key, `FORBIDDEN` for an operator channel's key): this is a configuration problem, so the bot doesn't retry. It logs one `connection_key` event, stops polling without confirming the update, and stays idle until it restarts with the right key. Telegram then delivers the update again.
 - **Sending a reply fails:** a rate limit longer than 5 seconds, a network error, or a Telegram 5xx is acknowledged as retryable. Anything else, such as a Customer who blocked the bot, is permanent.
 - **The stream drops:** the bot reconnects after 1 second, doubling up to 30 seconds while the server stays unreachable.
 - **`SIGTERM`:** the bot stops polling and closes the stream. A reply already being sent may finish and be acknowledged. The process exits within 8 seconds.

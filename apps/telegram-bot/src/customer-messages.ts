@@ -5,6 +5,11 @@ import type { Message, User } from "grammy/types";
 
 import type { ChannelServer } from "./channel-server.ts";
 import { ServerCallFailed, telegramMessageId } from "./channel-server.ts";
+import type { ConnectionKeyRefused } from "./connection-refused.ts";
+import {
+  connectionKeyRefused,
+  connectionRefusal,
+} from "./connection-refused.ts";
 
 type ReceiveMessageInput = Parameters<
   ChannelServer["customerChannel"]["receiveMessage"]
@@ -43,7 +48,12 @@ export const receiveCustomerMessage = async (
   server: ChannelServer,
   message: CustomerTextMessage,
   updateId: number
-): Promise<Result<"accepted" | "duplicate" | "rejected", ServerCallFailed>> => {
+): Promise<
+  Result<
+    "accepted" | "duplicate" | "rejected",
+    ServerCallFailed | ConnectionKeyRefused
+  >
+> => {
   const log = createRequestLogger({ operation: "receive_message" });
   const input = toReceiveMessageInput(message);
 
@@ -59,22 +69,24 @@ export const receiveCustomerMessage = async (
           signal: AbortSignal.timeout(RECEIVE_TIMEOUT_MS),
         }),
       catch: (cause) =>
-        new ServerCallFailed({
-          message: cause instanceof Error ? cause.message : String(cause),
-          cause,
-          rejected:
-            cause instanceof ORPCError &&
-            cause.status >= HTTP_CLIENT_ERROR_MIN &&
-            cause.status < HTTP_SERVER_ERROR_MIN &&
-            cause.status !== HTTP_UNAUTHORIZED,
-        }),
+        connectionRefusal.safeParse(cause).success
+          ? connectionKeyRefused()
+          : new ServerCallFailed({
+              message: cause instanceof Error ? cause.message : String(cause),
+              cause,
+              rejected:
+                cause instanceof ORPCError &&
+                cause.status >= HTTP_CLIENT_ERROR_MIN &&
+                cause.status < HTTP_SERVER_ERROR_MIN &&
+                cause.status !== HTTP_UNAUTHORIZED,
+            }),
     },
     {
       retry: {
         times: RECEIVE_RETRIES,
         delayMs: RECEIVE_RETRY_DELAY_MS,
         backoff: "exponential",
-        shouldRetry: (error) => !error.rejected,
+        shouldRetry: (error) => ServerCallFailed.is(error) && !error.rejected,
       },
     }
   );
@@ -87,6 +99,15 @@ export const receiveCustomerMessage = async (
   }
 
   const { error } = received;
+
+  if (!ServerCallFailed.is(error)) {
+    log.set({ receiveMessage: { outcome: "connection_refused" } });
+    log.error(error);
+    log.emit();
+
+    return Result.err(error);
+  }
+
   log.set({
     receiveMessage: { outcome: error.rejected ? "rejected" : "failed" },
   });

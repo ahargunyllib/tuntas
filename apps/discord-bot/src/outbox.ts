@@ -4,6 +4,10 @@ import type { OutboxCommand, ServerClient } from "@tuntas/contracts";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 
+import {
+  CONNECTION_REFUSED_MESSAGE,
+  connectionRefusal,
+} from "./connection-refused.ts";
 import { failureMessage } from "./failure-message.ts";
 import type { DiscordRequestFailed, QueueChannel } from "./queue-channel.ts";
 import {
@@ -139,13 +143,24 @@ const runStreamSession = async ({ server, queue, signal }: OutboxOptions) => {
     }
   };
 
+  const stopRefused = () => {
+    log.set({ outbox: { stopped: "connection_refused" } });
+    log.error(CONNECTION_REFUSED_MESSAGE);
+
+    return "refused" as const;
+  };
+
   const opened = await Result.tryPromise({
     try: async () => await server.outbox.stream(undefined, { signal }),
-    catch: (cause) => failureMessage.parse(cause),
+    catch: (cause) => cause,
   });
 
   if (opened.isErr()) {
-    reportFailure(opened.error);
+    if (connectionRefusal.safeParse(opened.error).success) {
+      return stopRefused();
+    }
+
+    reportFailure(failureMessage.parse(opened.error));
 
     return "unreachable";
   }
@@ -154,13 +169,17 @@ const runStreamSession = async ({ server, queue, signal }: OutboxOptions) => {
 
   const consumed = await Result.tryPromise({
     try: async () => await consumeCommands(server, queue, opened.value),
-    catch: (cause) => failureMessage.parse(cause),
+    catch: (cause) => cause,
   });
 
-  if (consumed.isOk()) {
-    log.set({ outbox: { commands: consumed.value } });
+  if (consumed.isErr()) {
+    if (connectionRefusal.safeParse(consumed.error).success) {
+      return stopRefused();
+    }
+
+    reportFailure(failureMessage.parse(consumed.error));
   } else {
-    reportFailure(consumed.error);
+    log.set({ outbox: { commands: consumed.value } });
   }
 
   return "connected";
@@ -181,6 +200,11 @@ export const runOutbox = async (
   }
 
   const session = await runStreamSession(options);
+
+  if (session === "refused") {
+    return;
+  }
+
   const failures = session === "connected" ? 0 : failedConnections + 1;
   const { baseMs, maxMs } = options.retryDelay;
   await pause(Math.min(baseMs * 2 ** failures, maxMs), options.signal);

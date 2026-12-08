@@ -294,6 +294,27 @@ describe(deliverOutbox, () => {
         shutdown: shutdown.signal,
         reconnectDelay,
       })
-    ).resolves.toBeUndefined();
+    ).resolves.toBe("stopped");
+  });
+
+  it("stops without reconnecting when the server refuses its connection key", async () => {
+    let connections = 0;
+
+    const server = fakeServer({
+      stream: ({ errors }) => {
+        connections += 1;
+        throw errors.UNAUTHORIZED();
+      },
+    });
+
+    await expect(
+      deliverOutbox({
+        server,
+        api: createTestBot(server).api,
+        shutdown: new AbortController().signal,
+        reconnectDelay,
+      })
+    ).resolves.toBe("connection_refused");
+    expect(connections).toBe(1);
   });
 });

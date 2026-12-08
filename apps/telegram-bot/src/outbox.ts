@@ -8,6 +8,7 @@ import type { Api } from "grammy";
 
 import type { ChannelServer } from "./channel-server.ts";
 import { ServerCallFailed, telegramMessageId } from "./channel-server.ts";
+import { connectionRefusal } from "./connection-refused.ts";
 
 type AckOutcome = Parameters<ChannelServer["outbox"]["ack"]>[0]["outcome"];
 
@@ -158,10 +159,14 @@ const streamOnce = async (
       }),
   });
 
+type Connection =
+  | { refused: false; failuresInARow: number }
+  | { refused: true };
+
 const connect = async (
   delivery: OutboxDelivery,
   failuresInARow: number
-): Promise<number> => {
+): Promise<Connection> => {
   const log = createRequestLogger({ operation: "outbox_stream" });
   let connected = false;
   let delivered = 0;
@@ -185,14 +190,20 @@ const connect = async (
 
       log.error(error);
 
-      return "failed";
+      return connectionRefusal.safeParse(error.cause).success
+        ? "connection_refused"
+        : "failed";
     },
   });
 
   log.set({ outboxStream: { connected, delivered, end } });
   log.emit();
 
-  return connected ? 0 : failuresInARow + 1;
+  if (end === "connection_refused") {
+    return { refused: true };
+  }
+
+  return { refused: false, failuresInARow: connected ? 0 : failuresInARow + 1 };
 };
 
 const waitBeforeReconnecting = async (
@@ -212,16 +223,20 @@ const waitBeforeReconnecting = async (
 export const deliverOutbox = async (
   delivery: OutboxDelivery,
   failuresInARow = 0
-): Promise<void> => {
+): Promise<"stopped" | "connection_refused"> => {
   if (delivery.shutdown.aborted) {
-    return;
+    return "stopped";
   }
 
-  const failures = await connect(delivery, failuresInARow);
+  const connection = await connect(delivery, failuresInARow);
+
+  if (connection.refused) {
+    return "connection_refused";
+  }
 
   if (!delivery.shutdown.aborted) {
-    await waitBeforeReconnecting(delivery, failures);
+    await waitBeforeReconnecting(delivery, connection.failuresInARow);
   }
 
-  await deliverOutbox(delivery, failures);
+  return await deliverOutbox(delivery, connection.failuresInARow);
 };

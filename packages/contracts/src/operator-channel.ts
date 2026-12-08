@@ -1,14 +1,17 @@
-import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-import { channelMessageSchema, channelUserSchema } from "./channel.ts";
+import {
+  channelMessageSchema,
+  channelProcedure,
+  channelUserSchema,
+} from "./channel.ts";
 
 export const ticketNumberSchema = z.string().regex(/^TCK-\d+$/u);
 
 const threadIdSchema = z.string().min(1);
 
 export const operatorChannel = {
-  claimTicket: oc
+  claimTicket: channelProcedure
     .errors({
       TICKET_NOT_FOUND: { status: 404 },
       TICKET_ALREADY_CLAIMED: {
@@ -18,10 +21,22 @@ export const operatorChannel = {
           ownerName: z.string().min(1),
         }),
       },
+      TICKET_NOT_CLAIMABLE: {
+        status: 409,
+        data: z.object({
+          ticketNumber: ticketNumberSchema,
+          status: z.enum([
+            "in_progress",
+            "waiting_on_customer",
+            "resolved",
+            "closed",
+          ]),
+        }),
+      },
     })
     .input(z.object({ threadId: threadIdSchema, operator: channelUserSchema }))
     .output(z.object({ ticketNumber: ticketNumberSchema })),
-  postMessage: oc
+  postMessage: channelProcedure
     .errors({
       TICKET_NOT_FOUND: { status: 404 },
     })

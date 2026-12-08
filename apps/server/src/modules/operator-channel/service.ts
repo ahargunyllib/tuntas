@@ -23,7 +23,11 @@ import type { Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import type { OutboxTarget } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
-import { TicketAlreadyClaimed, TicketNotFound } from "./errors.ts";
+import {
+  TicketAlreadyClaimed,
+  TicketNotClaimable,
+  TicketNotFound,
+} from "./errors.ts";
 
 export interface OperatorConnection {
   businessId: BusinessId;
@@ -144,7 +148,12 @@ export const claimTicket = async (
   connection: OperatorConnection,
   threadId: string,
   operator: ChannelOperator
-): Promise<Result<ClaimedTicket, TicketNotFound | TicketAlreadyClaimed>> =>
+): Promise<
+  Result<
+    ClaimedTicket,
+    TicketNotFound | TicketAlreadyClaimed | TicketNotClaimable
+  >
+> =>
   await db.transaction(async (tx) => {
     const ticket = await findTicketByThread(tx, connection, threadId);
 
@@ -153,6 +162,19 @@ export const claimTicket = async (
     }
 
     const ticketNumber = formatTicketNumber(ticket.number);
+
+    if (
+      ticket.status !== "open" &&
+      (ticket.status === "closed" || ticket.ownerId === null)
+    ) {
+      return Result.err(
+        new TicketNotClaimable({
+          ticketNumber,
+          status: ticket.status,
+          message: `A ${ticket.status} ticket can't be claimed`,
+        })
+      );
+    }
 
     if (ticket.ownerId !== null) {
       const current = await findOperator(tx, connection, operator.externalId);
@@ -172,10 +194,6 @@ export const claimTicket = async (
           message: "Another operator owns this ticket",
         })
       );
-    }
-
-    if (ticket.status !== "open") {
-      return ticketNotFound();
     }
 
     const operatorId = await registerOperator(tx, connection, operator);

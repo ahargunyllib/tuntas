@@ -2,6 +2,7 @@ import { isDefinedError, safe } from "@orpc/client";
 import type { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 
+import { CONNECTION_REFUSED_MESSAGE } from "./connection-refused.ts";
 import { failureMessage } from "./failure-message.ts";
 import type { ChannelUser, OperatorCallOptions } from "./operator-call.ts";
 import type { DiscordRequestFailed } from "./queue-channel.ts";
@@ -18,6 +19,11 @@ type ForwardOutcome =
   | { kind: "internal_note" }
   | { kind: "not_a_ticket" }
   | { kind: "failed"; message: string };
+
+const CONNECTION_REFUSED: ForwardOutcome = {
+  kind: "failed",
+  message: CONNECTION_REFUSED_MESSAGE,
+};
 
 export const SENT_TO_CUSTOMER_REACTION = "📨";
 export const INTERNAL_NOTE_REACTION = "📝";
@@ -43,7 +49,9 @@ const postMessage = async (
   }
 
   if (isDefinedError(error)) {
-    return { kind: "not_a_ticket" };
+    return error.code === "TICKET_NOT_FOUND"
+      ? { kind: "not_a_ticket" }
+      : CONNECTION_REFUSED;
   }
 
   return { kind: "failed", message: failureMessage.parse(error) };

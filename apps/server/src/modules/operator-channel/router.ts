@@ -20,6 +20,8 @@ export const operatorChannelRouter = {
             errors.TICKET_ALREADY_CLAIMED({
               data: { ticketNumber, ownerName },
             }),
+          TicketNotClaimable: ({ ticketNumber, status }) =>
+            errors.TICKET_NOT_CLAIMABLE({ data: { ticketNumber, status } }),
         });
       }
 

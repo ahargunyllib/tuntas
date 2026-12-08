@@ -2,9 +2,11 @@ import { isDefinedError, safe } from "@orpc/client";
 import type { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 
+import { CONNECTION_REFUSED_MESSAGE } from "./connection-refused.ts";
 import { failureMessage } from "./failure-message.ts";
 import type { ChannelUser, OperatorCallOptions } from "./operator-call.ts";
 import type { DiscordRequestFailed } from "./queue-channel.ts";
+import { STATUS_LABELS } from "./render.ts";
 import { unreachable } from "./unreachable.ts";
 
 export interface ClaimPress {
@@ -17,7 +19,13 @@ export interface ClaimPress {
 type ClaimOutcome =
   | { kind: "claimed"; ticketNumber: string }
   | { kind: "already_claimed"; ticketNumber: string; ownerName: string }
+  | {
+      kind: "not_claimable";
+      ticketNumber: string;
+      status: keyof typeof STATUS_LABELS;
+    }
   | { kind: "not_found" }
+  | { kind: "connection_refused" }
   | { kind: "failed"; message: string };
 
 const claimTicket = async (
@@ -44,8 +52,17 @@ const claimTicket = async (
       return { kind: "already_claimed", ...error.data };
     }
 
+    case "TICKET_NOT_CLAIMABLE": {
+      return { kind: "not_claimable", ...error.data };
+    }
+
     case "TICKET_NOT_FOUND": {
       return { kind: "not_found" };
+    }
+
+    case "UNAUTHORIZED":
+    case "FORBIDDEN": {
+      return { kind: "connection_refused" };
     }
 
     default: {
@@ -64,8 +81,16 @@ const claimReply = (outcome: ClaimOutcome) => {
       return `${outcome.ticketNumber} is already claimed by ${outcome.ownerName}.`;
     }
 
+    case "not_claimable": {
+      return `${outcome.ticketNumber} is ${STATUS_LABELS[outcome.status]}, so it can't be claimed.`;
+    }
+
     case "not_found": {
       return "This ticket no longer exists.";
+    }
+
+    case "connection_refused": {
+      return "Tuntas didn't accept this bot's connection key, so nothing changed. Ask whoever runs Tuntas to check the Discord bot's settings.";
     }
 
     case "failed": {
@@ -106,6 +131,10 @@ export const answerClaim = async (
 
   if (outcome.kind === "failed") {
     log.error(outcome.message);
+  }
+
+  if (outcome.kind === "connection_refused") {
+    log.error(CONNECTION_REFUSED_MESSAGE);
   }
 
   const answered = await press.answer(claimReply(outcome));

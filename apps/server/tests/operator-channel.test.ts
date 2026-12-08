@@ -81,6 +81,30 @@ describe("operator channel", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("declares a wrong key and a key for another Channel as typed errors", async () => {
+    const { telegram, threadId } = await setUp();
+
+    await expect(
+      clientFor("not-a-key").operatorChannel.claimTicket({
+        threadId,
+        operator: ayu,
+      })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED", defined: true });
+    await expect(
+      clientFor(telegram.key).operatorChannel.postMessage({
+        threadId,
+        operator: ayu,
+        message: operatorMessage("m-1", "Hello"),
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN", defined: true });
+    await expect(
+      clientFor("not-a-key").outbox.ack({
+        commandId: "out_00000000000000000000",
+        outcome: { ok: true },
+      })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED", defined: true });
+  });
+
   it("registers the operator on their first claim and makes them owner", async () => {
     const { business, client, ticket, threadId } = await setUp();
 
@@ -137,6 +161,42 @@ describe("operator channel", () => {
     await expect(
       client.operatorChannel.claimTicket({ threadId, operator: ayu })
     ).resolves.toStrictEqual({ ticketNumber: "TCK-1001" });
+  });
+
+  it("refuses to claim a Closed Ticket, owned or not", async () => {
+    const unowned = await setUp();
+    const owned = await setUp();
+    await owned.client.operatorChannel.claimTicket({
+      threadId: owned.threadId,
+      operator: ayu,
+    });
+    await db
+      .update(ticketsTable)
+      .set({ status: "closed" })
+      .where(eq(ticketsTable.id, unowned.ticket.id));
+    await db
+      .update(ticketsTable)
+      .set({ status: "closed" })
+      .where(eq(ticketsTable.id, owned.ticket.id));
+
+    await expect(
+      unowned.client.operatorChannel.claimTicket({
+        threadId: unowned.threadId,
+        operator: budi,
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_CLAIMABLE",
+      data: { ticketNumber: "TCK-1001", status: "closed" },
+    });
+    await expect(
+      owned.client.operatorChannel.claimTicket({
+        threadId: owned.threadId,
+        operator: budi,
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_CLAIMABLE",
+      data: { ticketNumber: "TCK-1001", status: "closed" },
+    });
   });
 
   it("answers not found for a thread without a ticket", async () => {

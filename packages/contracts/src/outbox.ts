@@ -1,6 +1,7 @@
-import { eventIterator, oc } from "@orpc/contract";
+import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
+import { channelProcedure } from "./channel.ts";
 import { ticketNumberSchema } from "./operator-channel.ts";
 
 const commandIdSchema = z.string().min(1);
@@ -75,8 +76,8 @@ const ackOutcomeSchema = z.discriminatedUnion("ok", [
 ]);
 
 export const outbox = {
-  stream: oc.output(eventIterator(outboxCommandSchema)),
-  ack: oc
+  stream: channelProcedure.output(eventIterator(outboxCommandSchema)),
+  ack: channelProcedure
     .errors({
       COMMAND_NOT_IN_FLIGHT: { status: 409 },
     })

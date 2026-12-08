@@ -94,6 +94,14 @@ describe(forwardThreadMessage, () => {
     expect(reactions).toStrictEqual([NOT_DELIVERED_REACTION]);
   });
 
+  it("warns the Operator when the server refuses the bot's key", async () => {
+    const { reactions } = await sendInThread(({ errors }) => {
+      throw errors.FORBIDDEN();
+    });
+
+    expect(reactions).toStrictEqual([NOT_DELIVERED_REACTION]);
+  });
+
   it("logs the thread and message IDs but never the message text or names", async () => {
     await sendInThread(() => ({ visibility: "sent_to_customer" as const }));
 
