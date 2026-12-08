@@ -16,6 +16,8 @@ import { findSeededBusiness } from "./modules/console/business.ts";
 import { startIdleCloseWorker } from "./modules/conversations/service.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
+import { consoleSignInFrom } from "./modules/sign-in/auth.ts";
+import { signInEnvVariables } from "./modules/sign-in/settings.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
 
@@ -85,6 +87,7 @@ const startServer = async () => {
         .default("")
         .transform((key) => (key === "" ? undefined : key)),
       AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
+      ...signInEnvVariables,
     })
     .parse(process.env);
 
@@ -117,12 +120,23 @@ const startServer = async () => {
     shutdown: backgroundWork.signal,
   });
 
+  const consoleSignIn = consoleSignInFrom(db, env);
+
+  if (consoleSignIn.status === "unavailable") {
+    const log = createRequestLogger({ operation: "sign_in" });
+
+    log.set({ signIn: { missingSettings: consoleSignIn.missingSettings } });
+    log.warn("Console sign-in is disabled: settings are missing or invalid");
+    log.emit();
+  }
+
   const handleRequest = getRequestListener(
     createApp({
       db,
       outboxRelay,
       wakeAgentRuns,
       findConsoleBusiness: findSeededBusiness,
+      consoleSignIn,
     }).fetch
   );
 

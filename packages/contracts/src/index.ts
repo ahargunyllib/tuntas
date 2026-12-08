@@ -6,6 +6,7 @@ import { consoleProcedures } from "./console.ts";
 import { customerChannel } from "./customer-channel.ts";
 import { operatorChannel } from "./operator-channel.ts";
 import { outbox } from "./outbox.ts";
+import { signIn } from "./sign-in.ts";
 
 export { conversationIdSchema, messageIdSchema } from "./console.ts";
 
@@ -29,6 +30,8 @@ export type {
 
 export type { OutboxCommand } from "./outbox.ts";
 
+export type { BusinessAdmin, SignInStatus } from "./sign-in.ts";
+
 export const contract = {
   system: {
     ping: oc
@@ -38,6 +41,7 @@ export const contract = {
   customerChannel,
   operatorChannel,
   outbox,
+  signIn,
   console: consoleProcedures,
 };
 

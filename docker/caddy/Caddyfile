@@ -15,6 +15,11 @@
 		reverse_proxy server:3000
 	}
 
+	# Better Auth: Google sign-in for the console (ADR-019).
+	handle /api/auth/* {
+		reverse_proxy server:3000
+	}
+
 	# The console: a single-page app, so unknown paths get index.html.
 	handle {
 		root * /srv

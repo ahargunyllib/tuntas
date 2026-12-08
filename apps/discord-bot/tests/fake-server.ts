@@ -99,6 +99,9 @@ export const createFakeServer = ({
         return {};
       }),
     },
+    signIn: {
+      status: os.signIn.status.handler(notImplemented),
+    },
     console: {
       knowledge: {
         get: os.console.knowledge.get.handler(notImplemented),

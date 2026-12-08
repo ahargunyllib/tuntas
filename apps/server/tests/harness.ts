@@ -15,6 +15,8 @@ import { Pool } from "pg";
 import { createApp } from "../src/app.ts";
 import { findSeededBusiness } from "../src/modules/console/business.ts";
 import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
+import { consoleSignInFrom } from "../src/modules/sign-in/auth.ts";
+import type { SignInEnv } from "../src/modules/sign-in/settings.ts";
 
 export const createHarness = () => {
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
@@ -30,6 +32,7 @@ export const createHarness = () => {
       agentRunWakes.count += 1;
     },
     findConsoleBusiness: findSeededBusiness,
+    consoleSignIn: consoleSignInFrom(db, {}),
   };
 
   const app = createApp(dependencies);
@@ -61,6 +64,12 @@ export const createHarness = () => {
       {}
     );
 
+  const appWithSignIn = (signInEnv: SignInEnv) =>
+    createApp({
+      ...dependencies,
+      consoleSignIn: consoleSignInFrom(db, signInEnv),
+    });
+
   const close = async () => {
     shutdown.abort();
     await pool.end();
@@ -73,6 +82,8 @@ export const createHarness = () => {
     agentRunWakes,
     clientFor,
     consoleClientFor,
+    appWithSignIn,
+    clientOf,
     close,
   };
 };

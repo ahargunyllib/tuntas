@@ -47,6 +47,16 @@ export const createMockRouter = () => {
       stream: os.outbox.stream.handler(notImplemented),
       ack: os.outbox.ack.handler(notImplemented),
     },
+    signIn: {
+      status: os.signIn.status.handler(() => ({
+        status: "signed_in" as const,
+        businessAdmin: {
+          name: "Mock admin",
+          email: "admin@example.com",
+          image: null,
+        },
+      })),
+    },
     console: {
       knowledge: {
         get: os.console.knowledge.get.handler(() => knowledgeDocument),
