@@ -2,6 +2,7 @@ import type {
   ConversationMessage,
   ConversationSummary,
   CustomerTexts,
+  InternalNote,
   KnowledgeDocument,
   QueuedTicket,
   Ticket,
@@ -11,6 +12,7 @@ import type { SelectBusiness, SelectKnowledgeDocument } from "@tuntas/db";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import type {
   ConversationSummaryRow,
+  InternalNoteRow,
   MessageRow,
   TicketRow,
 } from "./repository.ts";
@@ -110,7 +112,16 @@ export const toQueuedTicket = ({
   openedAt: openedAt.toISOString(),
 });
 
-export const toTicket = (row: TicketRow): Ticket => ({
+const toInternalNote = (row: InternalNoteRow): InternalNote => ({
+  ...row,
+  writtenAt: row.writtenAt.toISOString(),
+});
+
+export const toTicket = (
+  row: TicketRow,
+  internalNotes: InternalNoteRow[]
+): Ticket => ({
   ...toQueuedTicket(row),
   handoffSummary: row.handoffSummary,
+  internalNotes: internalNotes.map(toInternalNote),
 });

@@ -5,6 +5,7 @@ import {
   customersTable,
   DEFAULT_AI_UNAVAILABLE_HANDOVER,
   DEFAULT_DELAY_NOTICE,
+  internalNotesTable,
   knowledgeDocumentsTable,
   messagesTable,
   operatorsTable,
@@ -391,6 +392,7 @@ describe("console", () => {
       openedAt: ticket.createdAt.toISOString(),
       conversationId: conversation.id,
       handoffSummary: HANDOFF,
+      internalNotes: [],
     });
 
     await expect(
@@ -403,5 +405,62 @@ describe("console", () => {
     await expect(
       other.client.console.tickets.get({ ticketNumber: "TCK-1001" })
     ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+  });
+
+  it("shows a Ticket's Internal notes oldest first, with each author's name", async () => {
+    const { business, client } = await createBusiness();
+    const conversation = await createConversation(business.id, "Rina", 0);
+    const ticket = await addTicket(conversation, { number: 1001 });
+    const other = await addTicket(conversation, { number: 1002 });
+    const sari = await createOperator(business.id, "Sari");
+    const budi = await createOperator(business.id, "Budi");
+
+    const [later, earlier] = await db
+      .insert(internalNotesTable)
+      .values(
+        [
+          {
+            ticketId: ticket.id,
+            operator: budi,
+            body: "Refund approved",
+            at: 5,
+          },
+          {
+            ticketId: ticket.id,
+            operator: sari,
+            body: "Check the photo",
+            at: 3,
+          },
+          { ticketId: other.id, operator: sari, body: "Other ticket", at: 4 },
+        ].map((note) => ({
+          businessId: business.id,
+          ticketId: note.ticketId,
+          operatorId: note.operator.id,
+          body: note.body,
+          externalChannel: "discord" as const,
+          externalMessageId: crypto.randomUUID(),
+          createdAt: minute(note.at),
+        }))
+      )
+      .returning();
+
+    const shown = await client.console.tickets.get({
+      ticketNumber: "TCK-1001",
+    });
+
+    expect(shown.internalNotes).toStrictEqual([
+      {
+        internalNoteId: earlier.id,
+        operatorName: "Sari",
+        body: "Check the photo",
+        writtenAt: minute(3).toISOString(),
+      },
+      {
+        internalNoteId: later.id,
+        operatorName: "Budi",
+        body: "Refund approved",
+        writtenAt: minute(5).toISOString(),
+      },
+    ]);
   });
 });

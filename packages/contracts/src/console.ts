@@ -82,8 +82,16 @@ const queuedTicketSchema = z.object({
   conversationId: conversationIdSchema,
 });
 
+const internalNoteSchema = z.object({
+  internalNoteId: z.string().min(1),
+  operatorName: z.string().min(1),
+  body: z.string().min(1),
+  writtenAt: z.iso.datetime(),
+});
+
 const ticketSchema = queuedTicketSchema.extend({
   handoffSummary: handoffSummarySchema,
+  internalNotes: z.array(internalNoteSchema),
 });
 
 export const consoleProcedures = {
@@ -126,3 +134,5 @@ export type ConversationMessage = z.infer<typeof conversationMessageSchema>;
 export type QueuedTicket = z.infer<typeof queuedTicketSchema>;
 
 export type Ticket = z.infer<typeof ticketSchema>;
+
+export type InternalNote = z.infer<typeof internalNoteSchema>;

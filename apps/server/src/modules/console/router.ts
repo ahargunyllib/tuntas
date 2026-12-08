@@ -144,7 +144,12 @@ export const consoleRouter = {
           });
         }
 
-        context.log.set({ ticket: { id: found.value.ticketId } });
+        context.log.set({
+          ticket: {
+            id: found.value.ticketId,
+            internalNotes: found.value.ticket.internalNotes.length,
+          },
+        });
 
         return found.value.ticket;
       }),

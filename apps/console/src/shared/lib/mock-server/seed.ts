@@ -3,6 +3,7 @@ import type {
   Conversation,
   ConversationMessage,
   CustomerTexts,
+  InternalNote,
   KnowledgeDocument,
   Ticket,
 } from "@tuntas/contracts";
@@ -63,6 +64,23 @@ const fromOperator = (
   body,
   sentAt: minutesAgo(minutes),
 });
+
+let lastInternalNoteNumber = 0;
+
+const internalNote = (
+  minutes: number,
+  operatorName: string,
+  body: string
+): InternalNote => {
+  lastInternalNoteNumber += 1;
+
+  return {
+    internalNoteId: `note_seed${String(lastInternalNoteNumber).padStart(16, "0")}`,
+    operatorName,
+    body,
+    writtenAt: minutesAgo(minutes),
+  };
+};
 
 const fromSystem = (minutes: number, body: string): ConversationMessage => ({
   messageId: nextMessageId(),
@@ -347,6 +365,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Maya Sari",
     openedAt: minutesAgo(60 * 52 - 1),
     conversationId: conversationIdSchema.parse("cnv_Nb2vC5xZl8KjH1gFd4SaP"),
+    internalNotes: [],
     handoffSummary: {
       customerWants: "A refund for a duplicate charge on order KN-20377.",
       aiChecked: [
@@ -372,6 +391,13 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Joko Susilo",
     openedAt: minutesAgo(60 * 28 - 1),
     conversationId: conversationIdSchema.parse("cnv_Mk6jH9gFd2SaP5oIu8YtR"),
+    internalNotes: [
+      internalNote(
+        60 * 27,
+        "Fajar",
+        "JNE claims usually take 3 working days. Offer a replacement if the claim stalls."
+      ),
+    ],
     handoffSummary: {
       customerWants:
         "Their package, which tracking shows as delivered but never arrived.",
@@ -398,6 +424,14 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Ayu Kartika",
     openedAt: minutesAgo(188),
     conversationId: conversationIdSchema.parse("cnv_Ty6uI1oPq3RsE8wAz0XcV"),
+    internalNotes: [
+      internalNote(
+        170,
+        "Nadia",
+        "This is the second torn 1 kg bag this week. Worth checking the packing tape."
+      ),
+      internalNote(150, "Fajar", "Noted. I'll offer a replacement first."),
+    ],
     handoffSummary: {
       customerWants:
         "A replacement or refund for a 1 kg bag that arrived torn, with beans spilled.",
@@ -428,6 +462,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Dimas Pratama",
     openedAt: minutesAgo(46),
     conversationId: conversationIdSchema.parse("cnv_Ws8eT3uYb6NcQ0jLm5fGh"),
+    internalNotes: [],
     handoffSummary: {
       customerWants:
         "A refund for an opened bag of Toraja beans that tastes stale.",
@@ -454,6 +489,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Putri Maharani",
     openedAt: minutesAgo(118),
     conversationId: conversationIdSchema.parse("cnv_Lm0nB5vCx7ZaS2dFg4HjK"),
+    internalNotes: [],
     handoffSummary: {
       customerWants:
         "To return 12 unopened bags of Gayo ordered by mistake for their café.",
@@ -484,6 +520,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Bayu Nugroho",
     openedAt: minutesAgo(29),
     conversationId: conversationIdSchema.parse("cnv_Qe9rT2yUi5OpA7sDf1GhJ"),
+    internalNotes: [],
     handoffSummary: {
       customerWants: "A handwritten card added to a gift order.",
       aiChecked: [
