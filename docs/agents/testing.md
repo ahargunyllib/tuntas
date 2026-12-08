@@ -33,7 +33,7 @@ Replace a dependency by passing it in, never with `vi.mock`: module mocks fail l
 ## Database tests
 
 - Start PostgreSQL first: `vp run db:up`. Tests use `TEST_DATABASE_URL`, or the local `tuntas_test` database by default. CI runs a PostgreSQL service with the same database.
-- The schema test drops and migrates `tuntas_test` once, in `beforeAll`. Only one test file may reset the database. When a second file needs the database, move the reset into a Vitest global setup first.
+- A Vitest global setup (`packages/db/tests/reset-database.ts`, set in the root `vite.config.ts`) drops and migrates `tuntas_test` once per run, before any test file starts. Test files never reset the database themselves, because they run in parallel.
 - Each test creates its own data with unique values (`crypto.randomUUID()`). Never assume an empty table or a test order.
 
 ## Running

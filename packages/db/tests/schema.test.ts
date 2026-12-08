@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import {
   agentRunsTable,
@@ -10,12 +10,8 @@ import {
   createDB,
   customersTable,
   messagesTable,
-  runMigrations,
 } from "../src/index.ts";
-
-const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgres://tuntas@localhost:5432/tuntas_test";
+import { TEST_DATABASE_URL } from "./reset-database.ts";
 
 const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 2 });
 const db = createDB(pool);
@@ -40,13 +36,6 @@ const createCustomer = async () => {
 };
 
 describe("schema", () => {
-  beforeAll(async () => {
-    await db.execute(sql`drop schema if exists drizzle cascade`);
-    await db.execute(sql`drop schema if exists public cascade`);
-    await db.execute(sql`create schema public`);
-    await runMigrations(db);
-  });
-
   afterAll(async () => {
     await pool.end();
   });

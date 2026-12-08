@@ -70,6 +70,9 @@ export default defineConfig({
     extends: [core, vitest],
     ignorePatterns: [...ignorePatterns, ...vendoredShadcnFiles],
   },
+  test: {
+    globalSetup: ["packages/db/tests/reset-database.ts"],
+  },
   run: {
     cache: true,
     tasks: {
