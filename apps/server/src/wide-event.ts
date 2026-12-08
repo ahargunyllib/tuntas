@@ -1,0 +1,16 @@
+import type { EnrichContext } from "evlog";
+import { z } from "zod";
+
+const clientErrorStatus = z.number().int().min(400).max(499);
+const loggedError = z.looseObject({ cause: z.unknown() });
+
+export const logRefusalsAsWarnings = ({ event }: EnrichContext) => {
+  if (!clientErrorStatus.safeParse(event.status).success) {
+    return;
+  }
+  event.level = "warn";
+  const error = loggedError.safeParse(event.error);
+  if (error.success) {
+    event.error = { ...error.data, cause: undefined };
+  }
+};

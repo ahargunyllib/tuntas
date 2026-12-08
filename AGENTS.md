@@ -52,3 +52,7 @@ Code carries no comments ([ADR-010](docs/adr/0010-no-code-comments.md)); the `tu
 ## Testing
 
 Tests live in each package's `tests/` folder. Database tests run against real PostgreSQL (`vp run db:up`), never a mock. See `docs/agents/testing.md`.
+
+## Observability
+
+The server logs one evlog wide event per unit of work ([ADR-011](docs/adr/0011-evlog-wide-events.md)). Add context with `context.log.set(...)`; never log message bodies, prompts, or AI output. See `docs/agents/observability.md`.
