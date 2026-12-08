@@ -24,7 +24,6 @@ const isDue = (quietMs: number) => sql`
   and not exists (
     select 1 from ${ticketsTable}
     where ${ticketsTable.conversationId} = ${conversationsTable.id}
-      and ${ticketsTable.status} in ('open', 'in_progress')
   )
   and not exists (
     select 1 from ${agentRunsTable}
