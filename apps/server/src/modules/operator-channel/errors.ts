@@ -16,3 +16,17 @@ export class TicketNotClaimable extends TaggedError("TicketNotClaimable")<{
   status: Exclude<SelectTicket["status"], "open">;
   message: string;
 }> {}
+
+export class TicketNotInProgress extends TaggedError("TicketNotInProgress")<{
+  ticketNumber: string;
+  status: Exclude<SelectTicket["status"], "in_progress">;
+  message: string;
+}> {}
+
+export class TicketOwnedByAnotherOperator extends TaggedError(
+  "TicketOwnedByAnotherOperator"
+)<{
+  ticketNumber: string;
+  ownerName: string;
+  message: string;
+}> {}

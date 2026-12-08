@@ -46,6 +46,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Owner**: The one **Operator** who replies to the **Customer** on a **Ticket**. _Avoid_: Assignee
 
+**Release**: The **Owner** giving an In progress **Ticket** back to the **Queue**. It becomes Open, with no Owner, for any **Operator** to **Claim**. _Avoid_: Unassign, drop
+
 **Internal note**: A message an **Operator** other than the **Owner** writes in a **Ticket**'s thread. It is stored with the Ticket, never sent to the **Customer**, and kept out of every **Agent run**'s prompt. It is not a **Message**, because it isn't part of the **Conversation**. _Avoid_: Comment, private message
 
 ## AI

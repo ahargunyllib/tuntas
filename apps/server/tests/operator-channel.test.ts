@@ -49,6 +49,22 @@ const notesOn = async (ticketId: TicketId) =>
     .from(internalNotesTable)
     .where(eq(internalNotesTable.ticketId, ticketId));
 
+const ticketRow = async (ticketId: TicketId) => {
+  const [row] = await db
+    .select()
+    .from(ticketsTable)
+    .where(eq(ticketsTable.id, ticketId));
+
+  return row;
+};
+
+const eventsOn = async (ticketId: TicketId) =>
+  await db
+    .select({ type: eventsTable.type, data: eventsTable.data })
+    .from(eventsTable)
+    .where(eq(eventsTable.subjectId, ticketId))
+    .orderBy(eventsTable.occurredAt);
+
 const setUp = async () => {
   const { business, telegram, discord } = await createBusinessWithConnections(
     db,
@@ -231,6 +247,13 @@ describe("operator channel", () => {
         message: operatorMessage("m-1", "Hello"),
       })
     ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId: "no-such-thread",
+        operator: ayu,
+        move: "resolve",
+      })
+    ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
   });
 
   it("sends the owner's message to the customer", async () => {
@@ -376,5 +399,159 @@ describe("operator channel", () => {
       )
     ).resolves.toBe("not_due");
     expect(model.doGenerateCalls).toHaveLength(0);
+  });
+
+  it("lets the Owner release a Ticket back to the queue, where another Operator claims it", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "release",
+      })
+    ).resolves.toStrictEqual({ ticketNumber: "TCK-1001", status: "open" });
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "open",
+      ownerId: null,
+      claimedAt: null,
+    });
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      { payload: { status: "in_progress", ownerName: "Ayu" } },
+      {
+        kind: "update_ticket",
+        payload: { ticketNumber: "TCK-1001", status: "open", ownerName: null },
+      },
+    ]);
+    await expect(
+      client.operatorChannel.claimTicket({ threadId, operator: budi })
+    ).resolves.toStrictEqual({ ticketNumber: "TCK-1001" });
+    await expect(eventsOn(ticket.id)).resolves.toMatchObject([
+      { type: "ticket.claimed" },
+      { type: "ticket.released" },
+      { type: "ticket.claimed" },
+    ]);
+  });
+
+  it("lets the Owner wait on the Customer and keeps them as Owner", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    const { ownerId } = await ticketRow(ticket.id);
+
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "wait_on_customer",
+      })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      status: "waiting_on_customer",
+    });
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "waiting_on_customer",
+      ownerId,
+    });
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      { payload: { status: "in_progress" } },
+      { payload: { status: "waiting_on_customer", ownerName: "Ayu" } },
+    ]);
+    await expect(eventsOn(ticket.id)).resolves.toMatchObject([
+      { type: "ticket.claimed" },
+      { type: "ticket.waiting_on_customer", data: { operatorId: ownerId } },
+    ]);
+  });
+
+  it("lets the Owner resolve a Ticket and records when", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "resolve",
+      })
+    ).resolves.toStrictEqual({ ticketNumber: "TCK-1001", status: "resolved" });
+
+    const resolved = await ticketRow(ticket.id);
+    expect(resolved.status).toBe("resolved");
+    expect(resolved.resolvedAt).toBeInstanceOf(Date);
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      { payload: { status: "in_progress" } },
+      { payload: { status: "resolved", ownerName: "Ayu" } },
+    ]);
+    await expect(eventsOn(ticket.id)).resolves.toMatchObject([
+      { type: "ticket.claimed" },
+      { type: "ticket.resolved" },
+    ]);
+  });
+
+  it("lets only the Owner move a Ticket and names them", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    await client.operatorChannel.postMessage({
+      threadId,
+      operator: budi,
+      message: operatorMessage("m-6", "I can take this"),
+    });
+
+    await Promise.all(
+      [budi, { externalId: "discord-citra", displayName: "Citra" }].map(
+        async (operator) => {
+          await expect(
+            client.operatorChannel.moveTicket({
+              threadId,
+              operator,
+              move: "resolve",
+            })
+          ).rejects.toMatchObject({
+            code: "TICKET_OWNED_BY_ANOTHER_OPERATOR",
+            data: { ticketNumber: "TCK-1001", ownerName: "Ayu" },
+          });
+        }
+      )
+    );
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "in_progress",
+    });
+    await expect(commandsFor(business.id, "discord")).resolves.toHaveLength(1);
+  });
+
+  it("moves only an In progress Ticket", async () => {
+    const { client, threadId } = await setUp();
+
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "release",
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_IN_PROGRESS",
+      data: { ticketNumber: "TCK-1001", status: "open" },
+    });
+
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    await client.operatorChannel.moveTicket({
+      threadId,
+      operator: ayu,
+      move: "resolve",
+    });
+
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "wait_on_customer",
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_IN_PROGRESS",
+      data: { ticketNumber: "TCK-1001", status: "resolved" },
+    });
   });
 });

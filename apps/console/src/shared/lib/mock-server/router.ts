@@ -41,6 +41,7 @@ export const createMockRouter = () => {
     },
     operatorChannel: {
       claimTicket: os.operatorChannel.claimTicket.handler(notImplemented),
+      moveTicket: os.operatorChannel.moveTicket.handler(notImplemented),
       postMessage: os.operatorChannel.postMessage.handler(notImplemented),
     },
     outbox: {
