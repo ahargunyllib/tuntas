@@ -6,9 +6,20 @@ packages:
 catalogMode: prefer
 
 catalog:
-  "@types/node": ^26.6.5
+  "@types/node": ^26
+  knip: ^6.50.0
+  oxfmt: ^0.81.0
+  oxlint: ^1.96.0
+  oxlint-tsgolint: ^7.0.2009
   typescript: ^7.0.2
+  ultracite: 8.3.2
+  # Must match the vite-plus-core version that vite-plus pins (Dependabot leaves it alone).
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
 overrides:
   vite@*: "catalog:"
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"

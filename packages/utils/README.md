@@ -1,23 +1,3 @@
-# vite-plus-starter
+# @tuntas/utils
 
-A starter for creating a Vite Plus project.
-
-## Development
-
-- Install dependencies:
-
-```bash
-vp install
-```
-
-- Run the unit tests:
-
-```bash
-vp test
-```
-
-- Build the library:
-
-```bash
-vp pack
-```
+Shared helpers for Tuntas apps. An internal package: it is not published or versioned, and apps import its TypeScript source directly.

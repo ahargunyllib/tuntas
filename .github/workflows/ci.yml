@@ -1,0 +1,46 @@
+# Checks every pull request and every push to main. See docs/engineering/releases.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ready:
+    name: Ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - name: Format, lint, unused code, types, and tests
+        run: vp run ready
+      - name: Build
+        run: vp run build
+
+  # TruffleHog scans the new commits of each pull request or push.
+  # It skips the paths in .github/trufflehog-exclude-paths.txt (generated files only).
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: trufflesecurity/trufflehog@v3.100.1
+        with:
+          extra_args: --exclude-paths=.github/trufflehog-exclude-paths.txt

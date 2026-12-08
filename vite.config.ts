@@ -1,22 +1,29 @@
-import cloudflare from "@cloudflare/oxlint-config/vite-plus";
+import ultracite from "ultracite/oxfmt";
+import core from "ultracite/oxlint/core";
+import vitest from "ultracite/oxlint/vitest";
 import { defineConfig } from "vite-plus";
+
+const ignorePatterns = [
+  ...(core.ignorePatterns ?? []),
+  ...(ultracite.ignorePatterns ?? []),
+];
 
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
   },
-  fmt: {},
+  fmt: {
+    ...ultracite,
+    ignorePatterns,
+  },
   lint: {
-    extends: [cloudflare],
-    env: cloudflare.env,
-    ignorePatterns: cloudflare.ignorePatterns,
-    options: { typeCheck: true },
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
-      "no-console": ["error", { allow: ["error"] }],
-      "typescript/no-non-null-assertion": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
     },
+    options: { typeAware: true, typeCheck: true },
+    extends: [core, vitest],
+    ignorePatterns,
   },
   run: {
     cache: true,

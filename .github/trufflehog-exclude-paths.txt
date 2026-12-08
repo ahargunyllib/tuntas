@@ -1,0 +1,7 @@
+# Paths that the TruffleHog secret scan skips. One regular expression per line.
+# Each pattern matches a file path relative to the repository root.
+# See docs/engineering/releases.md.
+
+# The pnpm lockfile is generated. Its 32-character peer-dependency hashes match
+# key detectors (for example Alchemy) and cause false positives.
+(^|/)pnpm-lock\.yaml$
