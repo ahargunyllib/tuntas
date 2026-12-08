@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsRouteImport } from './routes/components'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
+import { Route as ConversationsIndexRouteImport } from './routes/conversations/index'
+import { Route as ConversationsIdRouteImport } from './routes/conversations/$id'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
 import { Route as TicketsNumberRouteImport } from './routes/tickets/$number'
 
@@ -30,6 +32,16 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConversationsIndexRoute = ConversationsIndexRouteImport.update({
+  id: '/conversations/',
+  path: '/conversations/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConversationsIdRoute = ConversationsIdRouteImport.update({
+  id: '/conversations/$id',
+  path: '/conversations/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
@@ -45,14 +57,18 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/conversations/$id': typeof ConversationsIdRoute
   '/tickets/$number': typeof TicketsNumberRoute
+  '/conversations/': typeof ConversationsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/conversations/$id': typeof ConversationsIdRoute
   '/tickets/$number': typeof TicketsNumberRoute
+  '/conversations': typeof ConversationsIndexRoute
   '/tickets': typeof TicketsIndexRoute
 }
 export interface FileRoutesById {
@@ -60,21 +76,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/conversations/$id': typeof ConversationsIdRoute
   '/tickets/$number': typeof TicketsNumberRoute
+  '/conversations/': typeof ConversationsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/components' | '/knowledge' | '/tickets/$number' | '/tickets/'
+    | '/'
+    | '/components'
+    | '/knowledge'
+    | '/conversations/$id'
+    | '/tickets/$number'
+    | '/conversations/'
+    | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/components' | '/knowledge' | '/tickets/$number' | '/tickets'
+  to:
+    | '/'
+    | '/components'
+    | '/knowledge'
+    | '/conversations/$id'
+    | '/tickets/$number'
+    | '/conversations'
+    | '/tickets'
   id:
     | '__root__'
     | '/'
     | '/components'
     | '/knowledge'
+    | '/conversations/$id'
     | '/tickets/$number'
+    | '/conversations/'
     | '/tickets/'
   fileRoutesById: FileRoutesById
 }
@@ -82,7 +115,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentsRoute: typeof ComponentsRoute
   KnowledgeRoute: typeof KnowledgeRoute
+  ConversationsIdRoute: typeof ConversationsIdRoute
   TicketsNumberRoute: typeof TicketsNumberRoute
+  ConversationsIndexRoute: typeof ConversationsIndexRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
@@ -109,6 +144,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KnowledgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/conversations/': {
+      id: '/conversations/'
+      path: '/conversations'
+      fullPath: '/conversations/'
+      preLoaderRoute: typeof ConversationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversations/$id': {
+      id: '/conversations/$id'
+      path: '/conversations/$id'
+      fullPath: '/conversations/$id'
+      preLoaderRoute: typeof ConversationsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tickets/': {
       id: '/tickets/'
       path: '/tickets'
@@ -130,7 +179,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentsRoute: ComponentsRoute,
   KnowledgeRoute: KnowledgeRoute,
+  ConversationsIdRoute: ConversationsIdRoute,
   TicketsNumberRoute: TicketsNumberRoute,
+  ConversationsIndexRoute: ConversationsIndexRoute,
   TicketsIndexRoute: TicketsIndexRoute,
 }
 export const routeTree = rootRouteImport

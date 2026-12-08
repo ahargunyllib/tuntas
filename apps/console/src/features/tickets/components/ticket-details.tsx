@@ -86,6 +86,13 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
           </dd>
         </div>
       </dl>
+      <Link
+        className="text-primary w-fit underline-offset-4 hover:underline"
+        params={{ id: ticket.conversationId }}
+        to="/conversations/$id"
+      >
+        View the conversation
+      </Link>
     </div>
     <Alert className="max-w-3xl">
       <InfoIcon />
