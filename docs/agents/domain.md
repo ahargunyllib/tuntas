@@ -4,11 +4,11 @@ How agents read and write this repo's domain documentation. Tuntas has one bound
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, when it exists: the domain vocabulary.
+- **`GLOSSARY.md`** at the repo root: the domain vocabulary.
 - **`docs/product.md`**: what the product does, its scope, how conversations become tickets, and ticket states. Product only, no technical detail.
 - **`docs/adr/`**: read the ADRs that touch the area you work in.
 
-`GLOSSARY.md` does not exist yet. Don't flag its absence or create it upfront. The `/domain-modeling` skill creates it when the first term is resolved.
+Add or change a term through the `/domain-modeling` skill when it is resolved.
 
 ## Use the glossary's vocabulary
 

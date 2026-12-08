@@ -20,10 +20,6 @@ export const CONVERSATION_OUTCOMES = [
   "abandoned",
 ] as const;
 
-/**
- * One stretch of messages between a customer and the business. It closes after the
- * business's idle time, and the customer's next message starts a new one.
- */
 export const conversationsTable = pgTable(
   "conversations",
   (t) => ({
@@ -37,21 +33,17 @@ export const conversationsTable = pgTable(
       .notNull()
       .references(() => customersTable.id),
     channel: t.text({ enum: CUSTOMER_CHANNELS }).notNull(),
-    // Where replies go, e.g. a Telegram chat ID.
     externalChatId: t.text().notNull(),
     status: t.text({ enum: CONVERSATION_STATUSES }).notNull().default("open"),
-    // Set when the conversation closes.
     outcome: t.text({ enum: CONVERSATION_OUTCOMES }),
     lastMessageAt: timestamptz().notNull().defaultNow(),
     closedAt: timestamptz(),
     ...timestamps(),
   }),
   (table) => [
-    // At most one open conversation per customer and channel.
     uniqueIndex("conversations_one_open_idx")
       .on(table.customerId, table.channel)
       .where(sql`${table.status} = 'open'`),
-    // The idle-close job looks for open conversations by their last message.
     index("conversations_status_last_message_idx").on(
       table.status,
       table.lastMessageAt
@@ -82,10 +74,8 @@ export const messagesTable = pgTable(
       .notNull()
       .references(() => conversationsTable.id),
     author: t.text({ enum: MESSAGE_AUTHORS }).notNull(),
-    // Set when the author is an operator.
     operatorId: t.text().references(() => operatorsTable.id),
     body: t.text().notNull(),
-    // Where the message came from or went to, once a channel knows it.
     externalChannel: t.text({ enum: CHANNELS }),
     externalChatId: t.text(),
     externalMessageId: t.text(),
@@ -96,7 +86,6 @@ export const messagesTable = pgTable(
       table.conversationId,
       table.createdAt
     ),
-    // A channel may deliver the same message twice; the second one is ignored.
     uniqueIndex("messages_external_idx")
       .on(
         table.businessId,

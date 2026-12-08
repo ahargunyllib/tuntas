@@ -44,3 +44,7 @@ Triage uses the five default labels. See `docs/agents/triage-labels.md`.
 ### Domain docs
 
 Single context: `GLOSSARY.md`, `docs/product.md`, and `docs/adr/`. ADRs keep the ADR-001 format. See `docs/agents/domain.md`.
+
+## Code comments
+
+Code carries no comments ([ADR-010](docs/adr/0010-no-code-comments.md)); the `tuntas/no-comments` lint rule enforces it. Put the reason in a name, an ADR, `GLOSSARY.md`, or an issue. See `docs/agents/comments.md`.

@@ -14,7 +14,6 @@ export const TICKET_STATUSES = [
 ] as const;
 export const TICKET_URGENCIES = ["low", "normal", "high"] as const;
 
-/** What an operator reads before taking over (docs/product.md, Operator workflow). */
 export interface HandoffSummary {
   customerWants: string;
   aiChecked: { finding: string; source: string }[];
@@ -34,7 +33,6 @@ export const ticketsTable = pgTable(
       .text()
       .notNull()
       .references(() => conversationsTable.id),
-    // Shown to people as TCK-<number>, counted per business.
     number: t.integer().notNull(),
     status: t.text({ enum: TICKET_STATUSES }).notNull().default("open"),
     ownerId: t.text().references(() => operatorsTable.id),
@@ -48,7 +46,6 @@ export const ticketsTable = pgTable(
   (table) => [
     uniqueIndex("tickets_number_idx").on(table.businessId, table.number),
     index("tickets_conversation_idx").on(table.conversationId),
-    // The queue: by status, then oldest first.
     index("tickets_queue_idx").on(
       table.businessId,
       table.status,

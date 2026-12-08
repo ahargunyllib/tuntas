@@ -1,7 +1,6 @@
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamps } from "./table.ts";
 
-/** A document the AI answers from, such as a business's policies. */
 export const knowledgeDocumentsTable = pgTable("knowledge_documents", (t) => ({
   id: id("knowledgeDocument"),
   businessId: t

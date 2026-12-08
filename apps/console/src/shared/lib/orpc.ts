@@ -7,5 +7,4 @@ const link = new RPCLink({ url: new URL("/rpc", window.location.origin).href });
 
 export const client: ServerClient = createORPCClient(link);
 
-/** Query and mutation options for TanStack Query, typed by the contract. */
 export const orpc = createTanstackQueryUtils(client);

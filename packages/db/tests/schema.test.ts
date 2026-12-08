@@ -13,7 +13,6 @@ import {
   runMigrations,
 } from "../src/index.ts";
 
-// The tuntas_test database from compose.yaml (`vp run db:up`), or the CI service.
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   "postgres://tuntas@localhost:5432/tuntas_test";

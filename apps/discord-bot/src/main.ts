@@ -5,9 +5,6 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
 import { z } from "zod";
 
-// The operator channel adapter for Discord (ADR-003). For now it only checks that it can
-// reach the server through the contract. Receiving Discord messages comes with the first slice.
-
 const env = z
   .object({
     SERVER_URL: z.url().default("http://localhost:3000"),
@@ -21,8 +18,7 @@ const server: ServerClient = createORPCClient(
 const RETRY_DELAY_MS = 1000;
 const MAX_ATTEMPTS = 30;
 
-// The server may start after the bot (for example under `vp run dev`), so wait for it.
-const ping = async (attempt = 1): Promise<string> => {
+const waitForServer = async (attempt = 1): Promise<string> => {
   try {
     const { serverTime } = await server.system.ping({ from: "discord-bot" });
     return serverTime;
@@ -31,8 +27,8 @@ const ping = async (attempt = 1): Promise<string> => {
       throw error;
     }
     await setTimeout(RETRY_DELAY_MS);
-    return await ping(attempt + 1);
+    return await waitForServer(attempt + 1);
   }
 };
 
-console.log(`discord-bot reached the server at ${await ping()}`);
+console.log(`discord-bot reached the server at ${await waitForServer()}`);

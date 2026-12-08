@@ -21,6 +21,7 @@ Early development. This is a learning project for AI engineering, not a commerci
 
 - [Product overview](docs/product.md): the problem, scope, and how the product works
 - [Brand](docs/brand/BRAND.md): logo, colors, typography, and voice
+- [Glossary](GLOSSARY.md): the domain terms
 - [Architecture decisions](docs/adr/): why things are built the way they are
 
 ## Development

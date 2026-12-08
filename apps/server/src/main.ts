@@ -13,7 +13,6 @@ const server = serve({ fetch: createApp().fetch, port: env.PORT }, (info) => {
   console.log(`server listening on http://localhost:${info.port}`);
 });
 
-// Stop accepting connections; the process exits once open requests finish.
 const shutdown = () => {
   server.close();
 };

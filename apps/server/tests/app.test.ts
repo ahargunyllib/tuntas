@@ -7,7 +7,6 @@ import { createApp } from "../src/app.ts";
 
 const app = createApp();
 
-/** A client typed by the contract alone, calling the app in memory. */
 const client: ServerClient = createORPCClient(
   new RPCLink({
     url: "http://localhost/rpc",

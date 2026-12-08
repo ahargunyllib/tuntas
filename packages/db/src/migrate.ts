@@ -10,7 +10,6 @@ export const MIGRATIONS_FOLDER = fileURLToPath(
   new URL("../migrations", import.meta.url)
 );
 
-/** Applies every migration in `migrations/` that the database hasn't run yet. */
 export const runMigrations = async (
   db: DB,
   migrationsFolder = MIGRATIONS_FOLDER
@@ -21,7 +20,6 @@ export const runMigrations = async (
   }
 };
 
-// `db:migrate` runs this file directly.
 if (import.meta.main) {
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL ?? LOCAL_DATABASE_URL,
