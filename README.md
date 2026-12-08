@@ -34,14 +34,23 @@ A Vite+ monorepo with one app per process ([ADR-003](docs/adr/0003-one-app-per-p
 | `apps/discord-bot` | Operator channel adapter |
 | `apps/telegram-bot` | Customer channel adapter |
 | `packages/contracts` | `@tuntas/contracts`, the RPC contract between the server and its clients |
+| `packages/db` | `@tuntas/db`, the PostgreSQL schema, migrations, and client (Drizzle) |
 
-Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`), then:
+Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
 
 ```bash
 vp install        # install dependencies and the pre-commit hook
+vp run db:up      # start PostgreSQL (compose.yaml); tests need it too
+vp run db:migrate # apply migrations to the local database
 vp run dev        # run every app in watch mode (the console proxies /rpc to the server on :3000)
 vp run ready      # format, lint, unused code, types, and tests (same as CI)
 vp run build      # build every app
+```
+
+After changing the schema in `packages/db/src/schemas/`, generate its migration and commit it:
+
+```bash
+vp run db:generate --name add_ticket_notes
 ```
 
 The pre-commit hook runs `vp check --fix` on staged files.
