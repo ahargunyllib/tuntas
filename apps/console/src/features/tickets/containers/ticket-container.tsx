@@ -1,4 +1,4 @@
-import { isDefinedError } from "@orpc/client";
+import { isDefinedError, ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -22,9 +22,13 @@ export const TicketContainer = ({ ticketNumber }: { ticketNumber: string }) => {
   }
 
   if (ticket.isError) {
-    return isDefinedError(ticket.error) &&
-      (ticket.error.code === "TICKET_NOT_FOUND" ||
-        ticket.error.code === "BAD_REQUEST") ? (
+    const notFound =
+      (isDefinedError(ticket.error) &&
+        ticket.error.code === "TICKET_NOT_FOUND") ||
+      (ticket.error instanceof ORPCError &&
+        ticket.error.code === "BAD_REQUEST");
+
+    return notFound ? (
       <NotFoundState
         description="Ticket numbers look like TCK-1042. Check the link, or find the ticket in the queue."
         title={`We couldn't find ${ticketNumber}`}

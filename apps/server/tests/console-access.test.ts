@@ -1,0 +1,166 @@
+import { ORPCError } from "@orpc/client";
+import { traverseContractProcedures } from "@orpc/server";
+import { contract, conversationIdSchema } from "@tuntas/contracts";
+import type { ServerClient } from "@tuntas/contracts";
+import { businessesTable } from "@tuntas/db";
+import { initLogger } from "evlog";
+import { afterAll, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+
+import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
+import { createHarness, signInEnv, uniqueEmail } from "./harness.ts";
+
+initLogger({ silent: true, drain: () => {} });
+
+const {
+  db,
+  app,
+  appWithSignIn,
+  clientOf,
+  clientFor,
+  signInAs,
+  consoleClientFor,
+  close,
+} = createHarness();
+
+const CUSTOMER_TEXT = "Thanks for waiting. Someone will reply soon.";
+
+const consoleCalls = (client: ServerClient) => ({
+  "knowledge.get": async () => {
+    await client.console.knowledge.get();
+  },
+  "knowledge.replace": async () => {
+    await client.console.knowledge.replace({ body: "Returns: 30 days." });
+  },
+  "customerTexts.get": async () => {
+    await client.console.customerTexts.get();
+  },
+  "customerTexts.replace": async () => {
+    await client.console.customerTexts.replace({
+      delayNotice: CUSTOMER_TEXT,
+      aiUnavailableHandover: CUSTOMER_TEXT,
+    });
+  },
+  "conversations.list": async () => {
+    await client.console.conversations.list();
+  },
+  "conversations.get": async () => {
+    await client.console.conversations.get({
+      conversationId: conversationIdSchema.parse("cnv_missing"),
+    });
+  },
+  "tickets.queue": async () => {
+    await client.console.tickets.queue();
+  },
+  "tickets.get": async () => {
+    await client.console.tickets.get({ ticketNumber: "TCK-1" });
+  },
+});
+
+const orpcErrorSchema = z.instanceof(ORPCError);
+
+const outcomeOf = async (call: () => Promise<void>) => {
+  try {
+    await call();
+
+    return "served";
+  } catch (error) {
+    return orpcErrorSchema.parse(error).code;
+  }
+};
+
+const consoleOutcomes = async (client: ServerClient) =>
+  Object.fromEntries(
+    await Promise.all(
+      Object.entries(consoleCalls(client)).map(
+        async ([path, call]) => [path, await outcomeOf(call)] as const
+      )
+    )
+  );
+
+const consoleProcedurePaths = () => {
+  const paths: string[] = [];
+
+  traverseContractProcedures(
+    { router: contract.console, path: [] },
+    ({ path }) => {
+      paths.push(path.join("."));
+    }
+  );
+
+  return paths;
+};
+
+const everyCallUnauthorized = Object.fromEntries(
+  consoleProcedurePaths().map((path) => [path, "UNAUTHORIZED"] as const)
+);
+
+describe("console access", () => {
+  afterAll(async () => {
+    await close();
+  });
+
+  it("checks every console procedure", () => {
+    expect(
+      Object.keys(consoleCalls(clientOf(app, {}))).toSorted()
+    ).toStrictEqual(consoleProcedurePaths().toSorted());
+  });
+
+  it("refuses every console procedure while sign-in is unavailable", async () => {
+    await expect(consoleOutcomes(clientOf(app, {}))).resolves.toStrictEqual(
+      everyCallUnauthorized
+    );
+  });
+
+  it("keeps the health check and the channel procedures working without sign-in settings", async () => {
+    const health = await app.request("/health");
+
+    expect(health.status).toBe(200);
+    await expect(
+      clientOf(app, {}).system.ping({ from: "test" })
+    ).resolves.toMatchObject({ ok: true });
+
+    const { telegram } = await createBusinessWithConnections(db, "Toko Contoh");
+    const chatId = crypto.randomUUID();
+
+    await expect(
+      clientFor(telegram.key).customerChannel.receiveMessage({
+        chat: { externalId: chatId },
+        sender: { externalId: `user-${chatId}`, displayName: "Rina" },
+        message: {
+          externalId: "1",
+          text: "Is my order on its way?",
+          sentAt: new Date().toISOString(),
+        },
+      })
+    ).resolves.toStrictEqual({ status: "accepted" });
+  });
+
+  it("refuses every console procedure without a session", async () => {
+    await expect(
+      consoleOutcomes(clientOf(appWithSignIn(signInEnv([uniqueEmail()])), {}))
+    ).resolves.toStrictEqual(everyCallUnauthorized);
+  });
+
+  it("refuses every console procedure for an email taken off the allowlist", async () => {
+    const email = uniqueEmail();
+    const headers = await signInAs(signInEnv([email]), email);
+
+    await expect(
+      consoleOutcomes(
+        clientOf(appWithSignIn(signInEnv([uniqueEmail()])), headers)
+      )
+    ).resolves.toStrictEqual(everyCallUnauthorized);
+  });
+
+  it("serves the console to a Business admin on the allowlist", async () => {
+    const [business] = await db
+      .insert(businessesTable)
+      .values({ name: "Toko Contoh" })
+      .returning();
+
+    const client = await consoleClientFor(business.id);
+
+    await expect(client.console.tickets.queue()).resolves.toStrictEqual([]);
+  });
+});

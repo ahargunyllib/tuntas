@@ -94,27 +94,31 @@ const ticketSchema = queuedTicketSchema.extend({
   internalNotes: z.array(internalNoteSchema),
 });
 
+const consoleProcedure = oc.errors({ UNAUTHORIZED: { status: 401 } });
+
 export const consoleProcedures = {
   knowledge: {
-    get: oc.output(knowledgeDocumentSchema),
-    replace: oc
+    get: consoleProcedure.output(knowledgeDocumentSchema),
+    replace: consoleProcedure
       .input(z.object({ body: z.string().trim().min(1).max(200_000) }))
       .output(knowledgeDocumentSchema),
   },
   customerTexts: {
-    get: oc.output(customerTextsSchema),
-    replace: oc.input(customerTextsSchema).output(customerTextsSchema),
+    get: consoleProcedure.output(customerTextsSchema),
+    replace: consoleProcedure
+      .input(customerTextsSchema)
+      .output(customerTextsSchema),
   },
   conversations: {
-    list: oc.output(z.array(conversationSummarySchema)),
-    get: oc
+    list: consoleProcedure.output(z.array(conversationSummarySchema)),
+    get: consoleProcedure
       .errors({ CONVERSATION_NOT_FOUND: { status: 404 } })
       .input(z.object({ conversationId: conversationIdSchema }))
       .output(conversationSchema),
   },
   tickets: {
-    queue: oc.output(z.array(queuedTicketSchema)),
-    get: oc
+    queue: consoleProcedure.output(z.array(queuedTicketSchema)),
+    get: consoleProcedure
       .errors({ TICKET_NOT_FOUND: { status: 404 } })
       .input(z.object({ ticketNumber: ticketNumberSchema }))
       .output(ticketSchema),

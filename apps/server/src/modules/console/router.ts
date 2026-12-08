@@ -1,4 +1,5 @@
 import { os } from "../../orpc.ts";
+import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { consoleBusiness } from "./business.ts";
 import {
   emptyKnowledgeDocument,
@@ -19,9 +20,11 @@ import {
   replaceKnowledgeDocument,
 } from "./service.ts";
 
+const consoleOs = os.console.use(signedInBusinessAdmin);
+
 export const consoleRouter = {
   knowledge: {
-    get: os.console.knowledge.get
+    get: consoleOs.knowledge.get
       .use(consoleBusiness)
       .handler(async ({ context }) => {
         const document = await findKnowledgeDocument(
@@ -39,7 +42,7 @@ export const consoleRouter = {
 
         return toKnowledgeDocument(document);
       }),
-    replace: os.console.knowledge.replace
+    replace: consoleOs.knowledge.replace
       .use(consoleBusiness)
       .handler(async ({ context, input }) => {
         const { documentId, document } = await replaceKnowledgeDocument(
@@ -56,10 +59,10 @@ export const consoleRouter = {
       }),
   },
   customerTexts: {
-    get: os.console.customerTexts.get
+    get: consoleOs.customerTexts.get
       .use(consoleBusiness)
       .handler(({ context }) => toCustomerTexts(context.business)),
-    replace: os.console.customerTexts.replace
+    replace: consoleOs.customerTexts.replace
       .use(consoleBusiness)
       .handler(async ({ context, input }) => {
         const business = await updateCustomerTexts(
@@ -79,7 +82,7 @@ export const consoleRouter = {
       }),
   },
   conversations: {
-    list: os.console.conversations.list
+    list: consoleOs.conversations.list
       .use(consoleBusiness)
       .handler(async ({ context }) => {
         const summaries = await listConversationSummaries(
@@ -91,7 +94,7 @@ export const consoleRouter = {
 
         return summaries.map(toConversationSummary);
       }),
-    get: os.console.conversations.get
+    get: consoleOs.conversations.get
       .use(consoleBusiness)
       .handler(async ({ context, input, errors }) => {
         const found = await getConversation(
@@ -117,7 +120,7 @@ export const consoleRouter = {
       }),
   },
   tickets: {
-    queue: os.console.tickets.queue
+    queue: consoleOs.tickets.queue
       .use(consoleBusiness)
       .handler(async ({ context }) => {
         const tickets = await listQueuedTickets(
@@ -129,7 +132,7 @@ export const consoleRouter = {
 
         return tickets.map(toQueuedTicket);
       }),
-    get: os.console.tickets.get
+    get: consoleOs.tickets.get
       .use(consoleBusiness)
       .handler(async ({ context, input, errors }) => {
         const found = await getTicket(

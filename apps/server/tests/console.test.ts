@@ -45,7 +45,7 @@ const createBusiness = async () => {
     .values({ name: "Toko Contoh" })
     .returning();
 
-  return { business, client: consoleClientFor(business.id) };
+  return { business, client: await consoleClientFor(business.id) };
 };
 
 const createConversation = async (
