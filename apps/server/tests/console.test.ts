@@ -1,0 +1,359 @@
+import {
+  agentRunsTable,
+  businessesTable,
+  conversationsTable,
+  customersTable,
+  knowledgeDocumentsTable,
+  messagesTable,
+  operatorsTable,
+  ticketsTable,
+} from "@tuntas/db";
+import type { InsertTicket, SelectMessage } from "@tuntas/db";
+import { eq } from "drizzle-orm";
+import { initLogger } from "evlog";
+import { afterAll, describe, expect, it } from "vite-plus/test";
+
+import { createHarness } from "./harness.ts";
+
+initLogger({ silent: true, drain: () => {} });
+
+const { db, consoleClientFor, close } = createHarness();
+
+const MINUTE = 60_000;
+const startedAt = Date.now() - 60 * MINUTE;
+const minute = (offset: number) => new Date(startedAt + offset * MINUTE);
+
+const HANDOFF = {
+  customerWants: "A refund for a damaged blender",
+  aiChecked: [{ finding: "Refunds need a person", source: "Returns" }],
+  escalationReason: "Refunds need a person",
+  suggestedNextSteps: ["Ask for a photo"],
+};
+
+const createBusiness = async () => {
+  const [business] = await db
+    .insert(businessesTable)
+    .values({ name: "Toko Contoh" })
+    .returning();
+
+  return { business, client: consoleClientFor(business.id) };
+};
+
+const createConversation = async (
+  businessId: string,
+  customerName: string,
+  at: number
+) => {
+  const [customer] = await db
+    .insert(customersTable)
+    .values({
+      businessId,
+      channel: "telegram",
+      externalUserId: crypto.randomUUID(),
+      displayName: customerName,
+    })
+    .returning();
+
+  const [conversation] = await db
+    .insert(conversationsTable)
+    .values({
+      businessId,
+      customerId: customer.id,
+      channel: "telegram",
+      externalChatId: crypto.randomUUID(),
+      createdAt: minute(at),
+      lastMessageAt: minute(at),
+    })
+    .returning();
+
+  return conversation;
+};
+
+const addMessage = async (
+  conversation: { id: string; businessId: string },
+  author: SelectMessage["author"],
+  at: number,
+  operatorId: string | null = null
+) => {
+  const [message] = await db
+    .insert(messagesTable)
+    .values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      author,
+      operatorId,
+      body: `${author} at minute ${at}`,
+      createdAt: minute(at),
+    })
+    .returning();
+
+  await db
+    .update(conversationsTable)
+    .set({ lastMessageAt: minute(at) })
+    .where(eq(conversationsTable.id, conversation.id));
+
+  return message;
+};
+
+const addTicket = async (
+  conversation: { id: string; businessId: string },
+  ticket: Pick<InsertTicket, "number"> & Partial<InsertTicket>
+) => {
+  const [created] = await db
+    .insert(ticketsTable)
+    .values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      handoffSummary: HANDOFF,
+      ...ticket,
+    })
+    .returning();
+
+  return created;
+};
+
+const sent = (message: SelectMessage) => ({
+  messageId: message.id,
+  body: message.body,
+  sentAt: message.createdAt.toISOString(),
+});
+
+const createOperator = async (businessId: string, displayName: string) => {
+  const [operator] = await db
+    .insert(operatorsTable)
+    .values({
+      businessId,
+      channel: "discord",
+      externalUserId: crypto.randomUUID(),
+      displayName,
+    })
+    .returning();
+
+  return operator;
+};
+
+describe("console", () => {
+  afterAll(async () => {
+    await close();
+  });
+
+  it("serves an empty Knowledge document until the Business admin saves one, then replaces its text", async () => {
+    const { business, client } = await createBusiness();
+
+    await expect(client.console.knowledge.get()).resolves.toStrictEqual({
+      title: "Toko Contoh support guide",
+      body: "",
+      updatedAt: business.createdAt.toISOString(),
+    });
+
+    await client.console.knowledge.replace({ body: "## Returns\n30 days." });
+
+    const saved = await client.console.knowledge.replace({
+      body: "## Returns\n14 days.",
+    });
+
+    expect(saved).toMatchObject({
+      title: "Toko Contoh support guide",
+      body: "## Returns\n14 days.",
+    });
+    await expect(client.console.knowledge.get()).resolves.toStrictEqual(saved);
+    await expect(
+      db
+        .select({ body: knowledgeDocumentsTable.body })
+        .from(knowledgeDocumentsTable)
+        .where(eq(knowledgeDocumentsTable.businessId, business.id))
+    ).resolves.toStrictEqual([{ body: "## Returns\n14 days." }]);
+  });
+
+  it("lists the Business's Conversations, most recent Message first, with their latest Ticket", async () => {
+    const { business, client } = await createBusiness();
+    const other = await createBusiness();
+
+    const rina = await createConversation(business.id, "Rina", 0);
+    await addMessage(rina, "customer", 1);
+    await addMessage(rina, "ai", 2);
+    await addTicket(rina, {
+      number: 1001,
+      status: "resolved",
+      createdAt: minute(1),
+    });
+    await addTicket(rina, { number: 1002, createdAt: minute(3) });
+
+    const budi = await createConversation(business.id, "Budi", 4);
+    await addMessage(budi, "customer", 5);
+
+    await createConversation(other.business.id, "Sari", 6);
+
+    await expect(client.console.conversations.list()).resolves.toStrictEqual([
+      {
+        conversationId: budi.id,
+        customerName: "Budi",
+        channel: "telegram",
+        outcome: null,
+        messageCount: 1,
+        startedAt: minute(4).toISOString(),
+        lastMessageAt: minute(5).toISOString(),
+        ticketNumber: null,
+      },
+      {
+        conversationId: rina.id,
+        customerName: "Rina",
+        channel: "telegram",
+        outcome: null,
+        messageCount: 2,
+        startedAt: minute(0).toISOString(),
+        lastMessageAt: minute(2).toISOString(),
+        ticketNumber: "TCK-1002",
+      },
+    ]);
+  });
+
+  it("shows each Message in order, with the decision and sources of the Agent run behind an AI Message", async () => {
+    const { business, client } = await createBusiness();
+    const ayu = await createOperator(business.id, "Ayu");
+    const conversation = await createConversation(business.id, "Rina", 0);
+
+    const asked = await addMessage(conversation, "customer", 1);
+    const replied = await addMessage(conversation, "ai", 2);
+    const delayed = await addMessage(conversation, "system", 3);
+    const handedOver = await addMessage(conversation, "ai", 4);
+    const answered = await addMessage(conversation, "operator", 5, ayu.id);
+
+    const run = {
+      businessId: business.id,
+      conversationId: conversation.id,
+      answeredThrough: minute(1),
+    };
+
+    await db.insert(agentRunsTable).values([
+      {
+        ...run,
+        status: "succeeded",
+        decision: "reply",
+        sources: ["Shipping", "Returns"],
+        messageId: replied.id,
+      },
+      { ...run, status: "failed", decision: null, messageId: handedOver.id },
+    ]);
+    await addTicket(conversation, { number: 1001 });
+
+    await expect(
+      client.console.conversations.get({ conversationId: conversation.id })
+    ).resolves.toStrictEqual({
+      conversationId: conversation.id,
+      customerName: "Rina",
+      channel: "telegram",
+      outcome: null,
+      messageCount: 5,
+      startedAt: minute(0).toISOString(),
+      lastMessageAt: minute(5).toISOString(),
+      ticketNumber: "TCK-1001",
+      messages: [
+        { ...sent(asked), author: "customer" },
+        {
+          ...sent(replied),
+          author: "ai",
+          agentRun: { decision: "reply", sources: ["Shipping", "Returns"] },
+        },
+        { ...sent(delayed), author: "system" },
+        {
+          ...sent(handedOver),
+          author: "ai",
+          agentRun: { decision: "escalate", sources: [] },
+        },
+        { ...sent(answered), author: "operator", operatorName: "Ayu" },
+      ],
+    });
+  });
+
+  it("doesn't show another Business's Conversation", async () => {
+    const { client } = await createBusiness();
+    const other = await createBusiness();
+    const conversation = await createConversation(other.business.id, "Sari", 0);
+
+    await expect(
+      client.console.conversations.get({ conversationId: conversation.id })
+    ).rejects.toMatchObject({ code: "CONVERSATION_NOT_FOUND" });
+  });
+
+  it("queues Open and In progress Tickets by urgency, then oldest first", async () => {
+    const { business, client } = await createBusiness();
+    const other = await createBusiness();
+    const ayu = await createOperator(business.id, "Ayu");
+    const conversation = await createConversation(business.id, "Rina", 0);
+
+    await addTicket(conversation, { number: 1001, createdAt: minute(1) });
+    await addTicket(conversation, {
+      number: 1002,
+      urgency: "high",
+      createdAt: minute(2),
+    });
+    await addTicket(conversation, {
+      number: 1003,
+      status: "in_progress",
+      ownerId: ayu.id,
+      createdAt: minute(0),
+    });
+    await addTicket(conversation, { number: 1004, status: "resolved" });
+    await addTicket(conversation, { number: 1005, urgency: "low" });
+    await addTicket(await createConversation(other.business.id, "Sari", 0), {
+      number: 1001,
+    });
+
+    const queue = await client.console.tickets.queue();
+
+    expect(
+      queue.map(({ openedAt: _openedAt, ...ticket }) => ticket)
+    ).toStrictEqual(
+      [
+        { ticketNumber: "TCK-1002", urgency: "high" },
+        { ticketNumber: "TCK-1003", status: "in_progress", ownerName: "Ayu" },
+        { ticketNumber: "TCK-1001" },
+        { ticketNumber: "TCK-1005", urgency: "low" },
+      ].map((ticket) => ({
+        status: "open",
+        urgency: "normal",
+        ownerName: null,
+        customerName: "Rina",
+        conversationId: conversation.id,
+        ...ticket,
+      }))
+    );
+  });
+
+  it("shows a Ticket with its Handoff summary by Ticket number, only within the Business", async () => {
+    const { business, client } = await createBusiness();
+    const other = await createBusiness();
+    const conversation = await createConversation(business.id, "Rina", 0);
+
+    const ticket = await addTicket(conversation, {
+      number: 1001,
+      status: "closed",
+      urgency: "high",
+    });
+
+    await expect(
+      client.console.tickets.get({ ticketNumber: "TCK-1001" })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      status: "closed",
+      urgency: "high",
+      ownerName: null,
+      customerName: "Rina",
+      openedAt: ticket.createdAt.toISOString(),
+      conversationId: conversation.id,
+      handoffSummary: HANDOFF,
+    });
+
+    await expect(
+      client.console.tickets.get({ ticketNumber: "TCK-1002" })
+    ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+    await expect(
+      client.console.tickets.get({ ticketNumber: "TCK-99999999999" })
+    ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+
+    await expect(
+      other.client.console.tickets.get({ ticketNumber: "TCK-1001" })
+    ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+  });
+});

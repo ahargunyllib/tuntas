@@ -1,0 +1,108 @@
+import type {
+  ConversationMessage,
+  ConversationSummary,
+  KnowledgeDocument,
+  QueuedTicket,
+  Ticket,
+} from "@tuntas/contracts";
+import type { SelectBusiness, SelectKnowledgeDocument } from "@tuntas/db";
+
+import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import type {
+  ConversationSummaryRow,
+  MessageRow,
+  TicketRow,
+} from "./repository.ts";
+
+export const QUEUED_TICKET_STATUSES = ["open", "in_progress"] as const;
+
+const AI_UNAVAILABLE_HANDOVER_RUN = {
+  decision: "escalate",
+  sources: [],
+} as const satisfies Extract<ConversationMessage, { author: "ai" }>["agentRun"];
+
+export const knowledgeDocumentTitle = (business: SelectBusiness) =>
+  `${business.name} support guide`;
+
+export const toKnowledgeDocument = (
+  document: SelectKnowledgeDocument
+): KnowledgeDocument => ({
+  title: document.title,
+  body: document.body,
+  updatedAt: document.updatedAt.toISOString(),
+});
+
+export const emptyKnowledgeDocument = (
+  business: SelectBusiness
+): KnowledgeDocument => ({
+  title: knowledgeDocumentTitle(business),
+  body: "",
+  updatedAt: business.createdAt.toISOString(),
+});
+
+export const toConversationSummary = (
+  row: ConversationSummaryRow
+): ConversationSummary => ({
+  ...row,
+  startedAt: row.startedAt.toISOString(),
+  lastMessageAt: row.lastMessageAt.toISOString(),
+  ticketNumber:
+    row.ticketNumber === null ? null : formatTicketNumber(row.ticketNumber),
+});
+
+export const toConversationMessage = (row: MessageRow): ConversationMessage => {
+  const fields = {
+    messageId: row.messageId,
+    body: row.body,
+    sentAt: row.sentAt.toISOString(),
+  };
+
+  switch (row.author) {
+    case "customer":
+    case "system": {
+      return { ...fields, author: row.author };
+    }
+
+    case "ai": {
+      return {
+        ...fields,
+        author: "ai",
+        agentRun:
+          row.decision === null || row.sources === null
+            ? AI_UNAVAILABLE_HANDOVER_RUN
+            : { decision: row.decision, sources: row.sources },
+      };
+    }
+
+    case "operator": {
+      if (row.operatorName === null) {
+        throw new Error(`Operator message ${row.messageId} has no operator`);
+      }
+
+      return { ...fields, author: "operator", operatorName: row.operatorName };
+    }
+
+    default: {
+      throw new Error("Unknown message author", {
+        cause: row.author satisfies never,
+      });
+    }
+  }
+};
+
+export const toQueuedTicket = ({
+  ticketId: _ticketId,
+  handoffSummary: _handoffSummary,
+  number,
+  openedAt,
+  ...row
+}: TicketRow): QueuedTicket => ({
+  ...row,
+  ticketNumber: formatTicketNumber(number),
+  openedAt: openedAt.toISOString(),
+});
+
+export const toTicket = (row: TicketRow): Ticket => ({
+  ...toQueuedTicket(row),
+  handoffSummary: row.handoffSummary,
+});

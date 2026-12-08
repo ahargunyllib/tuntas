@@ -1,0 +1,197 @@
+import {
+  agentRunsTable,
+  conversationsTable,
+  customersTable,
+  knowledgeDocumentsTable,
+  messagesTable,
+  operatorsTable,
+  ticketsTable,
+} from "@tuntas/db";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+
+import type { Executor } from "../../shared/database.ts";
+import { QUEUED_TICKET_STATUSES } from "./policy.ts";
+
+const CONVERSATION_LIST_LIMIT = 200;
+
+export const findKnowledgeDocument = async (db: Executor, businessId: string) =>
+  await db.query.knowledgeDocumentsTable.findFirst({
+    where: { businessId },
+    orderBy: { createdAt: "asc", id: "asc" },
+  });
+
+export const updateKnowledgeBody = async (
+  db: Executor,
+  documentId: string,
+  body: string
+) => {
+  const [document] = await db
+    .update(knowledgeDocumentsTable)
+    .set({ body })
+    .where(eq(knowledgeDocumentsTable.id, documentId))
+    .returning();
+
+  return document;
+};
+
+export const insertKnowledgeDocument = async (
+  db: Executor,
+  businessId: string,
+  title: string,
+  body: string
+) => {
+  const [document] = await db
+    .insert(knowledgeDocumentsTable)
+    .values({ businessId, title, body })
+    .returning();
+
+  return document;
+};
+
+const latestTicketNumber = sql<number | null>`(
+  select ${ticketsTable.number} from ${ticketsTable}
+  where ${ticketsTable.conversationId} = ${conversationsTable.id}
+  order by ${ticketsTable.createdAt} desc, ${ticketsTable.number} desc
+  limit 1
+)`;
+
+const messageCount = sql<number>`(
+  select count(*) from ${messagesTable}
+  where ${messagesTable.conversationId} = ${conversationsTable.id}
+)`.mapWith(Number);
+
+const summaryColumns = {
+  conversationId: conversationsTable.id,
+  customerName: customersTable.displayName,
+  channel: conversationsTable.channel,
+  outcome: conversationsTable.outcome,
+  messageCount,
+  startedAt: conversationsTable.createdAt,
+  lastMessageAt: conversationsTable.lastMessageAt,
+  ticketNumber: latestTicketNumber,
+};
+
+export type ConversationSummaryRow = Awaited<
+  ReturnType<typeof listConversationSummaries>
+>[number];
+
+export const listConversationSummaries = async (
+  db: Executor,
+  businessId: string
+) =>
+  await db
+    .select(summaryColumns)
+    .from(conversationsTable)
+    .innerJoin(
+      customersTable,
+      eq(customersTable.id, conversationsTable.customerId)
+    )
+    .where(eq(conversationsTable.businessId, businessId))
+    .orderBy(
+      desc(conversationsTable.lastMessageAt),
+      desc(conversationsTable.id)
+    )
+    .limit(CONVERSATION_LIST_LIMIT);
+
+export const findConversationSummary = async (
+  db: Executor,
+  businessId: string,
+  conversationId: string
+) => {
+  const [summary] = await db
+    .select(summaryColumns)
+    .from(conversationsTable)
+    .innerJoin(
+      customersTable,
+      eq(customersTable.id, conversationsTable.customerId)
+    )
+    .where(
+      and(
+        eq(conversationsTable.businessId, businessId),
+        eq(conversationsTable.id, conversationId)
+      )
+    );
+
+  return summary;
+};
+
+export type MessageRow = Awaited<ReturnType<typeof listMessages>>[number];
+
+export const listMessages = async (db: Executor, conversationId: string) =>
+  await db
+    .select({
+      messageId: messagesTable.id,
+      author: messagesTable.author,
+      body: messagesTable.body,
+      sentAt: messagesTable.createdAt,
+      operatorName: operatorsTable.displayName,
+      decision: agentRunsTable.decision,
+      sources: agentRunsTable.sources,
+    })
+    .from(messagesTable)
+    .leftJoin(operatorsTable, eq(operatorsTable.id, messagesTable.operatorId))
+    .leftJoin(agentRunsTable, eq(agentRunsTable.messageId, messagesTable.id))
+    .where(eq(messagesTable.conversationId, conversationId))
+    .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
+
+const urgencyRank = sql`case ${ticketsTable.urgency}
+  when 'high' then 0
+  when 'normal' then 1
+  else 2
+end`;
+
+const ticketColumns = {
+  ticketId: ticketsTable.id,
+  number: ticketsTable.number,
+  status: ticketsTable.status,
+  urgency: ticketsTable.urgency,
+  ownerName: operatorsTable.displayName,
+  customerName: customersTable.displayName,
+  openedAt: ticketsTable.createdAt,
+  conversationId: ticketsTable.conversationId,
+};
+
+const selectTickets = (db: Executor) =>
+  db
+    .select({ ...ticketColumns, handoffSummary: ticketsTable.handoffSummary })
+    .from(ticketsTable)
+    .innerJoin(
+      conversationsTable,
+      eq(conversationsTable.id, ticketsTable.conversationId)
+    )
+    .innerJoin(
+      customersTable,
+      eq(customersTable.id, conversationsTable.customerId)
+    )
+    .leftJoin(operatorsTable, eq(operatorsTable.id, ticketsTable.ownerId));
+
+export type TicketRow = NonNullable<Awaited<ReturnType<typeof findTicket>>>;
+
+export const listQueuedTickets = async (db: Executor, businessId: string) =>
+  await selectTickets(db)
+    .where(
+      and(
+        eq(ticketsTable.businessId, businessId),
+        inArray(ticketsTable.status, QUEUED_TICKET_STATUSES)
+      )
+    )
+    .orderBy(
+      urgencyRank,
+      asc(ticketsTable.createdAt),
+      asc(ticketsTable.number)
+    );
+
+export const findTicket = async (
+  db: Executor,
+  businessId: string,
+  number: number
+) => {
+  const [ticket] = await selectTickets(db).where(
+    and(
+      eq(ticketsTable.businessId, businessId),
+      eq(ticketsTable.number, number)
+    )
+  );
+
+  return ticket;
+};

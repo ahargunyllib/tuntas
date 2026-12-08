@@ -11,6 +11,7 @@ import { createApp } from "./app.ts";
 import { migrateDatabase } from "./migrate.ts";
 import { createOpenRouterModel } from "./modules/agent-runs/model.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
+import { findSeededBusiness } from "./modules/console/business.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { seedDatabase } from "./seed.ts";
@@ -107,7 +108,12 @@ const startServer = async () => {
   });
 
   const handleRequest = getRequestListener(
-    createApp({ db, outboxRelay, wakeAgentRuns }).fetch
+    createApp({
+      db,
+      outboxRelay,
+      wakeAgentRuns,
+      findConsoleBusiness: findSeededBusiness,
+    }).fetch
   );
 
   const server = createServer((request, response) => {
