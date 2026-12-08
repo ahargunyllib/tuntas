@@ -15,6 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@fontsource-variable/plus-jakarta-sans": "catalog:",
     "@orpc/client": "catalog:",
+    "@orpc/server": "catalog:",
     "@orpc/tanstack-query": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
@@ -32,7 +33,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@orpc/server": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/router-plugin": "catalog:",
     "@types/react": "catalog:",

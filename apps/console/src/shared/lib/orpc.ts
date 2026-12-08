@@ -8,7 +8,7 @@ const env = z
   .object({ VITE_MOCK_SERVER: z.stringbool().default(true) })
   .parse(import.meta.env);
 
-export const usesMockServer = import.meta.env.DEV && env.VITE_MOCK_SERVER;
+export const usesMockServer = env.VITE_MOCK_SERVER;
 
 const url = new URL("/rpc", window.location.origin).href;
 
