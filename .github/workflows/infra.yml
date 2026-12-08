@@ -28,6 +28,9 @@ jobs:
             echo "::error file=infra/vars/secrets.yml::Not encrypted. Run ansible-vault encrypt, and rotate every secret in it."
             exit 1
           fi
+      # This job has no vault password, so the checks below read the example secrets instead.
+      - name: Use the example secrets
+        run: cp vars/secrets.example.yml vars/secrets.yml
       - name: Syntax check
         run: nix develop --command ansible-playbook -i inventory/hosts.example.ini --syntax-check main.yml deploy.yml
       - name: Lint
