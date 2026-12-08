@@ -92,6 +92,8 @@ ssh -N -L 16686:localhost:16686 deploy@<ip>
 
 Traces are kept for 7 days (`docker/jaeger/config.yaml`), in the `jaeger-data` volume. They aren't backed up.
 
+Jaeger is capped at 384 MiB of memory (`compose.prod.yaml`). `Refusing data` in `docker logs tuntas-jaeger-1`, or `OOMKilled: true` from `docker inspect`, means traces are being lost. The server is unaffected.
+
 ## Test locally
 
 An OrbStack machine stands in for a VPS:

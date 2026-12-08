@@ -5,7 +5,7 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
+      processors: [memory_limiter, batch]
       exporters: [jaeger_storage_exporter]
   telemetry:
     traces:
@@ -43,6 +43,13 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 processors:
+  # Refuses spans with a retryable 503 once the heap passes the soft limit, so the server's
+  # exporter retries and then drops them. Percentages are of the container's memory limit.
+  # It goes first: batch accepts data before it is stored, which would hide a refusal.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
   batch:
 
 exporters:
