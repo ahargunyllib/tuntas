@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ServerStatus } from "@/features/system/components/server-status";
+import { ServerStatusContainer } from "@/features/system/containers/server-status-container";
 
 const HomePage = () => (
   <>
     <h1 className="title">tuntas</h1>
-    <ServerStatus />
+    <ServerStatusContainer />
   </>
 );
 

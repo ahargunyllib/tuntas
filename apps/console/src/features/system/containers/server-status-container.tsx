@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { orpc } from "@/shared/lib/orpc";
 
-export const ServerStatus = () => {
+export const ServerStatusContainer = () => {
   const ping = useQuery(
     orpc.system.ping.queryOptions({ input: { from: "console" } })
   );
