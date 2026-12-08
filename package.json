@@ -9,7 +9,10 @@
     "build": "vp run -r build",
     "knip": "knip",
     "typecheck": "vp run -r typecheck",
-    "prepare": "vp config --no-agent"
+    "prepare": "vp config --no-agent",
+    "db:generate": "vp run --no-cache --filter @tuntas/db db:generate",
+    "db:migrate": "vp run --no-cache --filter @tuntas/db db:migrate",
+    "db:studio": "vp run --no-cache --filter @tuntas/db db:studio"
   },
   "devDependencies": {
     "knip": "catalog:",
