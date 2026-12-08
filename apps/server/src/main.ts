@@ -1,11 +1,14 @@
 import { createServer } from "node:http";
 
 import { getRequestListener } from "@hono/node-server";
+import { createDB, LOCAL_DATABASE_URL } from "@tuntas/db";
 import { createRequestLogger, initLogger } from "evlog";
+import { Pool } from "pg";
 import { z } from "zod";
 
 import { createApp } from "./app.ts";
 import { migrateDatabase } from "./migrate.ts";
+import { seedDatabase } from "./seed.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
 
@@ -16,6 +19,7 @@ const startServer = () => {
   const env = z
     .object({
       PORT: z.coerce.number().int().positive().default(3000),
+      DATABASE_URL: z.url().default(LOCAL_DATABASE_URL),
     })
     .parse(process.env);
 
@@ -23,7 +27,14 @@ const startServer = () => {
 
   const backgroundWork = new AbortController();
   const resources = new AsyncDisposableStack();
-  const handleRequest = getRequestListener(createApp().fetch);
+  const pool = new Pool({ connectionString: env.DATABASE_URL });
+  resources.defer(async () => {
+    await pool.end();
+  });
+
+  const handleRequest = getRequestListener(
+    createApp({ db: createDB(pool) }).fetch
+  );
 
   const server = createServer((request, response) => {
     void handleRequest(request, response);
@@ -83,8 +94,29 @@ const migrate = async () => {
   console.log("Migrations applied.");
 };
 
-if (process.argv[2] === "migrate") {
-  await migrate();
-} else {
-  startServer();
+const seed = async () => {
+  const env = z
+    .object({ DATABASE_URL: z.url().default(LOCAL_DATABASE_URL) })
+    .parse(process.env);
+
+  const { businessId, keys } = await seedDatabase(env.DATABASE_URL);
+  console.log(`Seeded business ${businessId}. Connection keys, shown once:`);
+  console.log(`  telegram: ${keys.telegram}`);
+  console.log(`  discord:  ${keys.discord}`);
+};
+
+switch (process.argv[2]) {
+  case "migrate": {
+    await migrate();
+    break;
+  }
+
+  case "seed": {
+    await seed();
+    break;
+  }
+
+  default: {
+    startServer();
+  }
 }

@@ -10,7 +10,7 @@
     "apps/server": {
       // Imported by the bundled @tuntas/contracts and @tuntas/db, so they must stay
       // external (see vite.config.ts).
-      "ignoreDependencies": ["@orpc/contract", "drizzle-orm", "nanoid"],
+      "ignoreDependencies": ["@orpc/contract", "nanoid"],
     },
     "packages/db": {
       // Run by the db:migrate script through vpx.

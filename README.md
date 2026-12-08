@@ -44,6 +44,7 @@ Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
 vp install        # install dependencies and the pre-commit hook
 vp run db:up      # start PostgreSQL (compose.yaml); tests need it too
 vp run db:migrate # apply migrations to the local database
+vp run db:seed    # add a business with a channel connection key per channel (keys print once)
 vp run dev        # run every app in watch mode (the console proxies /rpc to the server on :3000)
 vp run ready      # format, lint, unused code, types, and tests (same as CI)
 vp run build      # build every app

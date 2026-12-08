@@ -34,6 +34,7 @@ services:
     # Longer than the server's 8 s shutdown deadline (ADR-016).
     stop_grace_period: 10s
     environment:
+      DATABASE_URL: postgres://tuntas:${POSTGRES_PASSWORD:?}@postgres:5432/tuntas # ggignore: filled from .env
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none

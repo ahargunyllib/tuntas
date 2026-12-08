@@ -1,9 +1,7 @@
-import { implement, ORPCError } from "@orpc/server";
-import { contract } from "@tuntas/contracts";
-import { evlog } from "evlog/orpc";
-import type { EvlogOrpcContext } from "evlog/orpc";
+import { ORPCError } from "@orpc/server";
 
-const os = implement(contract).$context<EvlogOrpcContext>().use(evlog());
+import { customerChannelRouter } from "./modules/customer-channel/router.ts";
+import { os } from "./orpc.ts";
 
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
@@ -17,9 +15,7 @@ export const router = os.router({
       return { ok: true as const, serverTime: new Date().toISOString() };
     }),
   },
-  customerChannel: {
-    receiveMessage: os.customerChannel.receiveMessage.handler(notImplemented),
-  },
+  customerChannel: customerChannelRouter,
   operatorChannel: {
     claimTicket: os.operatorChannel.claimTicket.handler(notImplemented),
     postMessage: os.operatorChannel.postMessage.handler(notImplemented),

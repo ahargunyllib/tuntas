@@ -24,7 +24,6 @@ apps/server/src/
 - A module earns its files. A thin module may be only `router.ts`; add `service.ts`, `repository.ts`, or `policy.ts` when a responsibility appears.
 - `shared/` never imports from `modules/`.
 - A module calls another module's service, never its repository.
-- Today `router.ts` also holds the implementer. Move it to `orpc.ts` with the first module, so module routers can import it without a cycle.
 
 ## Request flow
 

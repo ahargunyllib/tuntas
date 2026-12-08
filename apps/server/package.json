@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vpx --watch src/main.ts",
+    "seed": "vpx src/main.ts seed",
     "build": "vp pack",
     "start": "node --enable-source-maps dist/main.mjs",
     "test": "vp test",
