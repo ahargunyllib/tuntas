@@ -14,6 +14,6 @@ const ConversationsPage = () => (
   </>
 );
 
-export const Route = createFileRoute("/conversations/")({
+export const Route = createFileRoute("/_console/conversations/")({
   component: ConversationsPage,
 });

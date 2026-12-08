@@ -9,82 +9,99 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as ComponentsRouteImport } from './routes/components'
-import { Route as KnowledgeRouteImport } from './routes/knowledge'
-import { Route as ConversationsIndexRouteImport } from './routes/conversations/index'
-import { Route as ConversationsIdRouteImport } from './routes/conversations/$id'
-import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
-import { Route as TicketsNumberRouteImport } from './routes/tickets/$number'
+import { Route as ConsoleRouteImport } from './routes/_console'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as ConsoleIndexRouteImport } from './routes/_console/index'
+import { Route as ConsoleComponentsRouteImport } from './routes/_console/components'
+import { Route as ConsoleKnowledgeRouteImport } from './routes/_console/knowledge'
+import { Route as ConsoleConversationsIndexRouteImport } from './routes/_console/conversations/index'
+import { Route as ConsoleConversationsIdRouteImport } from './routes/_console/conversations/$id'
+import { Route as ConsoleTicketsIndexRouteImport } from './routes/_console/tickets/index'
+import { Route as ConsoleTicketsNumberRouteImport } from './routes/_console/tickets/$number'
 
-const IndexRoute = IndexRouteImport.update({
+const ConsoleRoute = ConsoleRouteImport.update({
+  id: '/_console',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConsoleIndexRoute = ConsoleIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
-const ComponentsRoute = ComponentsRouteImport.update({
+const ConsoleComponentsRoute = ConsoleComponentsRouteImport.update({
   id: '/components',
   path: '/components',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
-const KnowledgeRoute = KnowledgeRouteImport.update({
+const ConsoleKnowledgeRoute = ConsoleKnowledgeRouteImport.update({
   id: '/knowledge',
   path: '/knowledge',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
-const ConversationsIndexRoute = ConversationsIndexRouteImport.update({
-  id: '/conversations/',
-  path: '/conversations/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConversationsIdRoute = ConversationsIdRouteImport.update({
+const ConsoleConversationsIndexRoute =
+  ConsoleConversationsIndexRouteImport.update({
+    id: '/conversations/',
+    path: '/conversations/',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
+const ConsoleConversationsIdRoute = ConsoleConversationsIdRouteImport.update({
   id: '/conversations/$id',
   path: '/conversations/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
-const TicketsIndexRoute = TicketsIndexRouteImport.update({
+const ConsoleTicketsIndexRoute = ConsoleTicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
-const TicketsNumberRoute = TicketsNumberRouteImport.update({
+const ConsoleTicketsNumberRoute = ConsoleTicketsNumberRouteImport.update({
   id: '/tickets/$number',
   path: '/tickets/$number',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ConsoleRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
-  '/knowledge': typeof KnowledgeRoute
-  '/conversations/$id': typeof ConversationsIdRoute
-  '/tickets/$number': typeof TicketsNumberRoute
-  '/conversations/': typeof ConversationsIndexRoute
-  '/tickets/': typeof TicketsIndexRoute
+  '/': typeof ConsoleIndexRoute
+  '/sign-in': typeof SignInRoute
+  '/components': typeof ConsoleComponentsRoute
+  '/knowledge': typeof ConsoleKnowledgeRoute
+  '/conversations/$id': typeof ConsoleConversationsIdRoute
+  '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/conversations/': typeof ConsoleConversationsIndexRoute
+  '/tickets/': typeof ConsoleTicketsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
-  '/knowledge': typeof KnowledgeRoute
-  '/conversations/$id': typeof ConversationsIdRoute
-  '/tickets/$number': typeof TicketsNumberRoute
-  '/conversations': typeof ConversationsIndexRoute
-  '/tickets': typeof TicketsIndexRoute
+  '/sign-in': typeof SignInRoute
+  '/components': typeof ConsoleComponentsRoute
+  '/knowledge': typeof ConsoleKnowledgeRoute
+  '/': typeof ConsoleIndexRoute
+  '/conversations/$id': typeof ConsoleConversationsIdRoute
+  '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/conversations': typeof ConsoleConversationsIndexRoute
+  '/tickets': typeof ConsoleTicketsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/components': typeof ComponentsRoute
-  '/knowledge': typeof KnowledgeRoute
-  '/conversations/$id': typeof ConversationsIdRoute
-  '/tickets/$number': typeof TicketsNumberRoute
-  '/conversations/': typeof ConversationsIndexRoute
-  '/tickets/': typeof TicketsIndexRoute
+  '/_console': typeof ConsoleRouteWithChildren
+  '/sign-in': typeof SignInRoute
+  '/_console/components': typeof ConsoleComponentsRoute
+  '/_console/knowledge': typeof ConsoleKnowledgeRoute
+  '/_console/': typeof ConsoleIndexRoute
+  '/_console/conversations/$id': typeof ConsoleConversationsIdRoute
+  '/_console/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/_console/conversations/': typeof ConsoleConversationsIndexRoute
+  '/_console/tickets/': typeof ConsoleTicketsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/sign-in'
     | '/components'
     | '/knowledge'
     | '/conversations/$id'
@@ -93,96 +110,126 @@ export interface FileRouteTypes {
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
+    | '/sign-in'
     | '/components'
     | '/knowledge'
+    | '/'
     | '/conversations/$id'
     | '/tickets/$number'
     | '/conversations'
     | '/tickets'
   id:
     | '__root__'
-    | '/'
-    | '/components'
-    | '/knowledge'
-    | '/conversations/$id'
-    | '/tickets/$number'
-    | '/conversations/'
-    | '/tickets/'
+    | '/_console'
+    | '/sign-in'
+    | '/_console/components'
+    | '/_console/knowledge'
+    | '/_console/'
+    | '/_console/conversations/$id'
+    | '/_console/tickets/$number'
+    | '/_console/conversations/'
+    | '/_console/tickets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  ComponentsRoute: typeof ComponentsRoute
-  KnowledgeRoute: typeof KnowledgeRoute
-  ConversationsIdRoute: typeof ConversationsIdRoute
-  TicketsNumberRoute: typeof TicketsNumberRoute
-  ConversationsIndexRoute: typeof ConversationsIndexRoute
-  TicketsIndexRoute: typeof TicketsIndexRoute
+  ConsoleRoute: typeof ConsoleRouteWithChildren
+  SignInRoute: typeof SignInRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_console': {
+      id: '/_console'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ConsoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_console/': {
+      id: '/_console/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleIndexRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/components': {
-      id: '/components'
+    '/_console/components': {
+      id: '/_console/components'
       path: '/components'
       fullPath: '/components'
-      preLoaderRoute: typeof ComponentsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleComponentsRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/knowledge': {
-      id: '/knowledge'
+    '/_console/knowledge': {
+      id: '/_console/knowledge'
       path: '/knowledge'
       fullPath: '/knowledge'
-      preLoaderRoute: typeof KnowledgeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleKnowledgeRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/conversations/': {
-      id: '/conversations/'
+    '/_console/conversations/': {
+      id: '/_console/conversations/'
       path: '/conversations'
       fullPath: '/conversations/'
-      preLoaderRoute: typeof ConversationsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleConversationsIndexRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/conversations/$id': {
-      id: '/conversations/$id'
+    '/_console/conversations/$id': {
+      id: '/_console/conversations/$id'
       path: '/conversations/$id'
       fullPath: '/conversations/$id'
-      preLoaderRoute: typeof ConversationsIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleConversationsIdRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/tickets/': {
-      id: '/tickets/'
+    '/_console/tickets/': {
+      id: '/_console/tickets/'
       path: '/tickets'
       fullPath: '/tickets/'
-      preLoaderRoute: typeof TicketsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleTicketsIndexRouteImport
+      parentRoute: typeof ConsoleRoute
     }
-    '/tickets/$number': {
-      id: '/tickets/$number'
+    '/_console/tickets/$number': {
+      id: '/_console/tickets/$number'
       path: '/tickets/$number'
       fullPath: '/tickets/$number'
-      preLoaderRoute: typeof TicketsNumberRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ConsoleTicketsNumberRouteImport
+      parentRoute: typeof ConsoleRoute
     }
   }
 }
 
+interface ConsoleRouteChildren {
+  ConsoleComponentsRoute: typeof ConsoleComponentsRoute
+  ConsoleKnowledgeRoute: typeof ConsoleKnowledgeRoute
+  ConsoleIndexRoute: typeof ConsoleIndexRoute
+  ConsoleConversationsIdRoute: typeof ConsoleConversationsIdRoute
+  ConsoleTicketsNumberRoute: typeof ConsoleTicketsNumberRoute
+  ConsoleConversationsIndexRoute: typeof ConsoleConversationsIndexRoute
+  ConsoleTicketsIndexRoute: typeof ConsoleTicketsIndexRoute
+}
+
+const ConsoleRouteChildren: ConsoleRouteChildren = {
+  ConsoleComponentsRoute: ConsoleComponentsRoute,
+  ConsoleKnowledgeRoute: ConsoleKnowledgeRoute,
+  ConsoleIndexRoute: ConsoleIndexRoute,
+  ConsoleConversationsIdRoute: ConsoleConversationsIdRoute,
+  ConsoleTicketsNumberRoute: ConsoleTicketsNumberRoute,
+  ConsoleConversationsIndexRoute: ConsoleConversationsIndexRoute,
+  ConsoleTicketsIndexRoute: ConsoleTicketsIndexRoute,
+}
+
+const ConsoleRouteWithChildren =
+  ConsoleRoute._addFileChildren(ConsoleRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ComponentsRoute: ComponentsRoute,
-  KnowledgeRoute: KnowledgeRoute,
-  ConversationsIdRoute: ConversationsIdRoute,
-  TicketsNumberRoute: TicketsNumberRoute,
-  ConversationsIndexRoute: ConversationsIndexRoute,
-  TicketsIndexRoute: TicketsIndexRoute,
+  ConsoleRoute: ConsoleRouteWithChildren,
+  SignInRoute: SignInRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -8,6 +8,6 @@ const TicketPage = () => {
   return <TicketContainer ticketNumber={number} />;
 };
 
-export const Route = createFileRoute("/tickets/$number")({
+export const Route = createFileRoute("/_console/tickets/$number")({
   component: TicketPage,
 });

@@ -11,6 +11,9 @@ export default defineConfig({
   ],
   resolve: { tsconfigPaths: true },
   server: {
-    proxy: { "/rpc": "http://localhost:3000" },
+    proxy: {
+      "/rpc": "http://localhost:3000",
+      "/api/auth": "http://localhost:3000",
+    },
   },
 });

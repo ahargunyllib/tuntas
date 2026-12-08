@@ -8,6 +8,6 @@ const ConversationPage = () => {
   return <ConversationContainer conversationId={id} />;
 };
 
-export const Route = createFileRoute("/conversations/$id")({
+export const Route = createFileRoute("/_console/conversations/$id")({
   component: ConversationPage,
 });

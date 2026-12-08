@@ -16,6 +16,6 @@ const KnowledgePage = () => (
   </>
 );
 
-export const Route = createFileRoute("/knowledge")({
+export const Route = createFileRoute("/_console/knowledge")({
   component: KnowledgePage,
 });

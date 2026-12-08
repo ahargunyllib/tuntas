@@ -21,6 +21,6 @@ const ComponentsPage = () => (
   </>
 );
 
-export const Route = createFileRoute("/components")({
+export const Route = createFileRoute("/_console/components")({
   component: ComponentsPage,
 });
