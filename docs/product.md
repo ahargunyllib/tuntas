@@ -1,6 +1,6 @@
 # Product Overview
 
-> **Status:** Early discovery · **Last updated:** 2026-12-08\
+> **Status:** Early discovery · **Last updated:** 2026-12-09\
 > **Type:** Learning-oriented AI engineering side project (not a startup)
 
 ## 1. Summary
@@ -97,8 +97,9 @@ Every customer conversation is recorded, together with its outcome (resolved by 
 This keeps the queue limited to work that needs a person, while the conversation records still let us measure how the AI performs on the conversations it handles alone.
 
 - A conversation ends after 24 hours without a message (configurable per business). The customer's next message starts a new one.
-- A conversation that produced a ticket ends as escalated.
-- **After an escalation, the AI steps back.** It tells the customer once that a person will take over, then stays silent while the ticket is Open or In progress. The customer's messages go to the ticket, so the operator sees them.
+- A conversation that produced a ticket ends as escalated. It stays open while the ticket is in any state but Closed, even past the 24 hours, and ends when the ticket is Closed.
+- **After an escalation, the AI steps back for the rest of the conversation.** It tells the customer once that a person will take over, then stays silent whatever the ticket's state, Waiting on customer and Resolved included. The customer's messages go to the ticket, so the operator sees them, including any sent while the AI was escalating.
+- The AI answers the customer again only in a new conversation, after the ticket is Closed.
 
 ### States
 
@@ -132,7 +133,7 @@ stateDiagram-v2
 
 - Only operators resolve tickets. The AI can suggest that a ticket looks resolved but does not resolve it.
 - N defaults to 3 days and is configurable per business.
-- If a customer comes back about a Closed ticket, a new ticket is created and linked to the old one.
+- If a customer comes back about a Closed ticket, they are in a new conversation. If it needs a human, a new ticket is created and linked to the old one.
 
 ### Prioritization
 

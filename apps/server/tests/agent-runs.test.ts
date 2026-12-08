@@ -7,6 +7,7 @@ import {
   knowledgeDocumentsTable,
   messagesTable,
   outboxCommandsTable,
+  TICKET_STATUSES,
   ticketsTable,
 } from "@tuntas/db";
 import type { SelectMessage } from "@tuntas/db";
@@ -277,25 +278,95 @@ describe(runConversation, () => {
     expect(model.doGenerateCalls).toHaveLength(0);
   });
 
-  it("stays silent while the Conversation has an Open Ticket", async () => {
-    const { business, conversation } = await seedConversation([
-      customerAsked("Masih ada orang?"),
+  it.each(TICKET_STATUSES)(
+    "stays silent in an escalated Conversation whose Ticket is %s, for Customer Messages during and after the Ticket",
+    async (status) => {
+      const { business, conversation } = await seedConversation([
+        customerAsked("Blender saya rusak, saya mau refund.", SECONDS_AGO(40)),
+      ]);
+
+      const model = modelAnswering(ESCALATION);
+
+      await expect(run(conversation.id, model)).resolves.toBe("escalated");
+
+      await db.insert(messagesTable).values([
+        {
+          businessId: business.id,
+          conversationId: conversation.id,
+          author: "customer",
+          body: "Nomor pesanan saya 1234.",
+          createdAt: SECONDS_AGO(30),
+        },
+        {
+          businessId: business.id,
+          conversationId: conversation.id,
+          author: "operator",
+          body: "Refund sudah kami proses.",
+          createdAt: SECONDS_AGO(20),
+        },
+      ]);
+
+      await db
+        .update(ticketsTable)
+        .set({ status })
+        .where(eq(ticketsTable.conversationId, conversation.id));
+
+      await db.insert(messagesTable).values({
+        businessId: business.id,
+        conversationId: conversation.id,
+        author: "customer",
+        body: "Terima kasih!",
+        createdAt: SECONDS_AGO(10),
+      });
+
+      await expect(run(conversation.id, model)).resolves.toBe("not_due");
+      expect(model.doGenerateCalls).toHaveLength(1);
+    }
+  );
+
+  it("answers the Customer's next Conversation after a Ticket is Closed, without the old Conversation's Messages", async () => {
+    const { business, customer, conversation } = await seedConversation([
+      customerAsked("Blender saya rusak, saya mau refund.", SECONDS_AGO(40)),
     ]);
 
-    await db.insert(ticketsTable).values({
+    await run(conversation.id, modelAnswering(ESCALATION));
+
+    await db
+      .update(ticketsTable)
+      .set({ status: "closed", closedAt: SECONDS_AGO(30) })
+      .where(eq(ticketsTable.conversationId, conversation.id));
+    await db
+      .update(conversationsTable)
+      .set({
+        status: "closed",
+        outcome: "escalated",
+        closedAt: SECONDS_AGO(30),
+      })
+      .where(eq(conversationsTable.id, conversation.id));
+
+    const [next] = await db
+      .insert(conversationsTable)
+      .values({
+        businessId: business.id,
+        customerId: customer.id,
+        channel: "telegram",
+        externalChatId: conversation.externalChatId,
+      })
+      .returning();
+
+    await db.insert(messagesTable).values({
       businessId: business.id,
-      conversationId: conversation.id,
-      number: 1001,
-      handoffSummary: {
-        customerWants: "A refund",
-        aiChecked: [],
-        escalationReason: "Refunds need an operator",
-        suggestedNextSteps: [],
-      },
+      conversationId: next.id,
+      author: "customer",
+      body: "Kapan pesanan saya dikirim?",
+      createdAt: SECONDS_AGO(10),
     });
 
-    await expect(run(conversation.id, modelAnswering(REPLY))).resolves.toBe(
-      "not_due"
+    const model = modelAnswering(REPLY);
+
+    await expect(run(next.id, model)).resolves.toBe("replied");
+    expect(JSON.stringify(model.doGenerateCalls[0].prompt)).not.toContain(
+      "Blender"
     );
   });
 

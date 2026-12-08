@@ -24,7 +24,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 ## Conversations and tickets
 
-**Conversation**: One stretch of **Messages** between a **Customer** and a **Business** on one **Customer channel**. It closes after the Business's idle time, and the Customer's next Message starts a new one. A Customer has at most one open Conversation per Channel. _Avoid_: Chat, session, thread
+**Conversation**: One stretch of **Messages** between a **Customer** and a **Business** on one **Customer channel**. It closes after the Business's idle time, or, once it has a **Ticket**, when that Ticket is Closed. The Customer's next Message starts a new one. A Customer has at most one open Conversation per Channel. _Avoid_: Chat, session, thread
 
 **Message**: One piece of text in a **Conversation**, written by the **Customer**, the AI, an **Operator**, or the system.
 
@@ -50,7 +50,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 ## AI
 
-**Agent run**: One AI turn for one **Conversation**. It answers every new Customer **Message** at once and ends in a decision to reply or escalate. _Avoid_: Job, task, completion
+**Agent run**: One AI turn for one **Conversation**. It answers every new Customer **Message** at once and ends in a decision to reply or escalate. A Conversation that has a **Ticket** gets no more Agent runs. _Avoid_: Job, task, completion
 
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
 
