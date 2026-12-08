@@ -11,6 +11,8 @@ import { createAILogger } from "evlog/ai";
 
 import type { Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import { startWorker } from "../../shared/worker.ts";
+import type { WorkerOptions } from "../../shared/worker.ts";
 import type { OutboxRelay } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
 import {
@@ -43,8 +45,6 @@ import {
   sendToCustomer,
 } from "./repository.ts";
 import type { RunContext, RunRecord } from "./repository.ts";
-import { startWorker } from "./worker.ts";
-import type { WorkerOptions } from "./worker.ts";
 
 export interface AgentRunSettings {
   quietMs: number;
@@ -423,14 +423,14 @@ export const runConversation = async (
 
 export const startAgentRunWorker = async (
   deps: AgentRunDeps,
-  options: WorkerOptions,
+  options: Omit<WorkerOptions, "name">,
   shutdown: AbortSignal
 ) => {
   await requeueInterruptedRuns(deps.db);
 
   return startWorker(
     async (signal) => (await runNextConversation(deps, signal)) !== "not_due",
-    options,
+    { ...options, name: "agent_run" },
     shutdown
   );
 };

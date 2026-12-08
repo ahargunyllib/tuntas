@@ -1,7 +1,8 @@
-// oxlint-disable no-await-in-loop -- a lane runs one Agent run at a time; parallelism comes from the lanes.
+// oxlint-disable no-await-in-loop -- a lane runs one unit of work at a time; parallelism comes from the lanes.
 import { createRequestLogger } from "evlog";
 
 export interface WorkerOptions {
+  name: string;
   lanes: number;
   sweepMs: number;
   wakeDelayMs: number;
@@ -57,8 +58,8 @@ const createDoorbell = () => {
   return { ring, waitForRing, rings: () => rings };
 };
 
-const logSweepFailure = (error: Error) => {
-  const log = createRequestLogger({ operation: "agent_run_sweep" });
+const logSweepFailure = (name: string, error: Error) => {
+  const log = createRequestLogger({ operation: `${name}_sweep` });
 
   log.error(error);
   log.emit();
@@ -83,7 +84,8 @@ export const startWorker = (
         ran = await runNext(signal);
       } catch (error) {
         logSweepFailure(
-          error instanceof Error ? error : new Error("Agent run sweep failed")
+          options.name,
+          error instanceof Error ? error : new Error("The sweep failed")
         );
       }
 

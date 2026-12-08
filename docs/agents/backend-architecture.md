@@ -41,6 +41,7 @@ procedure handler (router.ts) → service → repository → @tuntas/db
 ## Row locks
 
 - Lock a Ticket before its Conversation, so a Customer Message and an Operator's reply on the same Ticket never deadlock.
+- Closing a Ticket locks the Ticket, then closes its Conversation. A Customer Message that finds its Conversation closed meanwhile starts a new one.
 - An Escalation locks the Conversation before it opens the Ticket. A Customer Message that arrives meanwhile then either finds the Ticket and posts itself to the thread, or is committed first and posted by the Escalation.
 
 ## Expected failures

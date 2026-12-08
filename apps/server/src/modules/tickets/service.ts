@@ -2,19 +2,23 @@ import { eventsTable, operatorsTable, ticketsTable } from "@tuntas/db";
 import type {
   BusinessId,
   ConversationId,
+  DB,
   OperatorId,
   SelectTicket,
   TicketId,
 } from "@tuntas/db";
-import { desc, eq } from "drizzle-orm";
+import { Result } from "better-result";
+import { desc, eq, sql } from "drizzle-orm";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import { closeConversation } from "../conversations/service.ts";
 import type { OutboxTarget } from "../outbox/relay.ts";
 import {
   enqueueOutboxCommand,
   enqueueOutboxCommands,
 } from "../outbox/service.ts";
+import { TicketNotFound, TicketNotResolved } from "./errors.ts";
 import { routeCustomerMessage } from "./policy.ts";
 
 export const operatorTarget = (businessId: BusinessId): OutboxTarget => ({
@@ -124,3 +128,66 @@ export const routeCustomerMessageToTicket = async (
 
   return { ticketId: ticket.id, route: "reopened", status: route.reopenAs };
 };
+
+export interface ClosedTicket {
+  ticketId: TicketId;
+  conversationId: ConversationId;
+  operatorTarget: OutboxTarget;
+}
+
+export const closeTicket = async (
+  db: DB,
+  ticketId: TicketId
+): Promise<Result<ClosedTicket, TicketNotFound | TicketNotResolved>> =>
+  await db.transaction(async (tx) => {
+    const [ticket] = await tx
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.id, ticketId))
+      .for("update");
+
+    if (ticket === undefined) {
+      return Result.err(
+        new TicketNotFound({ message: "The Ticket doesn't exist" })
+      );
+    }
+
+    if (ticket.status !== "resolved") {
+      return Result.err(
+        new TicketNotResolved({
+          status: ticket.status,
+          message: "Only a Resolved Ticket closes",
+        })
+      );
+    }
+
+    await tx
+      .update(ticketsTable)
+      .set({ status: "closed", closedAt: sql`now()` })
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: ticket.businessId,
+      type: "ticket.closed",
+      subjectId: ticket.id,
+      data: {},
+    });
+    await enqueueOutboxCommand(tx, operatorTarget(ticket.businessId), {
+      kind: "update_ticket",
+      ticketId: ticket.id,
+      ticketNumber: formatTicketNumber(ticket.number),
+      status: "closed",
+      ownerName: await ownerNameOf(tx, ticket.ownerId),
+    });
+    await closeConversation(
+      tx,
+      ticket.conversationId,
+      "escalated",
+      "ticket_closed"
+    );
+
+    return Result.ok({
+      ticketId: ticket.id,
+      conversationId: ticket.conversationId,
+      operatorTarget: operatorTarget(ticket.businessId),
+    });
+  });
