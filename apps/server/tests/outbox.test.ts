@@ -8,7 +8,10 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 
 import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
 import { MAX_DELIVERY_ATTEMPTS } from "../src/modules/outbox/policy.ts";
-import { enqueueOutboxCommand } from "../src/modules/outbox/service.ts";
+import {
+  enqueueOutboxCommand,
+  enqueueOutboxCommands,
+} from "../src/modules/outbox/service.ts";
 import { createHarness, createTicket } from "./harness.ts";
 
 initLogger({ silent: true, drain: () => {} });
@@ -333,6 +336,80 @@ describe("outbox", () => {
       attempts: 1,
     });
     await expect(stream.next()).resolves.toMatchObject({ commandId: next });
+    stream.close();
+  });
+
+  it("sends a reply longer than Telegram's limit as several commands, in order", async () => {
+    const { business, telegram } = await createBusinessWithConnections(
+      db,
+      "Toko Contoh"
+    );
+
+    const target = { businessId: business.id, channel: "telegram" as const };
+    const paragraphs = ["a", "b", "c"].map((letter) => letter.repeat(3000));
+
+    const parts = await enqueueOutboxCommands(db, target, [
+      sendMessage(paragraphs.join("\n\n")),
+    ]);
+
+    expect(parts).toHaveLength(3);
+
+    const client = clientFor(telegram.key);
+    const stream = await openStream(telegram.key);
+
+    const receiveAndAck = async (part: number) => {
+      const commandId = parts[part];
+
+      await expect(stream.next()).resolves.toStrictEqual({
+        commandId,
+        kind: "send_message",
+        chatId: "chat-1",
+        text: paragraphs[part],
+      });
+      await client.outbox.ack({ commandId, outcome: { ok: true } });
+    };
+
+    await receiveAndAck(0);
+    await receiveAndAck(1);
+    await receiveAndAck(2);
+
+    stream.close();
+  });
+
+  it("retries only the part that failed, so the Customer doesn't get a part twice", async () => {
+    const { business, telegram } = await createBusinessWithConnections(
+      db,
+      "Toko Contoh"
+    );
+
+    const target = { businessId: business.id, channel: "telegram" as const };
+
+    const [first, second] = await enqueueOutboxCommands(db, target, [
+      sendMessage(`${"a".repeat(3000)}\n\n${"b".repeat(3000)}`),
+    ]);
+
+    const client = clientFor(telegram.key);
+    const stream = await openStream(telegram.key);
+
+    await expect(stream.next()).resolves.toMatchObject({ commandId: first });
+    await client.outbox.ack({ commandId: first, outcome: { ok: true } });
+    await expect(stream.next()).resolves.toMatchObject({ commandId: second });
+    await client.outbox.ack({
+      commandId: second,
+      outcome: { ok: false, retryable: true, error: "502 Bad Gateway" },
+    });
+
+    await db
+      .update(outboxCommandsTable)
+      .set({ availableAt: new Date() })
+      .where(eq(outboxCommandsTable.id, second));
+    outboxRelay.notify(target);
+
+    await expect(stream.next()).resolves.toMatchObject({ commandId: second });
+    await expect(commandRow(first)).resolves.toMatchObject({
+      status: "sent",
+      attempts: 1,
+    });
     stream.close();
   });
 });

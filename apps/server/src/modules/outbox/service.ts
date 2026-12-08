@@ -9,6 +9,7 @@ import { Result } from "better-result";
 import { and, asc, eq } from "drizzle-orm";
 
 import type { Executor } from "../../shared/database.ts";
+import { fitToChannel } from "./channel-text.ts";
 import { storedOutboxCommandSchema } from "./commands.ts";
 import type { StoredOutboxCommand } from "./commands.ts";
 import { CommandPayloadInvalid, TicketThreadMissing } from "./errors.ts";
@@ -30,15 +31,17 @@ export const enqueueOutboxCommands = async (
   target: OutboxTarget,
   commands: readonly StoredOutboxCommand[]
 ): Promise<OutboxCommandId[]> => {
-  if (commands.length === 0) {
+  const parts = commands.flatMap((command) =>
+    fitToChannel(target.channel, command)
+  );
+
+  if (parts.length === 0) {
     return [];
   }
 
   const rows = await db
     .insert(outboxCommandsTable)
-    .values(
-      commands.map(({ kind, ...payload }) => ({ ...target, kind, payload }))
-    )
+    .values(parts.map(({ kind, ...payload }) => ({ ...target, kind, payload })))
     .returning({ id: outboxCommandsTable.id });
 
   return rows.map((row) => row.id);
