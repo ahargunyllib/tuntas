@@ -19,6 +19,7 @@
     "@opentelemetry/instrumentation-undici": "catalog:",
     "@opentelemetry/sdk-node": "catalog:",
     "@orpc/contract": "catalog:",
+    "@orpc/otel": "catalog:",
     "@orpc/server": "catalog:",
     "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",

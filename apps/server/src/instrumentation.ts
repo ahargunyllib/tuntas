@@ -4,6 +4,7 @@ import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
 import { startNodeSdk } from "@opentelemetry/sdk-node";
+import { ORPCInstrumentation } from "@orpc/otel";
 
 // oxlint-disable-next-line typescript/no-deprecated -- OpenTelemetry supports only its async loader hook (ADR-017).
 register("@opentelemetry/instrumentation/hook.mjs", import.meta.url);
@@ -19,6 +20,7 @@ const telemetry = startNodeSdk({
     }),
     new PgInstrumentation(),
     new UndiciInstrumentation(),
+    new ORPCInstrumentation(),
   ],
 });
 

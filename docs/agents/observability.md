@@ -31,11 +31,13 @@ Each agent run and each outbox delivery gets its own wide event when that code l
 
 ## Traces
 
-The production image loads OpenTelemetry before the app (`src/instrumentation.ts`, [ADR-017](../adr/0017-opentelemetry-traces-in-jaeger.md)). It traces incoming HTTP requests (not `/health`), `pg` queries, and outgoing `fetch`, and exports them to Jaeger.
+The production image loads OpenTelemetry before the app (`src/instrumentation.ts`, [ADR-017](../adr/0017-opentelemetry-traces-in-jaeger.md)). It traces incoming HTTP requests (not `/health`), each oRPC procedure with its steps (`@orpc/otel`), `pg` queries, and outgoing `fetch`, and exports them to Jaeger.
 
 - A wide event's `traceId` finds the same request in Jaeger.
 - Background work starts its own root span, the same unit as its wide event.
-- Span attributes follow the logging rule: IDs, states, counts, and outcomes only. For the AI SDK, set `experimental_telemetry` with `recordInputs` and `recordOutputs` off.
+- Span attributes follow the logging rule: IDs, states, counts, and outcomes only.
+- The AI SDK records prompts and outputs by default. Register `@ai-sdk/otel` with `registerTelemetry`, and pass `telemetry: { functionId, recordInputs: false, recordOutputs: false }` on every call.
+- Drizzle has no spans of its own (its tracing is compiled out). Queries show up through the `pg` instrumentation.
 - `vp run dev` and tests don't load the SDK, so they need no Jaeger. Tests that need a span register a `NodeTracerProvider` (`apps/server/tests/app.test.ts`).
 
 ## Reading events
