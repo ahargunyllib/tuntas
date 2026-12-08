@@ -1,0 +1,85 @@
+import { eventIterator, oc } from "@orpc/contract";
+import { z } from "zod";
+
+import { ticketNumberSchema } from "./operator-channel.ts";
+
+const commandIdSchema = z.string().min(1);
+
+export const ticketStatusSchema = z.enum([
+  "open",
+  "in_progress",
+  "waiting_on_customer",
+  "resolved",
+  "closed",
+]);
+
+export const ticketUrgencySchema = z.enum(["low", "normal", "high"]);
+
+export const handoffSummarySchema = z.object({
+  customerWants: z.string(),
+  aiChecked: z.array(z.object({ finding: z.string(), source: z.string() })),
+  escalationReason: z.string(),
+  suggestedNextSteps: z.array(z.string()),
+});
+
+const sendMessageCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("send_message"),
+  chatId: z.string().min(1),
+  text: z.string().min(1),
+});
+
+const openTicketCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("open_ticket"),
+  ticketNumber: ticketNumberSchema,
+  customerName: z.string().min(1),
+  urgency: ticketUrgencySchema,
+  summary: handoffSummarySchema,
+});
+
+const postToTicketCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("post_to_ticket"),
+  threadId: z.string().min(1),
+  author: z.enum(["customer", "system"]),
+  authorName: z.string().min(1),
+  text: z.string().min(1),
+});
+
+const updateTicketCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("update_ticket"),
+  threadId: z.string().min(1),
+  ticketNumber: ticketNumberSchema,
+  status: ticketStatusSchema,
+  ownerName: z.string().min(1).nullable(),
+});
+
+export const outboxCommandSchema = z.discriminatedUnion("kind", [
+  sendMessageCommandSchema,
+  openTicketCommandSchema,
+  postToTicketCommandSchema,
+  updateTicketCommandSchema,
+]);
+
+export type OutboxCommand = z.infer<typeof outboxCommandSchema>;
+
+const ackOutcomeSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), externalId: z.string().min(1).optional() }),
+  z.object({
+    ok: z.literal(false),
+    retryable: z.boolean(),
+    error: z.string().min(1),
+  }),
+]);
+
+export const outbox = {
+  stream: oc.output(eventIterator(outboxCommandSchema)),
+  ack: oc
+    .errors({
+      COMMAND_NOT_IN_FLIGHT: { status: 409 },
+    })
+    .input(z.object({ commandId: commandIdSchema, outcome: ackOutcomeSchema }))
+    .output(z.object({})),
+};

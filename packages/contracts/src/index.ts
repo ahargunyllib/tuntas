@@ -2,12 +2,28 @@ import { oc } from "@orpc/contract";
 import type { ContractRouterClient } from "@orpc/contract";
 import { z } from "zod";
 
+import { customerChannel } from "./customer-channel.ts";
+import { operatorChannel } from "./operator-channel.ts";
+import { outbox } from "./outbox.ts";
+
+export {
+  handoffSummarySchema,
+  outboxCommandSchema,
+  ticketStatusSchema,
+  ticketUrgencySchema,
+} from "./outbox.ts";
+
+export type { OutboxCommand } from "./outbox.ts";
+
 export const contract = {
   system: {
     ping: oc
       .input(z.object({ from: z.string().min(1) }))
       .output(z.object({ ok: z.literal(true), serverTime: z.iso.datetime() })),
   },
+  customerChannel,
+  operatorChannel,
+  outbox,
 };
 
 export type Contract = typeof contract;
