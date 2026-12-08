@@ -42,6 +42,7 @@
   - The server sends the next command only after the previous one is acknowledged.
   - On reconnect, every pending command is sent again.
   - References such as the thread ID are filled in when a command is sent, not when it is created. A customer reply that arrives before its ticket thread exists therefore waits behind `open_ticket`.
+  - Text longer than the channel takes (Telegram: 4,096 characters; a Discord thread post: 4,096) is split when the command is created: one command per part, at a paragraph, line, or word break, in order. Each part is retried on its own, so a failed part never sends an earlier part twice.
 - **Failures:**
   - A `retryable` failure (rate limit, network) returns the command to pending with a backoff, up to 5 attempts.
   - After that, or for a failure that isn't retryable (the customer blocked the bot), the command is marked failed and an event is logged.
