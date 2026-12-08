@@ -1,0 +1,492 @@
+import type {
+  Conversation,
+  ConversationMessage,
+  KnowledgeDocument,
+  Ticket,
+} from "@tuntas/contracts";
+
+const seededAt = Date.now();
+
+const minutesAgo = (minutes: number) =>
+  new Date(seededAt - minutes * 60_000).toISOString();
+
+let lastMessageNumber = 0;
+
+const nextMessageId = () => {
+  lastMessageNumber += 1;
+
+  return `msg_seed${String(lastMessageNumber).padStart(17, "0")}`;
+};
+
+const fromCustomer = (minutes: number, body: string): ConversationMessage => ({
+  messageId: nextMessageId(),
+  author: "customer",
+  body,
+  sentAt: minutesAgo(minutes),
+});
+
+const fromAi = (
+  minutes: number,
+  body: string,
+  sources: string[]
+): ConversationMessage => ({
+  messageId: nextMessageId(),
+  author: "ai",
+  body,
+  sentAt: minutesAgo(minutes),
+  agentRun: { decision: "reply", sources },
+});
+
+const escalationFromAi = (
+  minutes: number,
+  sources: string[]
+): ConversationMessage => ({
+  messageId: nextMessageId(),
+  author: "ai",
+  body: "I've passed this to our support team with everything you told me. Someone will reply here soon.",
+  sentAt: minutesAgo(minutes),
+  agentRun: { decision: "escalate", sources },
+});
+
+const fromOperator = (
+  minutes: number,
+  operatorName: string,
+  body: string
+): ConversationMessage => ({
+  messageId: nextMessageId(),
+  author: "operator",
+  operatorName,
+  body,
+  sentAt: minutesAgo(minutes),
+});
+
+const fromSystem = (minutes: number, body: string): ConversationMessage => ({
+  messageId: nextMessageId(),
+  author: "system",
+  body,
+  sentAt: minutesAgo(minutes),
+});
+
+const conversation = (
+  summary: Pick<
+    Conversation,
+    "conversationId" | "customerName" | "outcome" | "ticketNumber"
+  >,
+  messages: ConversationMessage[]
+): Conversation => ({
+  ...summary,
+  channel: "telegram",
+  messageCount: messages.length,
+  startedAt: messages.at(0)?.sentAt ?? minutesAgo(0),
+  lastMessageAt: messages.at(-1)?.sentAt ?? minutesAgo(0),
+  messages,
+});
+
+export const seedKnowledgeDocument = (): KnowledgeDocument => ({
+  title: "Kopi Nusantara support guide",
+  updatedAt: minutesAgo(60 * 24 * 6),
+  body: `## Ordering
+
+We sell whole beans and ground coffee in 250 g and 1 kg bags. Orders paid before 14:00 WIB ship the same working day.
+
+Customers can change the grind or the delivery address until the order ships. After that, the order can't be changed.
+
+## Shipping
+
+We ship across Indonesia with JNE and SiCepat. Delivery takes 1 to 3 working days in Java and 3 to 7 working days elsewhere.
+
+Shipping is free for orders over Rp300.000. Every order gets a tracking number by email once it ships.
+
+## Returns and refunds
+
+Unopened bags can be returned within 14 days of delivery for a full refund.
+
+Opened bags can't be returned, unless the coffee arrived damaged or past its roast-by date.
+
+Refunds go back to the original payment method within 5 working days. Refunds over Rp500.000 need approval from the support team.
+
+## Payment
+
+We accept bank transfer, QRIS, GoPay, OVO, and credit cards. An order is cancelled if it isn't paid within 24 hours.
+
+## Subscriptions
+
+Subscribers get a bag every 2 or 4 weeks with 10% off. They can pause, skip, or cancel before the next roast date shown in their account.`,
+});
+
+export const seedConversations = (): Conversation[] => [
+  conversation(
+    {
+      conversationId: "cnv_Hq2mR9xKp4LtV1nZ3aBcD",
+      customerName: "Hendra Gunawan",
+      outcome: null,
+      ticketNumber: null,
+    },
+    [
+      fromCustomer(9, "Hi, can I pay with QRIS?"),
+      fromAi(
+        8,
+        "Yes, QRIS works. You can also pay by bank transfer, GoPay, OVO, or credit card. Please pay within 24 hours, or the order is cancelled.",
+        ["Payment"]
+      ),
+      fromCustomer(2, "Great. And is shipping free to Bandung?"),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Ws8eT3uYb6NcQ0jLm5fGh",
+      customerName: "Dimas Pratama",
+      outcome: "escalated",
+      ticketNumber: "TCK-1004",
+    },
+    [
+      fromCustomer(
+        48,
+        "My Toraja beans arrived yesterday and taste stale. The bag says roasted 4 months ago."
+      ),
+      fromCustomer(47, "I already opened it. Can I get a refund?"),
+      escalationFromAi(46, ["Returns and refunds"]),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Ap4sD7fGh2JkL9zXc1VbN",
+      customerName: "Rina Wijaya",
+      outcome: "ai_answered",
+      ticketNumber: null,
+    },
+    [
+      fromCustomer(
+        95,
+        "I ordered on Monday and I'm in Makassar. When will it arrive?"
+      ),
+      fromAi(
+        94,
+        "Orders outside Java take 3 to 7 working days. You'll get a tracking number by email once your order ships.",
+        ["Shipping"]
+      ),
+      fromCustomer(80, "Got the email, thanks."),
+      fromAi(79, "Glad it arrived. Enjoy your coffee.", []),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Ty6uI1oPq3RsE8wAz0XcV",
+      customerName: "Ayu Kartika",
+      outcome: "escalated",
+      ticketNumber: "TCK-1003",
+    },
+    [
+      fromCustomer(
+        190,
+        "The 1 kg bag arrived torn and half the beans spilled in the box."
+      ),
+      escalationFromAi(188, ["Returns and refunds", "Shipping"]),
+      fromOperator(
+        150,
+        "Fajar",
+        "Hi Ayu, I'm sorry about that. Could you send a photo of the bag and the box?"
+      ),
+      fromCustomer(140, "Sent the photos just now."),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Lm0nB5vCx7ZaS2dFg4HjK",
+      customerName: "Putri Maharani",
+      outcome: "escalated",
+      ticketNumber: "TCK-1005",
+    },
+    [
+      fromCustomer(
+        125,
+        "Our café ordered 12 bags of Gayo by mistake instead of Kintamani. They're unopened. Can we return all of them?"
+      ),
+      fromSystem(
+        124,
+        "Our reply is taking a little longer than usual. We'll answer here shortly."
+      ),
+      escalationFromAi(118, ["Returns and refunds"]),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Qe9rT2yUi5OpA7sDf1GhJ",
+      customerName: "Bayu Nugroho",
+      outcome: "escalated",
+      ticketNumber: "TCK-1006",
+    },
+    [
+      fromCustomer(
+        30,
+        "I want to send coffee as a gift to my parents. Can you add a handwritten card?"
+      ),
+      escalationFromAi(29, ["Ordering"]),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Zx3cV6bNm8QwE1rTy4UiO",
+      customerName: "Sari Lestari",
+      outcome: "ai_answered",
+      ticketNumber: null,
+    },
+    [
+      fromCustomer(
+        60 * 5,
+        "I'm traveling next month. Can I pause my subscription?"
+      ),
+      fromAi(
+        60 * 5 - 1,
+        "Yes. You can pause or skip a delivery in your account before the next roast date shown there. Your 10% discount stays when you resume.",
+        ["Subscriptions"]
+      ),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Gh5jK8lZx1CvB4nMq7WeR",
+      customerName: "Budi Santoso",
+      outcome: "ai_answered",
+      ticketNumber: null,
+    },
+    [
+      fromCustomer(
+        60 * 22,
+        "I just ordered whole beans but I need them ground for a French press."
+      ),
+      fromAi(
+        60 * 22 - 1,
+        "You can change the grind until the order ships. Orders paid before 14:00 WIB ship the same working day, so tell us the order number and we'll note it.",
+        ["Ordering"]
+      ),
+      fromCustomer(60 * 22 - 3, "Order KN-20431. Coarse grind please."),
+      fromAi(
+        60 * 22 - 4,
+        "Noted: coarse grind for KN-20431. It will be ground before it ships.",
+        ["Ordering"]
+      ),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Uy7tR4eWq1PoI9uLk2JhG",
+      customerName: "Andi Saputra",
+      outcome: "abandoned",
+      ticketNumber: null,
+    },
+    [
+      fromCustomer(60 * 30, "Do you have decaf?"),
+      fromAi(
+        60 * 30 - 1,
+        "Our guide doesn't list a decaf coffee. Would you like me to ask the team whether one is coming?",
+        []
+      ),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Nb2vC5xZl8KjH1gFd4SaP",
+      customerName: "Maya Sari",
+      outcome: "escalated",
+      ticketNumber: "TCK-1001",
+    },
+    [
+      fromCustomer(
+        60 * 52,
+        "I was charged twice for order KN-20377. Please refund one."
+      ),
+      escalationFromAi(60 * 52 - 1, ["Payment", "Returns and refunds"]),
+      fromOperator(
+        60 * 50,
+        "Fajar",
+        "Hi Maya, I found the second charge and refunded it. It reaches your card within 5 working days."
+      ),
+      fromCustomer(60 * 49, "Thank you!"),
+    ]
+  ),
+  conversation(
+    {
+      conversationId: "cnv_Mk6jH9gFd2SaP5oIu8YtR",
+      customerName: "Joko Susilo",
+      outcome: "escalated",
+      ticketNumber: "TCK-1002",
+    },
+    [
+      fromCustomer(
+        60 * 28,
+        "Tracking says delivered but I never got my package."
+      ),
+      escalationFromAi(60 * 28 - 1, ["Shipping"]),
+      fromOperator(
+        60 * 26,
+        "Nadia",
+        "Hi Joko, I've opened a claim with JNE. Could you check with your neighbors or building security in the meantime?"
+      ),
+    ]
+  ),
+];
+
+export const seedTickets = (): Ticket[] => [
+  {
+    ticketNumber: "TCK-1001",
+    status: "resolved",
+    urgency: "normal",
+    ownerName: "Fajar",
+    customerName: "Maya Sari",
+    openedAt: minutesAgo(60 * 52 - 1),
+    conversationId: "cnv_Nb2vC5xZl8KjH1gFd4SaP",
+    handoffSummary: {
+      customerWants: "A refund for a duplicate charge on order KN-20377.",
+      aiChecked: [
+        {
+          finding:
+            "Card payments are accepted, and refunds go back to the original payment method.",
+          source: "Payment",
+        },
+      ],
+      escalationReason:
+        "The AI can't see payments, so it can't confirm the duplicate charge.",
+      suggestedNextSteps: [
+        "Confirm the second charge in the payment dashboard.",
+        "Refund it and tell the customer when it arrives.",
+      ],
+    },
+  },
+  {
+    ticketNumber: "TCK-1002",
+    status: "waiting_on_customer",
+    urgency: "high",
+    ownerName: "Nadia",
+    customerName: "Joko Susilo",
+    openedAt: minutesAgo(60 * 28 - 1),
+    conversationId: "cnv_Mk6jH9gFd2SaP5oIu8YtR",
+    handoffSummary: {
+      customerWants:
+        "Their package, which tracking shows as delivered but never arrived.",
+      aiChecked: [
+        {
+          finding:
+            "Orders ship with JNE or SiCepat and have a tracking number.",
+          source: "Shipping",
+        },
+      ],
+      escalationReason:
+        "A lost package needs a claim with the courier, which only the team can open.",
+      suggestedNextSteps: [
+        "Open a claim with the courier.",
+        "Ask the customer to check with neighbors or building security.",
+      ],
+    },
+  },
+  {
+    ticketNumber: "TCK-1003",
+    status: "in_progress",
+    urgency: "normal",
+    ownerName: "Fajar",
+    customerName: "Ayu Kartika",
+    openedAt: minutesAgo(188),
+    conversationId: "cnv_Ty6uI1oPq3RsE8wAz0XcV",
+    handoffSummary: {
+      customerWants:
+        "A replacement or refund for a 1 kg bag that arrived torn, with beans spilled.",
+      aiChecked: [
+        {
+          finding:
+            "Opened bags can be returned when the coffee arrived damaged.",
+          source: "Returns and refunds",
+        },
+        {
+          finding: "Damage in transit is a courier matter for JNE or SiCepat.",
+          source: "Shipping",
+        },
+      ],
+      escalationReason:
+        "Damaged deliveries need photos and a decision between a replacement and a refund.",
+      suggestedNextSteps: [
+        "Ask for photos of the bag and the box.",
+        "Offer a replacement bag or a full refund.",
+      ],
+    },
+  },
+  {
+    ticketNumber: "TCK-1004",
+    status: "open",
+    urgency: "high",
+    ownerName: null,
+    customerName: "Dimas Pratama",
+    openedAt: minutesAgo(46),
+    conversationId: "cnv_Ws8eT3uYb6NcQ0jLm5fGh",
+    handoffSummary: {
+      customerWants:
+        "A refund for an opened bag of Toraja beans that tastes stale.",
+      aiChecked: [
+        {
+          finding:
+            "Opened bags can't be returned, unless the coffee arrived past its roast-by date.",
+          source: "Returns and refunds",
+        },
+      ],
+      escalationReason:
+        "The customer says the bag was roasted 4 months ago. Only the team can check the roast date for this batch.",
+      suggestedNextSteps: [
+        "Check the roast date of the batch shipped with this order.",
+        "If it was past its roast-by date, offer a refund or a fresh bag.",
+      ],
+    },
+  },
+  {
+    ticketNumber: "TCK-1005",
+    status: "open",
+    urgency: "normal",
+    ownerName: null,
+    customerName: "Putri Maharani",
+    openedAt: minutesAgo(118),
+    conversationId: "cnv_Lm0nB5vCx7ZaS2dFg4HjK",
+    handoffSummary: {
+      customerWants:
+        "To return 12 unopened bags of Gayo ordered by mistake for their café.",
+      aiChecked: [
+        {
+          finding: "Unopened bags can be returned within 14 days of delivery.",
+          source: "Returns and refunds",
+        },
+        {
+          finding:
+            "Refunds over Rp500.000 need approval from the support team.",
+          source: "Returns and refunds",
+        },
+      ],
+      escalationReason:
+        "The refund is over Rp500.000, so the team has to approve it.",
+      suggestedNextSteps: [
+        "Confirm the delivery date is within 14 days.",
+        "Approve the refund, or offer to exchange the bags for Kintamani.",
+      ],
+    },
+  },
+  {
+    ticketNumber: "TCK-1006",
+    status: "open",
+    urgency: "low",
+    ownerName: null,
+    customerName: "Bayu Nugroho",
+    openedAt: minutesAgo(29),
+    conversationId: "cnv_Qe9rT2yUi5OpA7sDf1GhJ",
+    handoffSummary: {
+      customerWants: "A handwritten card added to a gift order.",
+      aiChecked: [
+        {
+          finding: "The guide covers bag sizes and grinds, but not gift cards.",
+          source: "Ordering",
+        },
+      ],
+      escalationReason:
+        "The guide doesn't say whether we add handwritten cards.",
+      suggestedNextSteps: [
+        "Tell the customer whether a card is possible.",
+        "If it is, ask for the message and the order number.",
+      ],
+    },
+  },
+];

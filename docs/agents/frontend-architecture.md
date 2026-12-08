@@ -20,7 +20,7 @@ apps/console/src/
     ├── components/
     │   └── ui/           # shadcn/ui primitives, added with the shadcn CLI (ADR-012)
     ├── hooks/
-    └── lib/              # orpc client, query client
+    └── lib/              # orpc client, query client, mock-server/
 ```
 
 - Create a folder only when the first file needs it.
@@ -40,6 +40,14 @@ apps/console/src/
 - A **component** receives data through typed props and renders it. It never calls `useQuery`, `useMutation`, or `orpc`.
 - Mutations live in a container or a hook, not in a component.
 - **Stores** hold client state that several components share, such as a queue filter. Server data stays in the TanStack Query cache, never in a store. zustand comes in with the first store, as in tedx-2026.
+
+## Mock server
+
+Until the server answers the console's procedures, every console build, production included, serves the whole contract from an in-memory mock in `shared/lib/mock-server/`: `implement(contract)` with seeded data for the online store, behind the RPC link's `fetch`. Containers and components can't tell which one answers, and the header shows a "Mock data" badge.
+
+- `VITE_MOCK_SERVER=false` at dev or build time calls the real server through `/rpc`. Turn the default off once the server implements `console.*`.
+- A procedure added to the contract needs a mock handler too, or the console stops type-checking.
+- Mock state lives in memory and resets when the page reloads.
 
 ## Audit
 

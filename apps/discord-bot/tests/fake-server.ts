@@ -99,6 +99,20 @@ export const createFakeServer = ({
         return {};
       }),
     },
+    console: {
+      knowledge: {
+        get: os.console.knowledge.get.handler(notImplemented),
+        replace: os.console.knowledge.replace.handler(notImplemented),
+      },
+      conversations: {
+        list: os.console.conversations.list.handler(notImplemented),
+        get: os.console.conversations.get.handler(notImplemented),
+      },
+      tickets: {
+        queue: os.console.tickets.queue.handler(notImplemented),
+        get: os.console.tickets.get.handler(notImplemented),
+      },
+    },
   });
 
   const handler = new RPCHandler(router);
