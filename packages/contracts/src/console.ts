@@ -106,4 +106,6 @@ export type Conversation = z.infer<typeof conversationSchema>;
 
 export type ConversationMessage = z.infer<typeof conversationMessageSchema>;
 
+export type QueuedTicket = z.infer<typeof queuedTicketSchema>;
+
 export type Ticket = z.infer<typeof ticketSchema>;
