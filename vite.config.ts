@@ -77,6 +77,10 @@ export default defineConfig({
         files: ["apps/server/src/modules/*/errors.ts"],
         rules: { "max-classes-per-file": "off" },
       },
+      {
+        files: ["apps/server/tests/**"],
+        rules: { "unicorn/require-post-message-target-origin": "off" },
+      },
     ],
     extends: [core, vitest],
     ignorePatterns: [...ignorePatterns, ...vendoredShadcnFiles],

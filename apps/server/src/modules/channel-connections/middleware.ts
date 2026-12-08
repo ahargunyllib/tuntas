@@ -3,6 +3,7 @@ import {
   CHANNELS,
   channelConnectionsTable,
   CUSTOMER_CHANNELS,
+  OPERATOR_CHANNELS,
 } from "@tuntas/db";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -64,5 +65,7 @@ const requireConnection = <const C extends readonly [string, ...string[]]>(
 };
 
 export const customerConnection = requireConnection(CUSTOMER_CHANNELS);
+
+export const operatorConnection = requireConnection(OPERATOR_CHANNELS);
 
 export const anyConnection = requireConnection(CHANNELS);
