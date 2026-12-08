@@ -14,6 +14,7 @@ import {
 } from "./table.ts";
 
 export const CONVERSATION_STATUSES = ["open", "closed"] as const;
+
 export const CONVERSATION_OUTCOMES = [
   "ai_answered",
   "escalated",
@@ -52,6 +53,7 @@ export const conversationsTable = pgTable(
 );
 
 export type SelectConversation = typeof conversationsTable.$inferSelect;
+
 export type InsertConversation = typeof conversationsTable.$inferInsert;
 
 export const MESSAGE_AUTHORS = [
@@ -98,4 +100,5 @@ export const messagesTable = pgTable(
 );
 
 export type SelectMessage = typeof messagesTable.$inferSelect;
+
 export type InsertMessage = typeof messagesTable.$inferInsert;

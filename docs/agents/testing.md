@@ -22,6 +22,8 @@ Judging the quality of the AI's answers is evaluation, not testing. It gets its 
 
 Don't write tests that restate the type system, assert configuration constants, mock the database or fetch, or check trivial wiring.
 
+Replace a dependency by passing it in, never with `vi.mock`: module mocks fail lint (`anti-slop/no-module-mocking`, [ADR-014](../adr/0014-anti-slop-lint-rules.md)).
+
 ## Placement
 
 - Each app or package keeps its tests in its own `tests/` folder, named after the subject: `tests/<subject>.test.ts`.

@@ -7,6 +7,7 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL ?? LOCAL_DATABASE_URL,
   max: 1,
 });
+
 try {
   await runMigrations(createDB(pool));
   console.log("Migrations applied.");

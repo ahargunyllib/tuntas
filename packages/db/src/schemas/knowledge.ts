@@ -14,5 +14,6 @@ export const knowledgeDocumentsTable = pgTable("knowledge_documents", (t) => ({
 
 export type SelectKnowledgeDocument =
   typeof knowledgeDocumentsTable.$inferSelect;
+
 export type InsertKnowledgeDocument =
   typeof knowledgeDocumentsTable.$inferInsert;

@@ -25,6 +25,7 @@ import type {
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -36,6 +37,8 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { cn } from "@/shared/lib/utils";
+
+const filterText = z.string().catch("");
 
 const dataTableFeatures = tableFeatures({
   columnFilteringFeature,
@@ -81,6 +84,7 @@ const DataTable = <TData extends RowData>({
 }: DataTableProps<TData>) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize,
@@ -103,10 +107,8 @@ const DataTable = <TData extends RowData>({
     <div className="flex flex-col gap-3">
       {toolbar?.(
         (columnId, value) => table.getColumn(columnId)?.setFilterValue(value),
-        (columnId) => {
-          const value = table.getColumn(columnId)?.getFilterValue();
-          return typeof value === "string" ? value : "";
-        }
+        (columnId) =>
+          filterText.parse(table.getColumn(columnId)?.getFilterValue())
       )}
       <div className="bg-card overflow-hidden rounded-md border">
         <Table>
@@ -189,6 +191,7 @@ const DataTableSortHeader = <TData extends RowData>({
 }) => {
   const sorted = column.getIsSorted();
   let SortIcon = ArrowUpDownIcon;
+
   if (sorted === "asc") {
     SortIcon = ArrowUpIcon;
   } else if (sorted === "desc") {
@@ -211,4 +214,5 @@ const DataTableSortHeader = <TData extends RowData>({
 };
 
 export { DataTable, DataTableSortHeader };
+
 export type { DataTableColumnDef };

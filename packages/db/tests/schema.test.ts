@@ -25,6 +25,7 @@ const createCustomer = async () => {
     .insert(businessesTable)
     .values({ name: "Toko Contoh" })
     .returning();
+
   const [customer] = await db
     .insert(customersTable)
     .values({
@@ -34,6 +35,7 @@ const createCustomer = async () => {
       displayName: "Rina",
     })
     .returning();
+
   return { business, customer };
 };
 
@@ -59,6 +61,7 @@ describe("schema", () => {
       "select business_id, external_user_id from customers where id = $1",
       [customer.id]
     );
+
     expect(rows).toStrictEqual([
       { business_id: business.id, external_user_id: customer.externalUserId },
     ]);
@@ -66,6 +69,7 @@ describe("schema", () => {
 
   it("allows one open conversation per customer and channel", async () => {
     const { business, customer } = await createCustomer();
+
     const conversation = {
       businessId: business.id,
       customerId: customer.id,
@@ -89,6 +93,7 @@ describe("schema", () => {
 
   it("allows one connection per business and channel", async () => {
     const { business } = await createCustomer();
+
     const connection = {
       businessId: business.id,
       channel: "telegram" as const,
@@ -99,6 +104,7 @@ describe("schema", () => {
       .insert(channelConnectionsTable)
       .values(connection)
       .returning();
+
     expect(created.id).toMatch(/^chn_[0-9A-Za-z]{21}$/u);
     await expect(
       db
@@ -109,6 +115,7 @@ describe("schema", () => {
 
   it("allows one unfinished agent run per conversation", async () => {
     const { business, customer } = await createCustomer();
+
     const [conversation] = await db
       .insert(conversationsTable)
       .values({
@@ -118,6 +125,7 @@ describe("schema", () => {
         externalChatId: "chat-3",
       })
       .returning();
+
     const run = {
       businessId: business.id,
       conversationId: conversation.id,
@@ -140,11 +148,13 @@ describe("schema", () => {
       .select()
       .from(agentRunsTable)
       .where(eq(agentRunsTable.id, first.id));
+
     expect(finished.costUsd).toBe(0.000018);
   });
 
   it("keeps a message that a channel delivers twice only once", async () => {
     const { business, customer } = await createCustomer();
+
     const [conversation] = await db
       .insert(conversationsTable)
       .values({
@@ -154,6 +164,7 @@ describe("schema", () => {
         externalChatId: "chat-2",
       })
       .returning();
+
     const message = {
       businessId: business.id,
       conversationId: conversation.id,
@@ -171,6 +182,7 @@ describe("schema", () => {
       where: { id: conversation.id },
       with: { customer: true, messages: true },
     });
+
     expect(found?.customer.displayName).toBe("Rina");
     expect(found?.messages.map((m) => m.body)).toStrictEqual([
       "Where is my order?",

@@ -34,6 +34,7 @@ declare module "@tanstack/react-router" {
 }
 
 const root = document.querySelector("#root");
+
 if (!root) {
   throw new Error("The #root element is missing from index.html.");
 }

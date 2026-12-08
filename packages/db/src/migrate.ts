@@ -13,6 +13,7 @@ export const runMigrations = async (
   migrationsFolder = MIGRATIONS_FOLDER
 ): Promise<void> => {
   const failure = await migrate(db, { migrationsFolder });
+
   if (failure) {
     throw new Error(`Migrations failed: ${JSON.stringify(failure)}`);
   }

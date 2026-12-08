@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { HouseIcon, ShapesIcon } from "lucide-react";
+import { ComponentIcon, HouseIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { TuntasLockup } from "@/shared/components/tuntas-lockup";
@@ -25,7 +25,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   { label: "Console", items: [{ to: "/", label: "Home", icon: HouseIcon }] },
   {
     label: "Development",
-    items: [{ to: "/components", label: "Components", icon: ShapesIcon }],
+    items: [{ to: "/components", label: "Components", icon: ComponentIcon }],
   },
 ];
 

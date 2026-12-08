@@ -1,6 +1,7 @@
 import type { AnyFieldApi } from "@tanstack/react-form";
 import { format } from "date-fns";
 import { CalendarIcon, GlobeIcon } from "lucide-react";
+import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
 import { Calendar } from "@/shared/components/ui/calendar";
@@ -62,27 +63,21 @@ const isFieldInvalid = (field: AnyFieldApi) =>
   !field.state.meta.isValid &&
   (field.state.meta.isBlurred || field.form.state.submissionAttempts > 0);
 
-const toMessage = (error: unknown): { message?: string } => {
-  if (typeof error === "string") {
-    return { message: error };
-  }
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string"
-  ) {
-    return { message: error.message };
-  }
-  return {};
-};
+const fieldErrorMessages = z.array(
+  z.union([
+    z.string().transform((message) => ({ message })),
+    z.looseObject({ message: z.string() }),
+  ])
+);
 
 const FieldErrors = ({ field }: { field: AnyFieldApi }) => {
   if (!isFieldInvalid(field)) {
     return null;
   }
-  const errors: unknown[] = field.state.meta.errors;
-  return <FieldError errors={errors.map(toMessage)} />;
+
+  const errors = fieldErrorMessages.safeParse(field.state.meta.errors);
+
+  return <FieldError errors={errors.success ? errors.data : []} />;
 };
 
 export const FormShowcase = () => {
@@ -324,6 +319,7 @@ export const FormShowcase = () => {
                         const level = riskLevels.find(
                           (candidate) => candidate.value === value
                         );
+
                         if (level) {
                           field.handleChange(level.value);
                         }
@@ -370,11 +366,14 @@ export const FormShowcase = () => {
                             onCheckedChange={(checked) => {
                               if (checked) {
                                 field.pushValue(trigger.value);
+
                                 return;
                               }
+
                               const index = field.state.value.indexOf(
                                 trigger.value
                               );
+
                               if (index !== -1) {
                                 field.removeValue(index);
                               }
