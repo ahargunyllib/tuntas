@@ -4,17 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vpx --watch src/main.ts",
+    "dev": "vpx --watch --env-file-if-exists=.env src/main.ts",
     "build": "vp pack",
     "start": "node --enable-source-maps dist/main.mjs",
+    "test": "vp test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@grammyjs/auto-retry": "catalog:",
     "@orpc/client": "catalog:",
     "@tuntas/contracts": "workspace:*",
+    "better-result": "catalog:",
+    "evlog": "catalog:",
+    "grammy": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@orpc/server": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"

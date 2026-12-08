@@ -75,8 +75,11 @@ services:
     <<: *app
     image: ghcr.io/ahargunyllib/tuntas-telegram-bot:${TUNTAS_TAG:-latest}
     build: { context: ., target: telegram-bot }
+    # Without both values the bot stays idle instead of exiting.
     environment:
       SERVER_URL: http://server:3000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      CHANNEL_CONNECTION_KEY: ${TELEGRAM_CHANNEL_CONNECTION_KEY:-}
     depends_on:
       server:
         condition: service_healthy

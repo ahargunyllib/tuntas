@@ -1,0 +1,59 @@
+import { autoRetry } from "@grammyjs/auto-retry";
+import { Bot } from "grammy";
+import type { BotConfig, BotError, Context } from "grammy";
+
+import type { ChannelServer } from "./channel-server.ts";
+import { receiveCustomerMessage } from "./customer-messages.ts";
+
+export const POLLING_TIMEOUT_SECONDS = 10;
+const TELEGRAM_REQUEST_TIMEOUT_SECONDS = 20;
+const RATE_LIMIT_MAX_WAIT_SECONDS = 5;
+const RATE_LIMIT_MAX_RETRIES = 3;
+
+const stopPollingWithoutConfirmingTheUpdate = (error: BotError) => {
+  throw error;
+};
+
+const isStartCommand = (context: Context) => context.hasCommand("start");
+
+export const createBot = (
+  token: string,
+  server: ChannelServer,
+  config: BotConfig<Context> = {}
+) => {
+  const bot = new Bot(token, {
+    ...config,
+    client: {
+      ...config.client,
+      timeoutSeconds: TELEGRAM_REQUEST_TIMEOUT_SECONDS,
+    },
+  });
+
+  bot.api.config.use(
+    autoRetry({
+      maxDelaySeconds: RATE_LIMIT_MAX_WAIT_SECONDS,
+      maxRetryAttempts: RATE_LIMIT_MAX_RETRIES,
+      rethrowHttpErrors: true,
+      rethrowInternalServerErrors: true,
+    })
+  );
+
+  bot
+    .chatType("private")
+    .drop(isStartCommand)
+    .on("message:text", async (context) => {
+      const received = await receiveCustomerMessage(
+        server,
+        { ...context.msg, from: context.from },
+        context.update.update_id
+      );
+
+      if (received.isErr()) {
+        throw received.error;
+      }
+    });
+
+  bot.catch(stopPollingWithoutConfirmingTheUpdate);
+
+  return bot;
+};

@@ -1,37 +1,109 @@
-import { setTimeout } from "node:timers/promises";
-
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
+import { createRequestLogger, initLogger } from "evlog";
 import { z } from "zod";
 
-const env = z
-  .object({
-    SERVER_URL: z.url().default("http://localhost:3000"),
-  })
-  .parse(process.env);
+import { createBot, POLLING_TIMEOUT_SECONDS } from "./bot.ts";
+import { idleUntil, readEnv } from "./env.ts";
+import { deliverOutbox } from "./outbox.ts";
 
-const server: ServerClient = createORPCClient(
-  new RPCLink({ url: new URL("/rpc", env.SERVER_URL).href })
-);
+const SHUTDOWN_DEADLINE_MS = 8000;
+const RECONNECT_INITIAL_DELAY_MS = 1000;
+const RECONNECT_MAX_DELAY_MS = 30_000;
 
-const RETRY_DELAY_MS = 1000;
-const MAX_ATTEMPTS = 30;
+const env = readEnv(process.env);
 
-const waitForServer = async (attempt = 1): Promise<string> => {
-  try {
-    const { serverTime } = await server.system.ping({ from: "telegram-bot" });
+initLogger({ env: { service: "tuntas-telegram-bot" }, redact: true });
 
-    return serverTime;
-  } catch (error) {
-    if (attempt >= MAX_ATTEMPTS) {
-      throw error;
-    }
+const shutdown = new AbortController();
 
-    await setTimeout(RETRY_DELAY_MS);
-
-    return await waitForServer(attempt + 1);
+const onSignal = (signal: NodeJS.Signals) => {
+  if (shutdown.signal.aborted) {
+    return;
   }
+
+  setTimeout(() => {
+    process.exit(1);
+  }, SHUTDOWN_DEADLINE_MS).unref();
+
+  const log = createRequestLogger({ operation: "shutdown" });
+  log.set({ shutdown: { signal } });
+  log.emit();
+  shutdown.abort();
 };
 
-console.log(`telegram-bot reached the server at ${await waitForServer()}`);
+process.on("SIGTERM", onSignal);
+
+process.on("SIGINT", onSignal);
+
+const run = async (
+  telegramBotToken: string,
+  channelConnectionKey: string,
+  serverUrl: string
+) => {
+  const server: ServerClient = createORPCClient(
+    new RPCLink({
+      url: new URL("/rpc", serverUrl).href,
+      headers: { authorization: `Bearer ${channelConnectionKey}` },
+    })
+  );
+
+  const bot = createBot(telegramBotToken, server);
+
+  const stopPolling = async () => {
+    try {
+      await bot.stop();
+    } catch (error) {
+      const log = createRequestLogger({ operation: "stop_polling" });
+      log.error(z.instanceof(Error).parse(error));
+      log.emit();
+    }
+  };
+
+  shutdown.signal.addEventListener(
+    "abort",
+    () => {
+      void stopPolling();
+    },
+    { once: true }
+  );
+
+  await Promise.all([
+    bot.start({
+      allowed_updates: ["message"],
+      timeout: POLLING_TIMEOUT_SECONDS,
+      onStart: (me) => {
+        console.log(`telegram-bot polling as @${me.username}`);
+      },
+    }),
+    deliverOutbox({
+      server,
+      api: bot.api,
+      shutdown: shutdown.signal,
+      reconnectDelay: {
+        initialMs: RECONNECT_INITIAL_DELAY_MS,
+        maxMs: RECONNECT_MAX_DELAY_MS,
+      },
+    }),
+  ]);
+};
+
+if (env.configured) {
+  try {
+    await run(env.telegramBotToken, env.channelConnectionKey, env.serverUrl);
+  } catch (error) {
+    const log = createRequestLogger({ operation: "polling" });
+    log.error(z.instanceof(Error).parse(error));
+    log.emit();
+    process.exit(1);
+  }
+} else {
+  const log = createRequestLogger({ operation: "startup" });
+  log.set({ startup: { configured: false, missing: env.missing } });
+  log.warn("not configured, so the bot stays idle until it is stopped");
+  log.emit();
+  await idleUntil(shutdown.signal);
+}
+
+process.exit(0);
