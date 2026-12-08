@@ -10,6 +10,12 @@ import type {
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Transaction } from "../../shared/database.ts";
+import {
+  findTicketOfConversation,
+  lockTicketOfConversation,
+  routeCustomerMessageToTicket,
+} from "../tickets/service.ts";
+import type { TicketRoute } from "../tickets/service.ts";
 
 export interface CustomerConnection {
   businessId: BusinessId;
@@ -28,6 +34,7 @@ export type ReceivedMessage =
       status: "accepted";
       conversationId: ConversationId;
       messageId: MessageId;
+      ticket: TicketRoute | null;
     };
 
 const isDuplicate = async (
@@ -94,8 +101,8 @@ const openConversation = async (
     .onConflictDoNothing();
 
   const [conversation] = await tx
-    .update(conversationsTable)
-    .set({ lastMessageAt: sql`now()` })
+    .select({ id: conversationsTable.id })
+    .from(conversationsTable)
     .where(
       and(
         eq(conversationsTable.customerId, customerId),
@@ -103,9 +110,19 @@ const openConversation = async (
         eq(conversationsTable.status, "open")
       )
     )
-    .returning({ id: conversationsTable.id });
+    .limit(1);
 
   return conversation.id;
+};
+
+const touchConversation = async (
+  tx: Transaction,
+  conversationId: ConversationId
+) => {
+  await tx
+    .update(conversationsTable)
+    .set({ lastMessageAt: sql`now()` })
+    .where(eq(conversationsTable.id, conversationId));
 };
 
 export const receiveCustomerMessage = async (
@@ -127,6 +144,12 @@ export const receiveCustomerMessage = async (
       incoming.chat.externalId
     );
 
+    const lockedTicket = await lockTicketOfConversation(tx, conversationId);
+    await touchConversation(tx, conversationId);
+
+    const ticket =
+      lockedTicket ?? (await findTicketOfConversation(tx, conversationId));
+
     const [message] = await tx
       .insert(messagesTable)
       .values({
@@ -141,7 +164,22 @@ export const receiveCustomerMessage = async (
       .onConflictDoNothing()
       .returning({ id: messagesTable.id });
 
-    return message === undefined
-      ? { status: "duplicate" }
-      : { status: "accepted", conversationId, messageId: message.id };
+    if (message === undefined) {
+      return { status: "duplicate" };
+    }
+
+    return {
+      status: "accepted",
+      conversationId,
+      messageId: message.id,
+      ticket:
+        ticket === undefined
+          ? null
+          : await routeCustomerMessageToTicket(
+              tx,
+              ticket,
+              incoming.sender.displayName,
+              incoming.message.text
+            ),
+    };
   });

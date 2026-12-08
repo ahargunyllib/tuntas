@@ -38,6 +38,11 @@ procedure handler (router.ts) → service → repository → @tuntas/db
 - **Policy**: deterministic rules with no I/O, the first place to test (see [testing](testing.md)).
 - Only handlers know about `ORPCError` and HTTP status.
 
+## Row locks
+
+- Lock a Ticket before its Conversation, so a Customer Message and an Operator's reply on the same Ticket never deadlock.
+- An Escalation locks the Conversation before it opens the Ticket. A Customer Message that arrives meanwhile then either finds the Ticket and posts itself to the thread, or is committed first and posted by the Escalation.
+
 ## Expected failures
 
 A service returns `Result<T, E>` from better-result when its caller decides what a failure means (ADR-015). The errors are `TaggedError` classes in the module's `errors.ts`, named in glossary terms. The handler maps them with an exhaustive `match` onto the contract's errors:

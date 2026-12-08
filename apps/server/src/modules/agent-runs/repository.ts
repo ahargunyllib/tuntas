@@ -84,6 +84,17 @@ export const lockDueConversation = async (
   conversationId: ConversationId
 ) => await lockDue(tx, quietMs, conversationId);
 
+export const lockConversation = async (
+  tx: Transaction,
+  conversationId: ConversationId
+) => {
+  await tx
+    .select({ id: conversationsTable.id })
+    .from(conversationsTable)
+    .where(eq(conversationsTable.id, conversationId))
+    .for("update");
+};
+
 export const claimRun = async (
   tx: Transaction,
   conversation: SelectConversation
@@ -184,7 +195,8 @@ export type RunContext = Awaited<ReturnType<typeof loadRunContext>>;
 export const customerMessagesSince = async (
   tx: Transaction,
   conversationId: ConversationId,
-  since: Date
+  since: Date,
+  through?: Date
 ) => {
   const rows = await tx
     .select({ body: messagesTable.body })
@@ -193,7 +205,10 @@ export const customerMessagesSince = async (
       and(
         eq(messagesTable.conversationId, conversationId),
         eq(messagesTable.author, "customer"),
-        gt(messagesTable.createdAt, since)
+        gt(messagesTable.createdAt, since),
+        through === undefined
+          ? undefined
+          : lte(messagesTable.createdAt, through)
       )
     )
     .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
@@ -206,13 +221,6 @@ export const customerTarget = (
 ): OutboxTarget => ({
   businessId: conversation.businessId,
   channel: conversation.channel,
-});
-
-export const operatorTarget = (
-  conversation: SelectConversation
-): OutboxTarget => ({
-  businessId: conversation.businessId,
-  channel: "discord",
 });
 
 export const sendToCustomer = async (
