@@ -1,0 +1,130 @@
+import { once } from "node:events";
+
+import { implement, ORPCError } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
+import { contract } from "@tuntas/contracts";
+import type { OutboxCommand, ServerClient } from "@tuntas/contracts";
+
+import { createServerClient } from "../src/server-client.ts";
+
+type ClaimInput = Parameters<ServerClient["operatorChannel"]["claimTicket"]>[0];
+
+type PostInput = Parameters<ServerClient["operatorChannel"]["postMessage"]>[0];
+
+type AckInput = Parameters<ServerClient["outbox"]["ack"]>[0];
+
+const os = implement(contract);
+
+type ClaimHandler = Parameters<
+  typeof os.operatorChannel.claimTicket.handler
+>[0];
+
+type PostHandler = Parameters<typeof os.operatorChannel.postMessage.handler>[0];
+
+const notImplemented = () => {
+  throw new ORPCError("NOT_IMPLEMENTED");
+};
+
+export const CONNECTION_KEY = "connection-key-for-tests";
+
+export interface FakeServerOptions {
+  commands?: OutboxCommand[];
+  refusedStreams?: number;
+  claimTicket?: ClaimHandler | undefined;
+  postMessage?: PostHandler | undefined;
+  timeline?: string[];
+}
+
+export const createFakeServer = ({
+  commands = [],
+  refusedStreams = 0,
+  claimTicket = notImplemented,
+  postMessage = notImplemented,
+  timeline = [],
+}: FakeServerOptions = {}) => {
+  const authorizations: (string | null)[] = [];
+  const acks: AckInput[] = [];
+  const claims: ClaimInput[] = [];
+  const posts: PostInput[] = [];
+  let streamsOpened = 0;
+
+  const router = os.router({
+    system: {
+      ping: os.system.ping.handler(() => ({
+        ok: true as const,
+        serverTime: new Date().toISOString(),
+      })),
+    },
+    customerChannel: {
+      receiveMessage: os.customerChannel.receiveMessage.handler(notImplemented),
+    },
+    operatorChannel: {
+      claimTicket: os.operatorChannel.claimTicket.handler(async (call) => {
+        claims.push(call.input);
+        timeline.push("claim requested");
+
+        return await claimTicket(call);
+      }),
+      postMessage: os.operatorChannel.postMessage.handler(async (call) => {
+        posts.push(call.input);
+
+        return await postMessage(call);
+      }),
+    },
+    outbox: {
+      stream: os.outbox.stream.handler(async function* stream({ signal }) {
+        streamsOpened += 1;
+
+        if (streamsOpened <= refusedStreams) {
+          throw new ORPCError("NOT_IMPLEMENTED");
+        }
+
+        const ackedIds = new Set(acks.map(({ commandId }) => commandId));
+
+        for (const command of commands) {
+          if (!ackedIds.has(command.commandId)) {
+            timeline.push(`sent ${command.commandId}`);
+            yield command;
+          }
+        }
+
+        if (signal !== undefined) {
+          await once(signal, "abort");
+        }
+      }),
+      ack: os.outbox.ack.handler(({ input }) => {
+        acks.push(input);
+        timeline.push(`acked ${input.commandId}`);
+
+        return {};
+      }),
+    },
+  });
+
+  const handler = new RPCHandler(router);
+
+  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const request = new Request(input, init);
+    authorizations.push(request.headers.get("authorization"));
+
+    const { matched, response } = await handler.handle(request, {
+      prefix: "/rpc",
+    });
+
+    return matched ? response : new Response("Not found", { status: 404 });
+  };
+
+  return {
+    client: createServerClient({
+      serverUrl: "http://tuntas.test",
+      connectionKey: CONNECTION_KEY,
+      fetch,
+    }),
+    timeline,
+    authorizations,
+    acks,
+    claims,
+    posts,
+    streamsOpened: () => streamsOpened,
+  };
+};

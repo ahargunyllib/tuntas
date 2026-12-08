@@ -1,0 +1,82 @@
+# discord-bot
+
+The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-channel-adapter-interface.md), [ADR-009](../../docs/adr/0009-grammy-and-discord-js.md)). One process serves one **Channel connection**: one Business, one Discord queue channel.
+
+## What it does
+
+- **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, and a Claim button. The bot acks the command with the thread ID.
+- **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner. The Claim button shows only while the Ticket is Open with no Owner.
+- **Posts Customer and system messages** in the thread for `post_to_ticket`.
+- **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours." or "TCK-1042 is already claimed by Ayu."
+- **Sends Operator messages to the server.** Each message in a ticket thread goes to `operatorChannel.postMessage`. The server decides who sees it, and the bot reacts to the message:
+
+  | Reaction | Meaning                                            |
+  | -------- | -------------------------------------------------- |
+  | 📨       | The **Owner**'s message was sent to the Customer.  |
+  | 📝       | An internal note, seen only by Operators.          |
+  | ⚠️       | The server didn't take the message. Send it again. |
+
+The bot keeps no state ([ADR-003](../../docs/adr/0003-one-app-per-process.md)). A thread's ID is the ID of the card it starts from, so the bot finds the card to update from the thread ID alone.
+
+Commands arrive one at a time through `outbox.stream`, and the bot acks each one before it gets the next. If the stream fails, the bot reconnects after 1 s, doubling the wait up to 30 s. A failed Discord call is acked as a failure. It is retryable for rate limits, server errors, and network errors, and not retryable when Discord refuses the request, such as a missing permission or a deleted thread.
+
+## Create the Discord app
+
+1. In the [Discord developer portal](https://discord.com/developers/applications), select **New Application**.
+2. On the **Bot** page:
+   - Select **Reset Token** and keep the token. It is `DISCORD_BOT_TOKEN`.
+   - Under **Privileged Gateway Intents**, turn on **Message Content Intent**. Without it, Operator messages arrive empty.
+3. On the **OAuth2** page, open the **URL Generator**:
+   - Scopes: `bot`.
+   - Bot permissions: **View Channels**, **Send Messages**, **Embed Links**, **Read Message History**, **Add Reactions**, **Create Public Threads**, and **Send Messages in Threads**. The permissions integer is `309237730368`.
+4. Open the generated URL and add the bot to your Discord server.
+5. Create a text channel for the queue, for example `#support-queue`. Give the bot the permissions above in that channel if the server's roles don't already.
+6. In Discord, turn on **Settings → Advanced → Developer Mode**. Right-click the queue channel and select **Copy Channel ID**. It is `DISCORD_QUEUE_CHANNEL_ID`.
+
+The bot uses three gateway intents: **Guilds**, **Guild Messages**, and **Message Content** (privileged).
+
+## Environment
+
+| Variable | What |
+| --- | --- |
+| `DISCORD_BOT_TOKEN` | The bot token from the developer portal. |
+| `DISCORD_QUEUE_CHANNEL_ID` | The ID of the queue channel, where ticket cards and threads go. |
+| `CHANNEL_CONNECTION_KEY` | The key of this bot's Channel connection. The bot sends it as `Authorization: Bearer <key>`, and the server finds the Business from it. |
+| `SERVER_URL` | The Tuntas server. Defaults to `http://localhost:3000`. |
+
+The bot checks these at startup and exits if one is missing.
+
+## Run it locally
+
+```bash
+cp apps/discord-bot/.env.example apps/discord-bot/.env   # then fill in the values
+vp run dev                                               # every app, the bot included
+```
+
+`vp run dev` in `apps/discord-bot` runs only the bot. It loads `.env` from the app folder when the file exists.
+
+Until the server implements the operator channel ([#40](https://github.com/ahargunyllib/tuntas/issues/40)), it answers `NOT_IMPLEMENTED`. The bot logs each failed connection and keeps retrying.
+
+Stop the bot with `Ctrl+C` or `SIGTERM`. It stops reading the outbox, finishes the command and the Operator actions in progress, then disconnects from Discord. It exits after 8 s whatever happens.
+
+## Logs
+
+The bot writes one wide event per unit of work with evlog ([ADR-011](../../docs/adr/0011-evlog-wide-events.md)):
+
+| `operation` | When |
+| --- | --- |
+| `outbox_stream` | Each connection to the outbox stream, with the number of commands handled |
+| `outbox_delivery` | Each command, with its ID, kind, and outcome |
+| `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and the outcome |
+| `thread_message` | Each Operator message in a ticket thread, with its IDs and where it went |
+| `shutdown` | Shutdown, with the signal |
+
+Events carry IDs and outcomes only, never message text or names.
+
+## Tests
+
+```bash
+vp test apps/discord-bot
+```
+
+The tests replace Discord with a fake queue channel and the server with an in-memory oRPC router that implements the contract. Nothing calls Discord.

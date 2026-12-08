@@ -56,6 +56,9 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
   evlog: ^2.39.0
+  better-result: ^3.0.1
+  # discord.js 14 until 15 is released (ADR-009).
+  discord.js: ^14.28.1
   # OpenTelemetry (ADR-017). The 0.x packages are experimental: bump them together.
   "@opentelemetry/api": ^1.10.0
   "@opentelemetry/instrumentation": ^0.302.0
