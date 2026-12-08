@@ -14,6 +14,7 @@
 
 - **Instrument with the OpenTelemetry Node SDK**, starting with the server. The bots join when they do work worth tracing.
   - It loads before the app with `node --import`, so ESM modules are patched. Third-party packages stay unbundled, as they already are.
+  - It registers its shutdown with `telemetry.ts`, and `main.ts` flushes it as the last step of shutdown (ADR-016). `beforeExit` doesn't run on `SIGTERM`, so spans would be lost.
   - Instrumentation covers HTTP (incoming requests), `pg`, and `undici` (`fetch` to OpenRouter and the channel APIs). Trace context crosses processes in the `traceparent` header.
   - Each library's own integration is used where one exists: `@orpc/otel` for a span per procedure and its steps, and `@ai-sdk/otel` (`registerTelemetry`) for model calls. The AI SDK records prompts and outputs by default, so every call passes `recordInputs: false` and `recordOutputs: false`.
   - No add-on for the rest: `@hono/otel` would duplicate the HTTP server span on Node, Drizzle's tracing is compiled out of its published build (queries appear through `pg`), and evlog, grammY, and discord.js have none.

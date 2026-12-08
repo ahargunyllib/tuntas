@@ -31,6 +31,8 @@ services:
     <<: *app
     image: ghcr.io/ahargunyllib/tuntas-server:${TUNTAS_TAG:-latest}
     build: { context: ., target: server }
+    # Longer than the server's 8 s shutdown deadline (ADR-016).
+    stop_grace_period: 10s
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_METRICS_EXPORTER: none

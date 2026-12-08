@@ -14,6 +14,13 @@
 ## Decision
 
 - **One shutdown signal.** `main.ts` owns a root `AbortController` and aborts it on `SIGTERM` or `SIGINT`. Workers and loops receive its `signal` as a parameter.
+- **Shutdown runs in a fixed order, within one deadline** (`apps/server/src/shutdown.ts`):
+  1. Abort the root signal, so background work stops. HTTP requests don't get it, so they finish.
+  2. Stop accepting connections and let requests in flight finish, closing idle keep-alive connections as they free up.
+  3. After 6 s, cut the connections still open.
+  4. Release resources (the pool, worker loops) from an `AsyncDisposableStack`, last registered first.
+  5. Flush and shut down the OpenTelemetry SDK (ADR-017).
+  6. Exit 0, or 1 if a request was cut. A timer exits 1 at 8 s whatever happens.
 - **Every I/O call takes an `AbortSignal`.** That includes model calls, channel API calls, and `fetch`. A function that does I/O accepts `signal` and passes it on.
 - **Every I/O call has a timeout:** `AbortSignal.any([shutdown, AbortSignal.timeout(ms)])`. The limits are named constants next to the call.
 - **Cleanup uses `await using`.** A resource that must be released, such as a pool, a worker loop, or a lock, implements `Symbol.asyncDispose`. It is released on success, failure, and abort.
@@ -43,7 +50,8 @@
 - Signatures carry a `signal` parameter through services and adapters.
 - Tests can pass an already-aborted signal or a short timeout to check the abort path without waiting.
 - An aborted agent run leaves no partial writes, because its effects commit in one final transaction (ADR-008). It starts again after a restart.
-- Graceful shutdown waits for in-flight work up to a deadline, then exits. Compose's stop timeout must be longer than that deadline.
+- Graceful shutdown waits for in-flight work up to a deadline, then exits. Compose's `stop_grace_period` (10 s) must stay longer than that deadline (8 s).
+- The server stops accepting connections while it drains, so Caddy answers new requests with an error until a new server is up. One instance means no zero-downtime deploy.
 
 ## Alternatives considered
 
