@@ -3,10 +3,6 @@ import { index } from "drizzle-orm/pg-core";
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamptz } from "./table.ts";
 
-/**
- * An append-only log of lifecycle events (escalated, claimed, replied, …).
- * Metrics are computed from it (docs/product.md, Trust and evaluation).
- */
 export const eventsTable = pgTable(
   "events",
   (t) => ({
@@ -15,9 +11,7 @@ export const eventsTable = pgTable(
       .text()
       .notNull()
       .references(() => businessesTable.id),
-    // Dotted names such as "conversation.escalated" or "ticket.claimed".
     type: t.text().notNull(),
-    // The record the event is about, e.g. a ticket or conversation ID.
     subjectId: t.text().notNull(),
     data: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: timestamptz().notNull().defaultNow(),

@@ -3,7 +3,6 @@ import { uniqueIndex } from "drizzle-orm/pg-core";
 import { businessesTable } from "./businesses.ts";
 import { CUSTOMER_CHANNELS, id, pgTable, timestamps } from "./table.ts";
 
-/** A person writing to a business through a customer channel. */
 export const customersTable = pgTable(
   "customers",
   (t) => ({
@@ -13,7 +12,6 @@ export const customersTable = pgTable(
       .notNull()
       .references(() => businessesTable.id),
     channel: t.text({ enum: CUSTOMER_CHANNELS }).notNull(),
-    // The person's ID in that channel, e.g. a Telegram user ID.
     externalUserId: t.text().notNull(),
     displayName: t.text().notNull(),
     ...timestamps(),

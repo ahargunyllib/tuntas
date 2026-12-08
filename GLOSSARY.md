@@ -1,0 +1,55 @@
+# Tuntas
+
+Customer support for a business: an AI answers its customers, and operators take over what the AI can't safely finish. How the product behaves is in [`docs/product.md`](docs/product.md).
+
+## People
+
+**Business**: A company that uses Tuntas to support its **Customers**. Every record belongs to one Business. _Avoid_: Tenant, merchant, workspace
+
+**Customer**: A person who writes to a **Business** through a **Customer channel**. _Avoid_: User, end user, client
+
+**Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket. _Avoid_: Agent, support agent, staff
+
+**Business admin**: A person who manages a **Business**'s knowledge, configuration, and metrics in the console. _Avoid_: Admin user
+
+## Channels
+
+**Channel**: A messaging platform Tuntas connects to, such as Telegram or Discord. A **Customer channel** is where **Customers** write; an **Operator channel** is where **Operators** work. _Avoid_: Platform, integration
+
+**Channel adapter**: The bot process that connects one **Channel** to the server through the contract. _Avoid_: Connector, integration
+
+**Channel connection**: One **Business** on one **Channel**, served by one **Channel adapter**.
+
+**Outbox command**: An instruction for a **Channel adapter**, such as sending a **Message**, stored before it is sent. _Avoid_: Job, queue item
+
+## Conversations and tickets
+
+**Conversation**: One stretch of **Messages** between a **Customer** and a **Business** on one **Customer channel**. It closes after the Business's idle time, and the Customer's next Message starts a new one. A Customer has at most one open Conversation per Channel. _Avoid_: Chat, session, thread
+
+**Message**: One piece of text in a **Conversation**, written by the **Customer**, the AI, an **Operator**, or the system.
+
+**Outcome**: How a **Conversation** ended: answered by the AI, escalated, or abandoned. _Avoid_: Result, resolution
+
+**Ticket**: The record of a **Conversation** that needs an **Operator**, for an **Escalation** or an **Approval**. People see it by its **Ticket number**. _Avoid_: Case, issue
+
+**Ticket number**: A Ticket's number for people, counted per **Business** and shown as `TCK-1001`. It is not the Ticket's ID.
+
+**Escalation**: The AI handing a **Conversation** to the **Operators** by opening a **Ticket** with a **Handoff summary**. _Avoid_: Transfer
+
+**Approval**: A **Ticket** that asks an **Operator** to approve an action the AI proposed.
+
+**Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, why it escalated, and suggested next steps. _Avoid_: Transcript
+
+**Queue**: The **Tickets** that need a person: Open and In progress, ordered by urgency, then oldest first. _Avoid_: Inbox
+
+**Claim**: An **Operator** taking an Open **Ticket**, which makes them its **Owner**. _Avoid_: Assign (an Operator assigns a Ticket to someone else)
+
+**Owner**: The one **Operator** who replies to the **Customer** on a **Ticket**. _Avoid_: Assignee
+
+## AI
+
+**Agent run**: One AI turn for one **Conversation**. It answers every new Customer **Message** at once and ends in a decision to reply or escalate. _Avoid_: Job, task, completion
+
+**Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
+
+**Event**: An append-only record of something that happened, such as `conversation.escalated` or `ticket.claimed`. Metrics are computed from Events. _Avoid_: Log, wide event
