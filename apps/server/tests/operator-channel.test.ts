@@ -266,7 +266,7 @@ describe("operator channel", () => {
     await expect(notesOn(ticket.id)).resolves.toHaveLength(1);
   });
 
-  it("keeps internal notes out of a later Agent run's prompt", async () => {
+  it("keeps internal notes from the AI, which gets no Agent run once the Conversation has a Ticket", async () => {
     const { business, client, conversation, ticket, threadId } = await setUp();
     await client.operatorChannel.postMessage({
       threadId,
@@ -297,11 +297,7 @@ describe("operator channel", () => {
         conversation.id,
         new AbortController().signal
       )
-    ).resolves.toBe("replied");
-
-    const prompt = JSON.stringify(model.doGenerateCalls[0].prompt);
-
-    expect(prompt).toContain("Is there anything else I need to do?");
-    expect(prompt).not.toContain("margin on this order");
+    ).resolves.toBe("not_due");
+    expect(model.doGenerateCalls).toHaveLength(0);
   });
 });
