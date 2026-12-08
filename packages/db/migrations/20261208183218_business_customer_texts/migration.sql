@@ -1,0 +1,2 @@
+ALTER TABLE "businesses" ADD COLUMN "delay_notice" text DEFAULT 'Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.' NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ADD COLUMN "ai_unavailable_handover" text DEFAULT 'Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.' NOT NULL;

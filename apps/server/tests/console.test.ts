@@ -3,6 +3,8 @@ import {
   businessesTable,
   conversationsTable,
   customersTable,
+  DEFAULT_AI_UNAVAILABLE_HANDOVER,
+  DEFAULT_DELAY_NOTICE,
   knowledgeDocumentsTable,
   messagesTable,
   operatorsTable,
@@ -169,6 +171,46 @@ describe("console", () => {
         .from(knowledgeDocumentsTable)
         .where(eq(knowledgeDocumentsTable.businessId, business.id))
     ).resolves.toStrictEqual([{ body: "## Returns\n14 days." }]);
+  });
+
+  it("serves the default Customer texts until the Business admin replaces them", async () => {
+    const { client } = await createBusiness();
+    const other = await createBusiness();
+
+    await expect(client.console.customerTexts.get()).resolves.toStrictEqual({
+      delayNotice: DEFAULT_DELAY_NOTICE,
+      aiUnavailableHandover: DEFAULT_AI_UNAVAILABLE_HANDOVER,
+    });
+
+    const saved = await client.console.customerTexts.replace({
+      delayNotice: "  Sorry, one moment.  ",
+      aiUnavailableHandover: "A person will answer you here.",
+    });
+
+    expect(saved).toStrictEqual({
+      delayNotice: "Sorry, one moment.",
+      aiUnavailableHandover: "A person will answer you here.",
+    });
+    await expect(client.console.customerTexts.get()).resolves.toStrictEqual(
+      saved
+    );
+    await expect(
+      other.client.console.customerTexts.get()
+    ).resolves.toStrictEqual({
+      delayNotice: DEFAULT_DELAY_NOTICE,
+      aiUnavailableHandover: DEFAULT_AI_UNAVAILABLE_HANDOVER,
+    });
+  });
+
+  it("refuses an empty Customer text", async () => {
+    const { client } = await createBusiness();
+
+    await expect(
+      client.console.customerTexts.replace({
+        delayNotice: "   ",
+        aiUnavailableHandover: "A person will answer you here.",
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("lists the Business's Conversations, most recent Message first, with their latest Ticket", async () => {

@@ -4,6 +4,7 @@ import type { Ticket } from "@tuntas/contracts";
 
 import {
   seedConversations,
+  seedCustomerTexts,
   seedKnowledgeDocument,
   seedTickets,
 } from "./seed.ts";
@@ -23,6 +24,7 @@ const notImplemented = () => {
 
 export const createMockRouter = () => {
   let knowledgeDocument = seedKnowledgeDocument();
+  let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
   const tickets = seedTickets();
   const os = implement(contract);
@@ -56,6 +58,14 @@ export const createMockRouter = () => {
           };
 
           return knowledgeDocument;
+        }),
+      },
+      customerTexts: {
+        get: os.console.customerTexts.get.handler(() => customerTexts),
+        replace: os.console.customerTexts.replace.handler(({ input }) => {
+          customerTexts = input;
+
+          return customerTexts;
         }),
       },
       conversations: {

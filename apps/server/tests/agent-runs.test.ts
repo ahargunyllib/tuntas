@@ -3,6 +3,8 @@ import {
   businessesTable,
   conversationsTable,
   createDB,
+  DEFAULT_AI_UNAVAILABLE_HANDOVER,
+  DEFAULT_DELAY_NOTICE,
   customersTable,
   knowledgeDocumentsTable,
   messagesTable,
@@ -10,7 +12,12 @@ import {
   TICKET_STATUSES,
   ticketsTable,
 } from "@tuntas/db";
-import type { BusinessId, ConversationId, SelectMessage } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  InsertBusiness,
+  SelectMessage,
+} from "@tuntas/db";
 import { testDatabaseUrl } from "@tuntas/db/testing";
 import { asc, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
@@ -18,10 +25,6 @@ import type { WideEvent } from "evlog";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import {
-  AI_UNAVAILABLE_HANDOVER,
-  DELAY_NOTICE,
-} from "../src/modules/agent-runs/policy.ts";
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import type { AgentRunSettings } from "../src/modules/agent-runs/service.ts";
 import { receiveCustomerMessage } from "../src/modules/customer-channel/service.ts";
@@ -71,10 +74,18 @@ interface SeedMessage {
   at: Date;
 }
 
-const seedConversation = async (messages: SeedMessage[]) => {
+type CustomerTexts = Pick<
+  InsertBusiness,
+  "delayNotice" | "aiUnavailableHandover"
+>;
+
+const seedConversation = async (
+  messages: SeedMessage[],
+  customerTexts: CustomerTexts = {}
+) => {
   const [business] = await db
     .insert(businessesTable)
-    .values({ name: "Toko Contoh" })
+    .values({ name: "Toko Contoh", ...customerTexts })
     .returning();
 
   await db.insert(knowledgeDocumentsTable).values({
@@ -473,8 +484,39 @@ describe(runConversation, () => {
       {
         kind: "send_message",
         chatId: conversation.externalChatId,
-        text: DELAY_NOTICE,
+        text: DEFAULT_DELAY_NOTICE,
       },
+    ]);
+  });
+
+  it("sends the Business's own texts when the AI fails", async () => {
+    const customerTexts = {
+      delayNotice: "Sorry, the answer needs a little more time.",
+      aiUnavailableHandover: "A person from our team will answer you here.",
+    };
+
+    const { business, conversation } = await seedConversation(
+      [customerAsked("When do you open?")],
+      customerTexts
+    );
+
+    const model = failingModel();
+
+    await run(conversation.id, model);
+    await run(conversation.id, model);
+
+    await expect(run(conversation.id, model)).resolves.toBe("gave_up");
+
+    const commands = await commandsOf(business.id);
+
+    expect(
+      commands
+        .map(({ command }) => command)
+        .filter((command) => command.kind === "send_message")
+        .map((command) => command.text)
+    ).toStrictEqual([
+      customerTexts.delayNotice,
+      customerTexts.aiUnavailableHandover,
     ]);
   });
 
@@ -506,7 +548,7 @@ describe(runConversation, () => {
       { status: "failed", attempts: 3, decision: null },
     ]);
     await expect(sentBy(conversation.id)).resolves.toStrictEqual([
-      { sources: [], author: "ai", body: AI_UNAVAILABLE_HANDOVER },
+      { sources: [], author: "ai", body: DEFAULT_AI_UNAVAILABLE_HANDOVER },
     ]);
 
     const commands = await commandsOf(business.id);

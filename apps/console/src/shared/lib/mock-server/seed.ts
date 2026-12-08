@@ -2,6 +2,7 @@ import { conversationIdSchema, messageIdSchema } from "@tuntas/contracts";
 import type {
   Conversation,
   ConversationMessage,
+  CustomerTexts,
   KnowledgeDocument,
   Ticket,
 } from "@tuntas/contracts";
@@ -83,6 +84,13 @@ const conversation = (
   startedAt: messages.at(0)?.sentAt ?? minutesAgo(0),
   lastMessageAt: messages.at(-1)?.sentAt ?? minutesAgo(0),
   messages,
+});
+
+export const seedCustomerTexts = (): CustomerTexts => ({
+  delayNotice:
+    "Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.",
+  aiUnavailableHandover:
+    "Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.",
 });
 
 export const seedKnowledgeDocument = (): KnowledgeDocument => ({

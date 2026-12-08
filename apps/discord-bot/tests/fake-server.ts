@@ -104,6 +104,10 @@ export const createFakeServer = ({
         get: os.console.knowledge.get.handler(notImplemented),
         replace: os.console.knowledge.replace.handler(notImplemented),
       },
+      customerTexts: {
+        get: os.console.customerTexts.get.handler(notImplemented),
+        replace: os.console.customerTexts.replace.handler(notImplemented),
+      },
       conversations: {
         list: os.console.conversations.list.handler(notImplemented),
         get: os.console.conversations.get.handler(notImplemented),

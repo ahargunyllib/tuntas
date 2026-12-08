@@ -3,6 +3,7 @@ import { consoleBusiness } from "./business.ts";
 import {
   emptyKnowledgeDocument,
   toConversationSummary,
+  toCustomerTexts,
   toKnowledgeDocument,
   toQueuedTicket,
 } from "./policy.ts";
@@ -10,6 +11,7 @@ import {
   findKnowledgeDocument,
   listConversationSummaries,
   listQueuedTickets,
+  updateCustomerTexts,
 } from "./repository.ts";
 import {
   getConversation,
@@ -51,6 +53,29 @@ export const consoleRouter = {
         });
 
         return document;
+      }),
+  },
+  customerTexts: {
+    get: os.console.customerTexts.get
+      .use(consoleBusiness)
+      .handler(({ context }) => toCustomerTexts(context.business)),
+    replace: os.console.customerTexts.replace
+      .use(consoleBusiness)
+      .handler(async ({ context, input }) => {
+        const business = await updateCustomerTexts(
+          context.db,
+          context.business.id,
+          input
+        );
+
+        context.log.set({
+          customerTexts: {
+            delayNoticeLength: input.delayNotice.length,
+            aiUnavailableHandoverLength: input.aiUnavailableHandover.length,
+          },
+        });
+
+        return toCustomerTexts(business);
       }),
   },
   conversations: {

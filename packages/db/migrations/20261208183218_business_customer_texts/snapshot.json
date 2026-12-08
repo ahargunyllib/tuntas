@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fd1d5e1b-e5de-40a9-9687-d22bdbdc1f54",
+  "prevIds": [
+    "294e8172-22e7-4586-a388-03a0e51f5796"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "delay_notice"
+      ],
+      "writes": [
+        "s|col|public.businesses.delay_notice",
+        "n|col|public.businesses.delay_notice",
+        "e|col|public.businesses.delay_notice"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "ai_unavailable_handover"
+      ],
+      "writes": [
+        "s|col|public.businesses.ai_unavailable_handover",
+        "n|col|public.businesses.ai_unavailable_handover",
+        "e|col|public.businesses.ai_unavailable_handover"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "delay_notice",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "ai_unavailable_handover",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

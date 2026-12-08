@@ -1,10 +1,21 @@
 import { id, pgTable, timestamps } from "./table.ts";
 
+export const DEFAULT_DELAY_NOTICE =
+  "Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.";
+
+export const DEFAULT_AI_UNAVAILABLE_HANDOVER =
+  "Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.";
+
 export const businessesTable = pgTable("businesses", (t) => ({
   id: id("business"),
   name: t.text().notNull(),
   conversationIdleHours: t.integer().notNull().default(24),
   lastTicketNumber: t.integer().notNull().default(1000),
+  delayNotice: t.text().notNull().default(DEFAULT_DELAY_NOTICE),
+  aiUnavailableHandover: t
+    .text()
+    .notNull()
+    .default(DEFAULT_AI_UNAVAILABLE_HANDOVER),
   ...timestamps(),
 }));
 

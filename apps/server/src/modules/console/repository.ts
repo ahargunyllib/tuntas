@@ -1,5 +1,6 @@
 import {
   agentRunsTable,
+  businessesTable,
   conversationsTable,
   customersTable,
   knowledgeDocumentsTable,
@@ -11,6 +12,7 @@ import type {
   BusinessId,
   ConversationId,
   KnowledgeDocumentId,
+  SelectBusiness,
 } from "@tuntas/db";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
@@ -40,6 +42,20 @@ export const updateKnowledgeBody = async (
     .returning();
 
   return document;
+};
+
+export const updateCustomerTexts = async (
+  db: Executor,
+  businessId: BusinessId,
+  texts: Pick<SelectBusiness, "delayNotice" | "aiUnavailableHandover">
+) => {
+  const [business] = await db
+    .update(businessesTable)
+    .set(texts)
+    .where(eq(businessesTable.id, businessId))
+    .returning();
+
+  return business;
 };
 
 export const insertKnowledgeDocument = async (
