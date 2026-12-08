@@ -22,6 +22,10 @@
   - Bugs and broken invariants still throw. They are not part of `E`.
   - Pure, total functions return plain values.
   - The procedure handler is the only place that turns an error into an `ORPCError`, with an exhaustive `error.match({ … })`.
+- **A Promise carries time, a Result carries the outcome.** Async code that can fail returns `Promise<Result<T, E>>`, and that promise never rejects for an expected failure.
+  - A third-party promise (`pg`, `fetch`, the AI SDK, grammY, discord.js) is wrapped once, where Tuntas calls the library, with `Result.tryPromise`. Its `catch` maps the rejection to a `TaggedError`.
+  - `try`/`catch` appears only inside those wrappers and in process entry points.
+  - Promises are consumed with `await` or `Result.gen` + `Result.await`, never `.then`/`.catch` chains. Lint enforces this with `promise/prefer-await-to-then` (ADR-014).
 - **Candidate, not adopted: [ts-pattern](https://github.com/gvergnaud/ts-pattern).** Add it when matching on nested or non-tagged data makes a `switch` hard to read. Until then, `switch` and `.match` cover it.
 
 ## Reasons
@@ -45,3 +49,4 @@
 - **neverthrow:** the most used `Result` library. No tagged errors or exhaustive error matching, and long `andThen` chains are hard to read and debug.
 - **A hand-rolled `{ ok, value } | { ok, error }`:** no dependency, but every helper (`gen`, `all`, retries, matching) would be written and tested by hand.
 - **`throw` only:** the least code, but failures disappear from the types.
+- **No Promises at all:** not possible. Every async API in Node and in Tuntas's libraries returns one, and so does every `async` function. Effect avoids them by describing work lazily and running it in its own runtime, which better-result doesn't do. What makes a Promise unsafe is its untyped rejection, and the wrapping rule above removes that.
