@@ -9,6 +9,7 @@ const ID_PREFIXES = {
   message: "msg",
   operator: "opr",
   ticket: "tkt",
+  internalNote: "note",
   outboxCommand: "obx",
   event: "evt",
   knowledgeDocument: "kdoc",

@@ -41,5 +41,18 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.ticketsTable.ownerId,
       to: r.operatorsTable.id,
     }),
+    internalNotes: r.many.internalNotesTable(),
+  },
+  internalNotesTable: {
+    ticket: r.one.ticketsTable({
+      from: r.internalNotesTable.ticketId,
+      to: r.ticketsTable.id,
+      optional: false,
+    }),
+    operator: r.one.operatorsTable({
+      from: r.internalNotesTable.operatorId,
+      to: r.operatorsTable.id,
+      optional: false,
+    }),
   },
 }));

@@ -2,6 +2,7 @@ import {
   channelRefsTable,
   conversationsTable,
   eventsTable,
+  internalNotesTable,
   messagesTable,
   operatorsTable,
   ticketsTable,
@@ -207,7 +208,11 @@ export interface OperatorMessage {
 }
 
 export type PostedMessage =
-  | { visibility: "internal_note"; ticketId: string }
+  | {
+      visibility: "internal_note";
+      ticketId: string;
+      internalNoteId: string | undefined;
+    }
   | {
       visibility: "sent_to_customer";
       ticketId: string;
@@ -232,9 +237,25 @@ export const postOperatorMessage = async (
     const author = await findOperator(tx, connection, operator.externalId);
 
     if (author === undefined || author.id !== ticket.ownerId) {
+      const operatorId = await registerOperator(tx, connection, operator);
+
+      const [note] = await tx
+        .insert(internalNotesTable)
+        .values({
+          businessId: connection.businessId,
+          ticketId: ticket.id,
+          operatorId,
+          body: message.text,
+          externalChannel: connection.channel,
+          externalMessageId: message.externalId,
+        })
+        .onConflictDoNothing()
+        .returning({ id: internalNotesTable.id });
+
       return Result.ok({
         visibility: "internal_note" as const,
         ticketId: ticket.id,
+        internalNoteId: note?.id,
       });
     }
 

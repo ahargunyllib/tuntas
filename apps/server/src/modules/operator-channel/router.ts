@@ -59,7 +59,9 @@ export const operatorChannelRouter = {
         postMessage: { visibility: value.visibility },
       });
 
-      if (value.visibility === "sent_to_customer") {
+      if (value.visibility === "internal_note") {
+        context.log.set({ internalNote: { id: value.internalNoteId } });
+      } else {
         context.log.set({ message: { id: value.messageId } });
         context.outboxRelay.notify(value.customerTarget);
       }

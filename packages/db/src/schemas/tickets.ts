@@ -3,7 +3,13 @@ import { index, uniqueIndex } from "drizzle-orm/pg-core";
 import { businessesTable } from "./businesses.ts";
 import { conversationsTable } from "./conversations.ts";
 import { operatorsTable } from "./operators.ts";
-import { id, pgTable, timestamps, timestamptz } from "./table.ts";
+import {
+  id,
+  OPERATOR_CHANNELS,
+  pgTable,
+  timestamps,
+  timestamptz,
+} from "./table.ts";
 
 export const TICKET_STATUSES = [
   "open",
@@ -58,3 +64,37 @@ export const ticketsTable = pgTable(
 export type SelectTicket = typeof ticketsTable.$inferSelect;
 
 export type InsertTicket = typeof ticketsTable.$inferInsert;
+
+export const internalNotesTable = pgTable(
+  "internal_notes",
+  (t) => ({
+    id: id("internalNote"),
+    businessId: t
+      .text()
+      .notNull()
+      .references(() => businessesTable.id),
+    ticketId: t
+      .text()
+      .notNull()
+      .references(() => ticketsTable.id),
+    operatorId: t
+      .text()
+      .notNull()
+      .references(() => operatorsTable.id),
+    body: t.text().notNull(),
+    externalChannel: t.text({ enum: OPERATOR_CHANNELS }).notNull(),
+    externalMessageId: t.text().notNull(),
+    ...timestamps(),
+  }),
+  (table) => [
+    uniqueIndex("internal_notes_external_idx").on(
+      table.ticketId,
+      table.externalChannel,
+      table.externalMessageId
+    ),
+  ]
+);
+
+export type SelectInternalNote = typeof internalNotesTable.$inferSelect;
+
+export type InsertInternalNote = typeof internalNotesTable.$inferInsert;

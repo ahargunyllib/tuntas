@@ -1,5 +1,6 @@
 import {
   eventsTable,
+  internalNotesTable,
   messagesTable,
   operatorsTable,
   outboxCommandsTable,
@@ -9,12 +10,14 @@ import { and, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
+import { runConversation } from "../src/modules/agent-runs/service.ts";
 import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
+import { modelAnswering, REPLY } from "./fake-model.ts";
 import { createHarness, createTicketInThread } from "./harness.ts";
 
 initLogger({ silent: true, drain: () => {} });
 
-const { db, clientFor, close } = createHarness();
+const { db, outboxRelay, clientFor, close } = createHarness();
 
 const ayu = { externalId: "discord-ayu", displayName: "Ayu" };
 const budi = { externalId: "discord-budi", displayName: "Budi" };
@@ -38,6 +41,12 @@ const commandsFor = async (
         eq(outboxCommandsTable.channel, channel)
       )
     );
+
+const notesOn = async (ticketId: string) =>
+  await db
+    .select()
+    .from(internalNotesTable)
+    .where(eq(internalNotesTable.ticketId, ticketId));
 
 const setUp = async () => {
   const { business, telegram, discord } = await createBusinessWithConnections(
@@ -179,8 +188,8 @@ describe("operator channel", () => {
     ]);
   });
 
-  it("keeps another operator's message as an internal note", async () => {
-    const { business, client, conversation, threadId } = await setUp();
+  it("stores another operator's message as an internal note and never sends it to the customer", async () => {
+    const { business, client, conversation, ticket, threadId } = await setUp();
     await client.operatorChannel.claimTicket({ threadId, operator: ayu });
 
     await expect(
@@ -191,6 +200,25 @@ describe("operator channel", () => {
       })
     ).resolves.toStrictEqual({ visibility: "internal_note" });
 
+    const [author] = await db
+      .select()
+      .from(operatorsTable)
+      .where(
+        and(
+          eq(operatorsTable.businessId, business.id),
+          eq(operatorsTable.externalUserId, budi.externalId)
+        )
+      );
+
+    await expect(notesOn(ticket.id)).resolves.toMatchObject([
+      {
+        businessId: business.id,
+        operatorId: author.id,
+        body: "Check the courier first",
+        externalChannel: "discord",
+        externalMessageId: "m-2",
+      },
+    ]);
     await expect(
       db
         .select()
@@ -200,5 +228,80 @@ describe("operator channel", () => {
     await expect(commandsFor(business.id, "telegram")).resolves.toStrictEqual(
       []
     );
+  });
+
+  it("stores a note written before anyone claims the ticket", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+
+    await expect(
+      client.operatorChannel.postMessage({
+        threadId,
+        operator: budi,
+        message: operatorMessage("m-3", "Customer called twice"),
+      })
+    ).resolves.toStrictEqual({ visibility: "internal_note" });
+
+    await expect(notesOn(ticket.id)).resolves.toMatchObject([
+      { body: "Customer called twice" },
+    ]);
+    await expect(commandsFor(business.id, "telegram")).resolves.toStrictEqual(
+      []
+    );
+  });
+
+  it("stores a resent internal note once", async () => {
+    const { client, ticket, threadId } = await setUp();
+
+    const note = {
+      threadId,
+      operator: budi,
+      message: operatorMessage("m-4", "Refund approved by finance"),
+    };
+
+    await client.operatorChannel.postMessage(note);
+    await expect(
+      client.operatorChannel.postMessage(note)
+    ).resolves.toStrictEqual({ visibility: "internal_note" });
+
+    await expect(notesOn(ticket.id)).resolves.toHaveLength(1);
+  });
+
+  it("keeps internal notes out of a later Agent run's prompt", async () => {
+    const { business, client, conversation, ticket, threadId } = await setUp();
+    await client.operatorChannel.postMessage({
+      threadId,
+      operator: budi,
+      message: operatorMessage("m-5", "Internal: margin on this order is thin"),
+    });
+    await db
+      .update(ticketsTable)
+      .set({ status: "resolved", resolvedAt: new Date() })
+      .where(eq(ticketsTable.id, ticket.id));
+    await db.insert(messagesTable).values({
+      businessId: business.id,
+      conversationId: conversation.id,
+      author: "customer",
+      body: "Is there anything else I need to do?",
+    });
+
+    const model = modelAnswering(REPLY);
+
+    await expect(
+      runConversation(
+        {
+          db,
+          model,
+          outboxRelay,
+          settings: { quietMs: 0, runTimeoutMs: 5000, retryDelaysMs: [0, 0] },
+        },
+        conversation.id,
+        new AbortController().signal
+      )
+    ).resolves.toBe("replied");
+
+    const prompt = JSON.stringify(model.doGenerateCalls[0].prompt);
+
+    expect(prompt).toContain("Is there anything else I need to do?");
+    expect(prompt).not.toContain("margin on this order");
   });
 });
