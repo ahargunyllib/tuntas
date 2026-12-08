@@ -14,8 +14,9 @@
 
 - **Instrument with the OpenTelemetry Node SDK**, starting with the server. The bots join when they do work worth tracing.
   - It loads before the app with `node --import`, so ESM modules are patched. Third-party packages stay unbundled, as they already are.
-  - Auto-instrumentation covers HTTP (incoming RPC calls), `pg`, and `undici` (`fetch` to OpenRouter and the channel APIs). Trace context crosses processes in the `traceparent` header.
-  - The AI SDK records model spans with `experimental_telemetry`, with `recordInputs` and `recordOutputs` off.
+  - Instrumentation covers HTTP (incoming requests), `pg`, and `undici` (`fetch` to OpenRouter and the channel APIs). Trace context crosses processes in the `traceparent` header.
+  - Each library's own integration is used where one exists: `@orpc/otel` for a span per procedure and its steps, and `@ai-sdk/otel` (`registerTelemetry`) for model calls. The AI SDK records prompts and outputs by default, so every call passes `recordInputs: false` and `recordOutputs: false`.
+  - No add-on for the rest: `@hono/otel` would duplicate the HTTP server span on Node, Drizzle's tracing is compiled out of its published build (queries appear through `pg`), and evlog, grammY, and discord.js have none.
   - Each background unit of work (an agent run, an outbox delivery) is a root span, the same unit as its wide event.
 - **Logs link to traces.** The wide event records `traceId`. Logs stay on stdout with evlog (ADR-011), and Jaeger stores only traces.
 - **Export OTLP over HTTP** to `jaeger:4318` on the Compose network. Only the production image loads the SDK. `vp run dev` and tests don't, so they need no Jaeger.
