@@ -23,9 +23,7 @@ import type { DecideError } from "./errors.ts";
 import { decide } from "./model.ts";
 import type { AgentModel, ModelAnswer } from "./model.ts";
 import {
-  AI_UNAVAILABLE_HANDOVER,
   aiUnavailableHandoff,
-  DELAY_NOTICE,
   MAX_ATTEMPTS,
   nextAttemptDelayMs,
 } from "./policy.ts";
@@ -200,7 +198,12 @@ const recordFailure = async (
 
   if (run.attempts < MAX_ATTEMPTS) {
     if (run.attempts === 1) {
-      await sendToCustomer(tx, context.conversation, "system", DELAY_NOTICE);
+      await sendToCustomer(
+        tx,
+        context.conversation,
+        "system",
+        context.business.delayNotice
+      );
     }
 
     await scheduleRetry(
@@ -235,7 +238,7 @@ const recordFailure = async (
     {
       urgency: "normal",
       summary: aiUnavailableHandoff(unanswered),
-      handover: AI_UNAVAILABLE_HANDOVER,
+      handover: context.business.aiUnavailableHandover,
     },
     log
   );

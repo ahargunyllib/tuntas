@@ -20,6 +20,7 @@ export type {
   Conversation,
   ConversationMessage,
   ConversationSummary,
+  CustomerTexts,
   KnowledgeDocument,
   QueuedTicket,
   Ticket,

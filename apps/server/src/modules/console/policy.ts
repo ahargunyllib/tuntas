@@ -1,6 +1,7 @@
 import type {
   ConversationMessage,
   ConversationSummary,
+  CustomerTexts,
   KnowledgeDocument,
   QueuedTicket,
   Ticket,
@@ -38,6 +39,13 @@ export const emptyKnowledgeDocument = (
   title: knowledgeDocumentTitle(business),
   body: "",
   updatedAt: business.createdAt.toISOString(),
+});
+
+export const toCustomerTexts = (
+  business: Pick<SelectBusiness, "delayNotice" | "aiUnavailableHandover">
+): CustomerTexts => ({
+  delayNotice: business.delayNotice,
+  aiUnavailableHandover: business.aiUnavailableHandover,
 });
 
 export const toConversationSummary = (

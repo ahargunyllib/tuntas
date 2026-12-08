@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { CustomerTextsContainer } from "@/features/customer-texts/containers/customer-texts-container";
 import { KnowledgeDocumentContainer } from "@/features/knowledge/containers/knowledge-document-container";
 
 const KnowledgePage = () => (
@@ -11,6 +12,7 @@ const KnowledgePage = () => (
       </p>
     </div>
     <KnowledgeDocumentContainer />
+    <CustomerTextsContainer />
   </>
 );
 

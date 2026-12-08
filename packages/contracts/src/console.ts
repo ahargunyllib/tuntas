@@ -18,6 +18,13 @@ const knowledgeDocumentSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+const customerTextSchema = z.string().trim().min(1).max(1000);
+
+const customerTextsSchema = z.object({
+  delayNotice: customerTextSchema,
+  aiUnavailableHandover: customerTextSchema,
+});
+
 const conversationOutcomeSchema = z.enum([
   "ai_answered",
   "escalated",
@@ -86,6 +93,10 @@ export const consoleProcedures = {
       .input(z.object({ body: z.string().trim().min(1).max(200_000) }))
       .output(knowledgeDocumentSchema),
   },
+  customerTexts: {
+    get: oc.output(customerTextsSchema),
+    replace: oc.input(customerTextsSchema).output(customerTextsSchema),
+  },
   conversations: {
     list: oc.output(z.array(conversationSummarySchema)),
     get: oc
@@ -103,6 +114,8 @@ export const consoleProcedures = {
 };
 
 export type KnowledgeDocument = z.infer<typeof knowledgeDocumentSchema>;
+
+export type CustomerTexts = z.infer<typeof customerTextsSchema>;
 
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 

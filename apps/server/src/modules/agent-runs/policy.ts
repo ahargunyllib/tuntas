@@ -4,12 +4,6 @@ import { z } from "zod";
 
 export const MAX_ATTEMPTS = 3;
 
-export const DELAY_NOTICE =
-  "Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.";
-
-export const AI_UNAVAILABLE_HANDOVER =
-  "Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.";
-
 export const AI_UNAVAILABLE_REASON = "AI unavailable";
 
 const escalationHandoffSchema = handoffSummarySchema.extend({

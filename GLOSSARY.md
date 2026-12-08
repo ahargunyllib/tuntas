@@ -52,6 +52,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Agent run**: One AI turn for one **Conversation**. It answers every new Customer **Message** at once and ends in a decision to reply or escalate. A Conversation that has a **Ticket** gets no more Agent runs. _Avoid_: Job, task, completion
 
+**Customer texts**: The two texts an **Agent run** sends word for word instead of the AI's own reply: the delay notice, when a run fails and will try again, and the handover text, when the AI stays unavailable and a **Ticket** opens. Each **Business** sets its own.
+
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
 
 **Event**: An append-only record of something that happened, such as `conversation.escalated` or `ticket.claimed`. Metrics are computed from Events. _Avoid_: Log, wide event
