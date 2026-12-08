@@ -68,7 +68,7 @@ export const ConversationsTable = ({
   <DataTable
     columns={columns}
     data={conversations}
-    empty="No conversations match."
+    empty="No conversations to show."
     pageSize={20}
     toolbar={(setFilter, getFilter) => (
       <Input

@@ -43,9 +43,9 @@ apps/console/src/
 
 ## Mock server
 
-Until the server answers the console's procedures, every console build, production included, serves the whole contract from an in-memory mock in `shared/lib/mock-server/`: `implement(contract)` with seeded data for the online store, behind the RPC link's `fetch`. Containers and components can't tell which one answers, and the header shows a "Mock data" badge.
+The console calls the server through `/rpc`. In development it can serve the whole contract from an in-memory mock in `shared/lib/mock-server/` instead: `implement(contract)` with seeded data for the online store, behind the RPC link's `fetch`. Containers and components can't tell which one answers.
 
-- `VITE_MOCK_SERVER=false` at dev or build time calls the real server through `/rpc`. Turn the default off once the server implements `console.*`.
+- `VITE_MOCK_SERVER=true vp run dev` turns the mock on, and the header shows a "Mock data" badge. A production build ignores the switch and always calls the server.
 - A procedure added to the contract needs a mock handler too, or the console stops type-checking.
 - Mock state lives in memory and resets when the page reloads.
 

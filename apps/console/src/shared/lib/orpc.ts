@@ -5,10 +5,13 @@ import type { ServerClient } from "@tuntas/contracts";
 import { z } from "zod";
 
 const env = z
-  .object({ VITE_MOCK_SERVER: z.stringbool().default(true) })
+  .object({
+    DEV: z.boolean(),
+    VITE_MOCK_SERVER: z.stringbool().default(false),
+  })
   .parse(import.meta.env);
 
-export const usesMockServer = env.VITE_MOCK_SERVER;
+export const usesMockServer = env.DEV && env.VITE_MOCK_SERVER;
 
 const url = new URL("/rpc", window.location.origin).href;
 
