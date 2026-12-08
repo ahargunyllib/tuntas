@@ -1,0 +1,43 @@
+# Releases
+
+How a change gets from a branch to `main`, and how to undo it.
+
+## The flow
+
+```text
+main → short-lived branch → pull request → CI (Ready, Secret scan, PR title) → squash merge to main
+  main → deploy (when an app has a deploy workflow)
+```
+
+- **Branch from `main`, merge back to `main`.** Keep branches short-lived: a few days at most. There are no release branches and no release pull requests.
+- **`main` is what ships.** Every green push to `main` deploys. There is no deploy workflow yet. When an app gets one, add it as `deploy-<app>.yml`, list it below, and add its configuration and secrets to this file.
+- **Versions are fixed at `0.1.0`.** There are no changesets, changelogs, or release tags for now.
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| `ci.yml` | every pull request, every push to `main` | `vp run ready` (format, lint, unused code, types, tests), then `vp run build`. A secret scan with TruffleHog. |
+| `pr-title.yml` | pull request opened, edited, or pushed | Checks the title format |
+
+Dependabot opens weekly update pull requests for npm packages and GitHub Actions. The lint toolchain (`vite-plus`, `oxlint`, `oxlint-tsgolint`, `oxfmt`, `ultracite`) moves as one group. When `vite-plus` moves, set the `vite` alias in `pnpm-workspace.yaml` by hand to the `vite-plus-core` version that `vite-plus` pins.
+
+## A pull request is done when it has
+
+1. The code, and the tests it needs.
+2. The docs it affects.
+3. **A title** in the format below. The title becomes the commit message on `main`.
+
+Run `vp run ready` before you push. CI runs the same checks.
+
+## Pull request titles
+
+`type(scope)!: what is different afterwards, in plain words`
+
+- Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
+- Scope is optional: the app or area, such as `website` or `utils`.
+- `!` means someone outside the pull request must act.
+- Example: `feat(website): show the project list on the home page`.
+
+## Undo
+
+- **Rollback:** revert the pull request on `main` (`revert: …`). The revert ships like any other change.
+- **Hotfix:** fix it on `main` with a short-lived branch, like any other change.

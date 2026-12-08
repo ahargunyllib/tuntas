@@ -16,10 +16,7 @@ Run TypeScript and JavaScript files with `vpx <file>`, for example `vpx ./script
 
 ## Tool Versions
 
-Run `vp toolchain` to show versions and relationships in the active Vite+
-release. Add a tool name to select part of the graph. For example, run
-`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
-`vp why <package>` to show the package-manager dependency graph.
+Run `vp toolchain` to show versions and relationships in the active Vite+ release. Add a tool name to select part of the graph. For example, run `vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use `vp why <package>` to show the package-manager dependency graph.
 
 ## Review Checklist
 
@@ -29,3 +26,7 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+## Releases
+
+Branch from `main` and merge back to `main`. A pull request carries a `type(scope): …` title. There are no changesets: versions stay at `0.1.0`. See `docs/engineering/releases.md`.

@@ -1,15 +1,23 @@
 {
   "name": "tuntas",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run -r test && vp run -r build",
-    "dev": "vp run website#dev",
-    "prepare": "vp config"
+    "ready": "vp check && vp run knip && vp run -r typecheck && vp test",
+    "dev": "vp run -r dev",
+    "build": "vp run -r build",
+    "knip": "knip",
+    "typecheck": "vp run -r typecheck",
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@cloudflare/oxlint-config": "^0.2.0",
+    "knip": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "ultracite": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

@@ -1,12 +1,13 @@
 {
   "name": "website",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "tsc && vp build",
-    "preview": "vp preview"
+    "build": "vp build",
+    "preview": "vp preview",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "typescript": "catalog:",
