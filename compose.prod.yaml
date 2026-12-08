@@ -100,7 +100,13 @@ services:
     restart: unless-stopped
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
     command: ["--config", "/etc/jaeger/config.yaml"]
+    # A hard cap with no swap: past it the kernel kills Jaeger and Compose restarts it,
+    # so it can't push the server or PostgreSQL into swap. GOMEMLIMIT is the Go GC's soft
+    # target, 80% of the cap. memory_limiter in config.yaml refuses spans before either.
+    mem_limit: 384m
+    memswap_limit: 384m
     environment:
+      GOMEMLIMIT: 300MiB
       # Jaeger traces itself to localhost:4317 by default, which doesn't exist here.
       OTEL_TRACES_SAMPLER: always_off
     ports:

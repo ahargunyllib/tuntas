@@ -21,6 +21,7 @@
 - **Logs link to traces.** The wide event records `traceId`. Logs stay on stdout with evlog (ADR-011), and Jaeger stores only traces.
 - **Export OTLP over HTTP** to `jaeger:4318` on the Compose network. Only the production image loads the SDK. `vp run dev` and tests don't, so they need no Jaeger.
 - **Jaeger v2 all-in-one** runs as a Compose service, with Badger storage on a volume and a fixed retention.
+- **Jaeger's memory is capped at 384 MiB, with no swap.** `GOMEMLIMIT` is 80% of the cap, and the `memory_limiter` processor refuses spans when the heap nears it. A refused export gets a retryable 503. The server retries in the background, then drops the spans. Past the cap, the kernel kills Jaeger and Compose restarts it.
 - **The Jaeger UI is not public.** It binds to `127.0.0.1:16686` on the host and is opened through an SSH tunnel (`ssh -L 16686:localhost:16686`). Caddy doesn't route to it.
 - **Sample every trace.** Traffic is a demo's worth (ADR-013).
 - **Span attributes follow the logging rule:** IDs, models, token counts, and statuses only. No message bodies, prompts, or AI output.
@@ -29,13 +30,15 @@
 
 - **OpenTelemetry is the standard.** The instrumentation doesn't depend on Jaeger. Moving to another backend is a change of endpoint.
 - **Jaeger is light and self-contained.** One container, no extra database, and the data stays on the VPS with the rest of the personal data.
+- **The cap makes Jaeger the one that fails.** Badger's defaults, which Jaeger doesn't expose, allow about 600 MB of memtables and block cache, and a large UI query loads every span it returns. Without a cap, the host's OOM killer could pick the server or PostgreSQL instead. Without swap, Jaeger can't slow the host by swapping.
 - **An SSH tunnel needs no new secret** and adds no public attack surface. SSH is already the only way into the host.
 - **A trace and a wide event per unit** mean one ID leads from "what happened" to "where the time went".
 
 ## Consequences
 
 - ADR-013 said only Caddy publishes ports. The Jaeger UI is a second published port, bound to loopback, so it is still unreachable from outside.
-- Jaeger uses memory and disk on the shared VPS. The retention caps the disk use.
+- Jaeger uses memory and disk on the shared VPS. The cap limits the memory, and the retention limits the disk.
+- Under a burst of spans or a large query, Jaeger refuses spans or restarts, and those traces are lost.
 - Badger storage works for a single instance only. More than one host would need another storage backend.
 - Instrumentation adds startup time and a small overhead per call.
 - Traces are lost if the volume is lost. They aren't backed up.
