@@ -39,6 +39,7 @@
 - Badger storage works for a single instance only. More than one host would need another storage backend.
 - Instrumentation adds startup time and a small overhead per call.
 - Traces are lost if the volume is lost. They aren't backed up.
+- HTTP spans keep the caller's IP (`client.address`). Only operators and admins call over HTTP, and the IP stays on the VPS for the retention period.
 
 ## Alternatives considered
 
