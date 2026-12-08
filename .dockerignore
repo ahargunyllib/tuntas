@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.vite
+.git
+.github
+.claude
+.vscode
+.idea
+infra
+docs
+**/*.log
+.env
+.env.*
+**/.DS_Store

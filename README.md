@@ -56,4 +56,10 @@ vp run db:generate --name add_ticket_notes
 
 The pre-commit hook runs `vp check --fix` on staged files.
 
+To run the production images locally (every app, PostgreSQL, and Caddy on https://localhost), stop `db:up` first, then:
+
+```bash
+POSTGRES_PASSWORD=dev docker compose -f compose.prod.yaml up --build
+```
+
 How changes are checked and shipped: [docs/engineering/releases.md](docs/engineering/releases.md).

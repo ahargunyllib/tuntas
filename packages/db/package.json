@@ -11,7 +11,7 @@
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "vpx src/migrate.ts",
+    "db:migrate": "vpx src/bin/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit"
   },
