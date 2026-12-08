@@ -72,6 +72,12 @@ export default defineConfig({
       ...rulesThatMistakeTaggedErrorFactoriesForThrows,
     },
     options: { typeAware: true, typeCheck: true },
+    overrides: [
+      {
+        files: ["apps/server/src/modules/*/errors.ts"],
+        rules: { "max-classes-per-file": "off" },
+      },
+    ],
     extends: [core, vitest],
     ignorePatterns: [...ignorePatterns, ...vendoredShadcnFiles],
   },
