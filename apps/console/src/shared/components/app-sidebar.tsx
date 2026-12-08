@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { HouseIcon } from "lucide-react";
+import { HouseIcon, ShapesIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { TuntasLockup } from "@/shared/components/tuntas-lockup";
@@ -16,13 +16,17 @@ import {
 } from "@/shared/components/ui/sidebar";
 
 interface NavItem {
-  to: "/";
+  to: "/" | "/components";
   label: string;
   icon: LucideIcon;
 }
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   { label: "Console", items: [{ to: "/", label: "Home", icon: HouseIcon }] },
+  {
+    label: "Development",
+    items: [{ to: "/components", label: "Components", icon: ShapesIcon }],
+  },
 ];
 
 export const AppSidebar = () => {
