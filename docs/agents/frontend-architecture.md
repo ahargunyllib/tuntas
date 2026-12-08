@@ -48,6 +48,16 @@ The console calls the server through `/rpc`. In development it can serve the who
 - `VITE_MOCK_SERVER=true vp run dev` turns the mock on, and the header shows a "Mock data" badge. A production build ignores the switch and always calls the server.
 - A procedure added to the contract needs a mock handler too, or the console stops type-checking.
 - Mock state lives in memory and resets when the page reloads.
+- The mock answers `signIn.status` with a signed-in "Mock admin", so the console opens without Google. Sign-out is off in mock mode.
+
+## Sign-in
+
+Business admins sign in with Google through Better Auth on the server ([ADR-019](../adr/0019-console-sign-in-with-better-auth.md)).
+
+- Every console page sits under the pathless `routes/_console.tsx` layout. Its `beforeLoad` asks `signIn.status` and redirects to `/sign-in` unless the status is `signed_in`.
+- `features/sign-in` owns the sign-in page, the Business admin menu in the sidebar, and sign-out. Sign-in and sign-out go through `authClient` in `shared/lib/auth-client.ts`; the session itself is read only through `signIn.status`.
+- A console procedure that answers `UNAUTHORIZED`, for example after the session expired, sends the Business admin back to `/sign-in`.
+- In development, Vite forwards `/api/auth` to the server like `/rpc`, so the Google redirect URI is `http://localhost:5173/api/auth/callback/google` (`infra/README.md`).
 
 ## Audit
 

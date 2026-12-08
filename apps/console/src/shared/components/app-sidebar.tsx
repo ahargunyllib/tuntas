@@ -7,11 +7,13 @@ import {
   TicketIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { TuntasLockup } from "@/shared/components/tuntas-lockup";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -50,7 +52,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
 const isCurrent = (pathname: string, to: NavItem["to"]) =>
   to === "/" ? pathname === to : pathname.startsWith(to);
 
-export const AppSidebar = () => {
+export const AppSidebar = ({ footer }: { footer: ReactNode }) => {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -84,6 +86,7 @@ export const AppSidebar = () => {
           </SidebarGroup>
         ))}
       </SidebarContent>
+      <SidebarFooter>{footer}</SidebarFooter>
     </Sidebar>
   );
 };

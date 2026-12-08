@@ -15,6 +15,6 @@ const TicketsPage = () => (
   </>
 );
 
-export const Route = createFileRoute("/tickets/")({
+export const Route = createFileRoute("/_console/tickets/")({
   component: TicketsPage,
 });

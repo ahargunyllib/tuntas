@@ -14,6 +14,6 @@ const HomePage = () => (
   </>
 );
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_console/")({
   component: HomePage,
 });
