@@ -23,14 +23,17 @@ import {
 } from "../src/modules/agent-runs/policy.ts";
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import type { AgentRunSettings } from "../src/modules/agent-runs/service.ts";
+import { receiveCustomerMessage } from "../src/modules/customer-channel/service.ts";
 import { storedOutboxCommandSchema } from "../src/modules/outbox/commands.ts";
 import type { OutboxTarget } from "../src/modules/outbox/relay.ts";
 import type { FakeModel } from "./fake-model.ts";
 import {
   ESCALATION,
   failingModel,
+  failingModelAfter,
   hangingModel,
   modelAnswering,
+  modelAnsweringAfter,
   REPLY,
 } from "./fake-model.ts";
 
@@ -115,6 +118,27 @@ const seedConversation = async (messages: SeedMessage[]) => {
 
   return { business, customer, conversation };
 };
+
+const customerSendsDuringRun =
+  (
+    seeded: Awaited<ReturnType<typeof seedConversation>>,
+    externalId: string,
+    text: string
+  ) =>
+  async () => {
+    await receiveCustomerMessage(
+      db,
+      { businessId: seeded.business.id, channel: "telegram" },
+      {
+        chat: { externalId: seeded.conversation.externalChatId },
+        sender: {
+          externalId: seeded.customer.externalUserId,
+          displayName: "Rina",
+        },
+        message: { externalId, text },
+      }
+    );
+  };
 
 const customerAsked = (body: string, at = SECONDS_AGO(10)): SeedMessage => ({
   author: "customer",
@@ -495,6 +519,76 @@ describe(runConversation, () => {
       "open_ticket",
       "send_message",
     ]);
+  });
+
+  it("posts the Customer Messages sent while the AI was escalating to the new Ticket", async () => {
+    const seeded = await seedConversation([
+      customerAsked("Blender saya rusak, saya mau refund."),
+    ]);
+
+    const { business, conversation } = seeded;
+
+    const model = modelAnsweringAfter(
+      ESCALATION,
+      customerSendsDuringRun(seeded, "late-1", "Nomor pesanan saya 123.")
+    );
+
+    await expect(run(conversation.id, model)).resolves.toBe("escalated");
+
+    const [ticket] = await db
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.conversationId, conversation.id));
+
+    const commands = await commandsOf(business.id);
+
+    expect(commands.map(({ command }) => command.kind)).toStrictEqual([
+      "open_ticket",
+      "post_to_ticket",
+      "send_message",
+    ]);
+    expect(commands[1]).toStrictEqual({
+      channel: "discord",
+      command: {
+        kind: "post_to_ticket",
+        ticketId: ticket.id,
+        author: "customer",
+        authorName: "Rina",
+        text: "Nomor pesanan saya 123.",
+      },
+    });
+  });
+
+  it("posts the Messages sent during the last failed attempt to the Ticket, not to its Handoff summary", async () => {
+    const seeded = await seedConversation([customerAsked("Kapan toko buka?")]);
+    const { business, conversation } = seeded;
+
+    await run(conversation.id, failingModel());
+    await run(conversation.id, failingModel());
+
+    await expect(
+      run(
+        conversation.id,
+        failingModelAfter(customerSendsDuringRun(seeded, "late-1", "Halo?"))
+      )
+    ).resolves.toBe("gave_up");
+
+    const [ticket] = await db
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.conversationId, conversation.id));
+
+    expect(ticket.handoffSummary.customerWants).toBe("Kapan toko buka?");
+    await expect(commandsOf(business.id)).resolves.toContainEqual({
+      channel: "discord",
+      command: {
+        kind: "post_to_ticket",
+        ticketId: ticket.id,
+        author: "customer",
+        authorName: "Rina",
+        text: "Halo?",
+      },
+    });
   });
 
   it("leaves no partial writes when shutdown interrupts a run", async () => {

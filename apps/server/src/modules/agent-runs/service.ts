@@ -13,6 +13,10 @@ import type { Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import type { OutboxRelay } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
+import {
+  operatorTarget,
+  postCustomerMessagesToTicket,
+} from "../tickets/service.ts";
 import type { DecideError } from "./errors.ts";
 import { decide } from "./model.ts";
 import type { AgentModel, ModelAnswer } from "./model.ts";
@@ -30,10 +34,10 @@ import {
   customerTarget,
   finishRun,
   loadRunContext,
+  lockConversation,
   lockDueConversation,
   lockNextDueConversation,
   openTicket,
-  operatorTarget,
   requeueInterruptedRuns,
   scheduleRetry,
   sendToCustomer,
@@ -73,21 +77,37 @@ interface Escalation {
 
 const escalate = async (
   tx: Transaction,
+  run: SelectAgentRun,
   context: RunContext,
   { urgency, summary, handover }: Escalation,
   log: RequestLogger
 ) => {
-  const { conversation } = context;
+  const { conversation, customer } = context;
+  await lockConversation(tx, conversation.id);
   const opened = await openTicket(tx, conversation, urgency, summary);
 
-  await enqueueOutboxCommand(tx, operatorTarget(conversation), {
+  await enqueueOutboxCommand(tx, operatorTarget(conversation.businessId), {
     kind: "open_ticket",
     ticketId: opened.id,
     ticketNumber: formatTicketNumber(opened.number),
-    customerName: context.customer.displayName,
+    customerName: customer.displayName,
     urgency,
     summary,
   });
+
+  const sentWhileEscalating = await customerMessagesSince(
+    tx,
+    conversation.id,
+    run.answeredThrough
+  );
+
+  await postCustomerMessagesToTicket(
+    tx,
+    opened,
+    customer.displayName,
+    sentWhileEscalating
+  );
+
   const messageId = await sendToCustomer(tx, conversation, "ai", handover);
 
   log.set({ ticket: { id: opened.id, number: opened.number, urgency } });
@@ -138,6 +158,7 @@ const recordAnswer = async (
 
       const messageId = await escalate(
         tx,
+        run,
         context,
         { urgency, summary, handover: decision.message },
         log
@@ -203,11 +224,13 @@ const recordFailure = async (
   const unanswered = await customerMessagesSince(
     tx,
     context.conversation.id,
-    lastAnswered?.answeredThrough ?? new Date(0)
+    lastAnswered?.answeredThrough ?? new Date(0),
+    run.answeredThrough
   );
 
   const messageId = await escalate(
     tx,
+    run,
     context,
     {
       urgency: "normal",
@@ -286,7 +309,7 @@ const execute = async (
   deps.outboxRelay.notify(customerTarget(context.conversation));
 
   if (outcome === "escalated" || outcome === "gave_up") {
-    deps.outboxRelay.notify(operatorTarget(context.conversation));
+    deps.outboxRelay.notify(operatorTarget(context.conversation.businessId));
   }
 
   return outcome;

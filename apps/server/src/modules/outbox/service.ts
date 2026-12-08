@@ -25,19 +25,33 @@ export type NextDelivery =
   | { status: "ready"; command: OutboxCommand }
   | { status: "idle"; checkAgainInMs: number };
 
+export const enqueueOutboxCommands = async (
+  db: Executor,
+  target: OutboxTarget,
+  commands: readonly StoredOutboxCommand[]
+): Promise<OutboxCommandId[]> => {
+  if (commands.length === 0) {
+    return [];
+  }
+
+  const rows = await db
+    .insert(outboxCommandsTable)
+    .values(
+      commands.map(({ kind, ...payload }) => ({ ...target, kind, payload }))
+    )
+    .returning({ id: outboxCommandsTable.id });
+
+  return rows.map((row) => row.id);
+};
+
 export const enqueueOutboxCommand = async (
   db: Executor,
   target: OutboxTarget,
   command: StoredOutboxCommand
 ): Promise<OutboxCommandId> => {
-  const { kind, ...payload } = command;
+  const [id] = await enqueueOutboxCommands(db, target, [command]);
 
-  const [row] = await db
-    .insert(outboxCommandsTable)
-    .values({ ...target, kind, payload })
-    .returning({ id: outboxCommandsTable.id });
-
-  return row.id;
+  return id;
 };
 
 const targetFilter = (target: OutboxTarget) =>

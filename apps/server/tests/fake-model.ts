@@ -36,6 +36,29 @@ export const modelAnswering = (decision: ModelDecision) =>
     doGenerate: generated(JSON.stringify(decision)),
   });
 
+export const modelAnsweringAfter = (
+  decision: ModelDecision,
+  meanwhile: () => Promise<void>
+) =>
+  new MockLanguageModelV4({
+    modelId: "fake/decider",
+    doGenerate: async () => {
+      await meanwhile();
+
+      return generated(JSON.stringify(decision));
+    },
+  });
+
+export const failingModelAfter = (meanwhile: () => Promise<void>) =>
+  new MockLanguageModelV4({
+    modelId: "fake/broken",
+    doGenerate: async () => {
+      await meanwhile();
+
+      throw new Error("provider is down");
+    },
+  });
+
 export const failingModel = () =>
   new MockLanguageModelV4({
     modelId: "fake/broken",
