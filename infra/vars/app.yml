@@ -1,0 +1,14 @@
+---
+app_dir: /opt/tuntas
+
+# The image tag to run: sha-<commit> from CI, or latest.
+tuntas_tag: latest
+
+# Caddy gets a Let's Encrypt certificate for this name. Its DNS record must point at the host.
+site_address: tuntas.ahargunyllib.dev
+
+# Pull from GHCR before starting. Off only when testing with images loaded by hand.
+deploy_pull: true
+
+# Request https://<site_address>/ from the machine running Ansible after the deploy.
+deploy_check_site: true

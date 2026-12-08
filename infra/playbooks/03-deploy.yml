@@ -1,0 +1,74 @@
+---
+# Runs compose.prod.yaml on the host with the images CI pushed to GHCR (ADR-013).
+#   ansible-playbook deploy.yml                          # latest
+#   ansible-playbook deploy.yml -e tuntas_tag=sha-<commit>   # a specific commit, or a rollback
+- name: Deploy Tuntas
+  hosts: vps
+  gather_facts: false
+  vars_files:
+    - ../vars/host.yml
+    - ../vars/app.yml
+    - ../vars/secrets.yml
+  vars:
+    ansible_user: "{{ deploy_user }}"
+
+  tasks:
+    - name: Create the app directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0750"
+      become: true
+
+    - name: Copy the Compose file
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../compose.prod.yaml"
+        dest: "{{ app_dir }}/compose.yaml"
+        mode: "0640"
+
+    - name: Write the environment file
+      ansible.builtin.template:
+        src: app.env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+
+    - name: Pull the images
+      ansible.builtin.command: docker compose pull --quiet
+      args:
+        chdir: "{{ app_dir }}"
+      changed_when: true
+      when: deploy_pull | bool
+
+    # Runs migrate first, then the server once migrate exits 0. A failed migration fails here.
+    - name: Start the stack
+      ansible.builtin.command: docker compose up --detach --remove-orphans --no-build
+      args:
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Wait for the server to be healthy
+      ansible.builtin.command: docker compose ps server --format "{{ '{{' }}.Health{{ '}}' }}"
+      args:
+        chdir: "{{ app_dir }}"
+      register: server_health
+      until: server_health.stdout == "healthy"
+      retries: 12
+      delay: 5
+      changed_when: false
+
+    - name: Check the site through Caddy
+      ansible.builtin.uri:
+        url: "https://{{ site_address }}/"
+        validate_certs: "{{ site_address != 'localhost' }}"
+      delegate_to: localhost
+      when: deploy_check_site | bool
+
+    # Keeps the images of the last few days, so a recent rollback doesn't need a pull.
+    - name: Remove old images
+      ansible.builtin.command: docker image prune --all --force --filter until=72h
+      args:
+        chdir: "{{ app_dir }}"
+      register: image_prune
+      changed_when: "'Total reclaimed space: 0B' not in image_prune.stdout"

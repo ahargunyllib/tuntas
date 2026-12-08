@@ -22,7 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: cachix/install-nix-action@v32.1.0
+      - name: Secrets are encrypted
+        run: |
+          if [ -f vars/secrets.yml ] && ! head -n 1 vars/secrets.yml | grep -q "^\$ANSIBLE_VAULT;"; then
+            echo "::error file=infra/vars/secrets.yml::Not encrypted. Run ansible-vault encrypt, and rotate every secret in it."
+            exit 1
+          fi
       - name: Syntax check
-        run: nix develop --command ansible-playbook -i inventory/hosts.example.ini --syntax-check main.yml
+        run: nix develop --command ansible-playbook -i inventory/hosts.example.ini --syntax-check main.yml deploy.yml
       - name: Lint
         run: nix develop --command ansible-lint
