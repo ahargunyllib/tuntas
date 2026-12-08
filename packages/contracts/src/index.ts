@@ -2,6 +2,7 @@ import { oc } from "@orpc/contract";
 import type { ContractRouterClient } from "@orpc/contract";
 import { z } from "zod";
 
+import { consoleProcedures } from "./console.ts";
 import { customerChannel } from "./customer-channel.ts";
 import { operatorChannel } from "./operator-channel.ts";
 import { outbox } from "./outbox.ts";
@@ -12,6 +13,13 @@ export {
   ticketStatusSchema,
   ticketUrgencySchema,
 } from "./outbox.ts";
+
+export type {
+  Conversation,
+  ConversationMessage,
+  KnowledgeDocument,
+  Ticket,
+} from "./console.ts";
 
 export type { OutboxCommand } from "./outbox.ts";
 
@@ -24,6 +32,7 @@ export const contract = {
   customerChannel,
   operatorChannel,
   outbox,
+  console: consoleProcedures,
 };
 
 export type Contract = typeof contract;
