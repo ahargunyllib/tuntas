@@ -9,6 +9,8 @@ import { agentDecisionSchema, modelDecisionSchema } from "./policy.ts";
 import type { AgentDecision } from "./policy.ts";
 import type { AgentPrompt } from "./prompt.ts";
 
+export type AgentModel = Exclude<LanguageModel, string>;
+
 const MODEL_CALL_RETRIES = 2;
 
 const ERROR_TEXT_LIMIT = 500;
