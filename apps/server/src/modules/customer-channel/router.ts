@@ -13,6 +13,7 @@ export const customerChannelRouter = {
       );
 
       if (received.status === "accepted") {
+        context.wakeAgentRuns?.();
         context.log.set({
           conversation: { id: received.conversationId },
           message: { id: received.messageId },

@@ -6,6 +6,7 @@ import {
   ticketsTable,
 } from "@tuntas/db";
 import type {
+  DB,
   HandoffSummary,
   InsertAgentRun,
   SelectConversation,
@@ -51,19 +52,36 @@ const isDue = (quietMs: number) => sql`
   )
 `;
 
-export const lockDueConversation = async (
+const lockDue = async (
   tx: Transaction,
   quietMs: number,
-  conversationId: string
+  conversationId: string | undefined
 ) => {
   const [conversation] = await tx
     .select()
     .from(conversationsTable)
-    .where(and(eq(conversationsTable.id, conversationId), isDue(quietMs)))
+    .where(
+      conversationId === undefined
+        ? isDue(quietMs)
+        : and(eq(conversationsTable.id, conversationId), isDue(quietMs))
+    )
+    .orderBy(asc(conversationsTable.lastMessageAt))
+    .limit(1)
     .for("update", { skipLocked: true });
 
   return conversation;
 };
+
+export const lockNextDueConversation = async (
+  tx: Transaction,
+  quietMs: number
+) => await lockDue(tx, quietMs, undefined);
+
+export const lockDueConversation = async (
+  tx: Transaction,
+  quietMs: number,
+  conversationId: string
+) => await lockDue(tx, quietMs, conversationId);
 
 export const claimRun = async (
   tx: Transaction,
@@ -279,4 +297,11 @@ export const scheduleRetry = async (
       nextAttemptAt: sql`now() + make_interval(secs => ${retryInMs / 1000})`,
     })
     .where(eq(agentRunsTable.id, runId));
+};
+
+export const requeueInterruptedRuns = async (db: DB) => {
+  await db
+    .update(agentRunsTable)
+    .set({ status: "pending", attempts: sql`${agentRunsTable.attempts} - 1` })
+    .where(eq(agentRunsTable.status, "running"));
 };

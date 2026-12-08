@@ -9,6 +9,7 @@ import type { OutboxRelay } from "./modules/outbox/relay.ts";
 export interface ServerDependencies {
   db: DB;
   outboxRelay: OutboxRelay;
+  wakeAgentRuns: (() => void) | null;
 }
 
 export type ServerContext = EvlogOrpcContext &

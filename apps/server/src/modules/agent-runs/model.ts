@@ -1,3 +1,4 @@
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import type { LanguageModel } from "ai";
 import { Result } from "better-result";
@@ -30,6 +31,15 @@ export interface ModelAnswer {
 const openRouterMetadataSchema = z.object({
   openrouter: z.object({ usage: z.object({ cost: z.number() }) }),
 });
+
+export const createOpenRouterModel = (
+  apiKey: string,
+  modelId: string
+): AgentModel =>
+  createOpenRouter({ apiKey }).chat(modelId, {
+    usage: { include: true },
+    provider: { require_parameters: true },
+  });
 
 const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
 
