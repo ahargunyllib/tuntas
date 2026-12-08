@@ -1,13 +1,12 @@
 import { context, trace } from "@opentelemetry/api";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
-import { createORPCClient } from "@orpc/client";
-import { RPCLink } from "@orpc/client/fetch";
 import type { ServerClient } from "@tuntas/contracts";
 import { initLogger } from "evlog";
 import type { WideEvent } from "evlog";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { createApp } from "../src/app.ts";
+import { createHarness } from "./harness.ts";
 
 const events: WideEvent[] = [];
 
@@ -20,18 +19,16 @@ initLogger({
 
 new NodeTracerProvider().register();
 
-const app = createApp();
-
-const client: ServerClient = createORPCClient(
-  new RPCLink({
-    url: "http://localhost/rpc",
-    fetch: async (request) => await app.fetch(request),
-  })
-);
+const { app, clientFor, close } = createHarness();
+const client: ServerClient = clientFor();
 
 describe(createApp, () => {
   beforeEach(() => {
     events.length = 0;
+  });
+
+  afterAll(async () => {
+    await close();
   });
 
   it("answers the health check", async () => {
