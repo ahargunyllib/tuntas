@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
+  "ignore": ["apps/console/src/routeTree.gen.ts"],
   "workspaces": {
     "apps/server": {
       // Imported by the bundled @tuntas/contracts, so it must stay external (see vite.config.ts).

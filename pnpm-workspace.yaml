@@ -10,7 +10,10 @@ catalog:
   "@orpc/client": ^1.17.3
   "@orpc/contract": ^1.17.3
   "@orpc/server": ^1.17.3
+  "@orpc/tanstack-query": ^1.17.3
+  "@tanstack/react-query": ^5.108.2
   "@tanstack/react-router": ^1.171.0
+  "@tanstack/router-plugin": ^1.170.1
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
