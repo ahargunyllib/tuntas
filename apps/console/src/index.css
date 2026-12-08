@@ -1,0 +1,40 @@
+/* A few brand tokens from docs/brand/tokens.json, until the console has a design system. */
+:root {
+  --surface: #f6f5f1;
+  --ink: #1a1f1c;
+  --brand: #1d6b48;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #121513;
+    --ink: #eceeea;
+    --brand: #4fc48c;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 15px/22px var(--font-sans);
+}
+
+.page {
+  padding: 32px 16px;
+}
+
+.title {
+  margin: 0 0 16px;
+  color: var(--brand);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+
+.mono {
+  font: 400 13px/20px var(--font-mono);
+}
