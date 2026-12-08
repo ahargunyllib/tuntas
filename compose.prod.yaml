@@ -67,6 +67,9 @@ services:
     build: { context: ., target: discord-bot }
     environment:
       SERVER_URL: http://server:3000
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_QUEUE_CHANNEL_ID: ${DISCORD_QUEUE_CHANNEL_ID:-}
+      DISCORD_CHANNEL_CONNECTION_KEY: ${DISCORD_CHANNEL_CONNECTION_KEY:-}
     depends_on:
       server:
         condition: service_healthy

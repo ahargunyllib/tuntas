@@ -41,10 +41,12 @@ The bot uses three gateway intents: **Guilds**, **Guild Messages**, and **Messag
 | --- | --- |
 | `DISCORD_BOT_TOKEN` | The bot token from the developer portal. |
 | `DISCORD_QUEUE_CHANNEL_ID` | The ID of the queue channel, where ticket cards and threads go. |
-| `CHANNEL_CONNECTION_KEY` | The key of this bot's Channel connection. The bot sends it as `Authorization: Bearer <key>`, and the server finds the Business from it. |
+| `DISCORD_CHANNEL_CONNECTION_KEY` | The key of this bot's Channel connection. The bot sends it as `Authorization: Bearer <key>`, and the server finds the Business from it. |
 | `SERVER_URL` | The Tuntas server. Defaults to `http://localhost:3000`. |
 
-The bot checks these at startup and exits if one is missing.
+The first three are needed to connect. If any of them is missing or empty, the bot logs one `startup` warning that names them and stays idle until it is stopped, then exits 0. Production and `vp run dev` keep running before the Discord app exists. A value that is present but invalid, such as a queue channel ID that isn't a Discord ID, stops the bot at startup.
+
+In production, `compose.prod.yaml` passes the three variables from the server's `.env`, empty when they aren't set.
 
 ## Run it locally
 
@@ -53,7 +55,7 @@ cp apps/discord-bot/.env.example apps/discord-bot/.env   # then fill in the valu
 vp run dev                                               # every app, the bot included
 ```
 
-`vp run dev` in `apps/discord-bot` runs only the bot. It loads `.env` from the app folder when the file exists.
+`vp run dev` in `apps/discord-bot` runs only the bot. It loads `.env` from the app folder when the file exists. Without it, the bot stays idle.
 
 Until the server implements the operator channel ([#40](https://github.com/ahargunyllib/tuntas/issues/40)), it answers `NOT_IMPLEMENTED`. The bot logs each failed connection and keeps retrying.
 
@@ -69,6 +71,7 @@ The bot writes one wide event per unit of work with evlog ([ADR-011](../../docs/
 | `outbox_delivery` | Each command, with its ID, kind, and outcome |
 | `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and the outcome |
 | `thread_message` | Each Operator message in a ticket thread, with its IDs and where it went |
+| `startup` | Only when Discord isn't configured, with the missing variables |
 | `shutdown` | Shutdown, with the signal |
 
 Events carry IDs and outcomes only, never message text or names.
