@@ -44,3 +44,41 @@ jobs:
           source: .
           files: docker-bake.hcl
           push: true
+
+  # Runs infra/deploy.yml against the VPS. Skipped until the DEPLOY_HOST variable is set.
+  # Setup: infra/README.md, "Deploy from GitHub Actions".
+  deploy:
+    name: Deploy
+    needs: images
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://tuntas.ahargunyllib.dev
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: cachix/install-nix-action@v32.1.0
+      - name: Configure SSH, the vault password, and the inventory
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$ANSIBLE_VAULT_PASSWORD" > .vault-password
+          chmod 600 .vault-password
+          printf '[vps]\ntuntas ansible_host=%s\n' "$DEPLOY_HOST" > inventory/hosts.ini
+      - name: Deploy
+        env:
+          TAG: sha-${{ github.event.workflow_run.head_sha }}
+        run: nix develop --command ansible-playbook deploy.yml --vault-password-file .vault-password -e "tuntas_tag=$TAG"

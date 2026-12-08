@@ -33,10 +33,10 @@
         shell: /bin/bash
         password_lock: true
 
-    - name: Authorize the deploy SSH key
+    - name: Authorize the deploy SSH keys
       ansible.posix.authorized_key:
         user: "{{ deploy_user }}"
-        key: "{{ lookup('ansible.builtin.file', deploy_ssh_public_key_file | expanduser) }}"
+        key: "{{ deploy_authorized_keys }}"
         exclusive: true
 
     - name: Allow passwordless sudo for the deploy user

@@ -10,6 +10,12 @@
     ansible_user: "{{ deploy_user }}"
 
   tasks:
+    - name: Sync the deploy SSH keys
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ deploy_authorized_keys }}"
+        exclusive: true
+
     - name: Install base packages
       ansible.builtin.apt:
         name:

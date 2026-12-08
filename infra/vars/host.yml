@@ -3,7 +3,14 @@
 bootstrap_user: root
 
 deploy_user: deploy
+# Keys that may log in as the deploy user: yours, plus every public key in infra/keys/
+# (such as the GitHub Actions deploy key). Any other key is removed.
 deploy_ssh_public_key_file: ~/.ssh/id_ed25519.pub
+deploy_authorized_keys: |
+  {{ lookup('ansible.builtin.file', deploy_ssh_public_key_file | expanduser) }}
+  {% for key_file in query('ansible.builtin.fileglob', playbook_dir ~ '/../keys/*.pub') %}
+  {{ lookup('ansible.builtin.file', key_file) }}
+  {% endfor %}
 
 host_timezone: Etc/UTC
 

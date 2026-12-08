@@ -1,6 +1,6 @@
 # infra
 
-Ansible that turns a fresh Ubuntu 26.04 VPS into a hardened Docker host for Tuntas ([ADR-013](../docs/adr/0013-single-vps-with-ansible-and-compose.md)). It provisions the host only. It does not deploy the app.
+Ansible for the Tuntas VPS ([ADR-013](../docs/adr/0013-single-vps-with-ansible-and-compose.md)). `main.yml` turns a fresh Ubuntu 26.04 VPS into a hardened Docker host. `deploy.yml` runs the app on it with the images CI pushed to GHCR.
 
 ## What it does
 
@@ -9,6 +9,7 @@ Ansible that turns a fresh Ubuntu 26.04 VPS into a hardened Docker host for Tunt
 | `00-bootstrap.yml` | `root` (`bootstrap_user`) | Creates `deploy` with your SSH key and passwordless sudo. Skips once root login is off. |
 | `01-hardening.yml` | `deploy` | SSH: keys only, no root, only `deploy`. UFW: deny incoming except 22 (rate-limited), 80, 443. fail2ban for SSH. Security updates every day, rebooting at 03:00 WIB when needed. UTC, journal capped at 500 MB, 2 GB swap if none. |
 | `02-docker.yml` | `deploy` | Docker Engine and the Compose plugin from Docker's apt repository. Rotated container logs. `deploy` in the `docker` group. |
+| `03-deploy.yml` (`deploy.yml`) | `deploy` | Copies `compose.prod.yaml` and writes `.env` to `/opt/tuntas`, pulls, starts the stack (migrations first), waits for the server, checks the site, and prunes images older than 3 days. |
 
 ## Setup
 
@@ -24,7 +25,7 @@ Without Nix: `pipx install --include-deps ansible && pipx install ansible-lint`.
 
 ## Provision a new VPS
 
-1. Create the VPS with Ubuntu 26.04 and your SSH key (`~/.ssh/id_ed25519.pub`, or set `deploy_ssh_public_key_file`) on `root`. If the provider gives a sudo user such as `ubuntu`, set `bootstrap_user`.
+1. Create the VPS with Ubuntu 26.04 and your SSH key (`~/.ssh/id_ed25519.pub`, or set `deploy_ssh_public_key_file`) on `root`. Other keys allowed to log in as `deploy` go in `keys/`. If the provider gives a sudo user such as `ubuntu`, set `bootstrap_user`.
 2. In Cloudflare, add an `A` record (and `AAAA` if the VPS has IPv6) for `tuntas` pointing at the VPS. Use **DNS only**, not proxied.
 3. Run:
 
@@ -38,10 +39,46 @@ The playbooks can run again at any time. On later runs, the first task reports r
 
 Defaults live in `vars/host.yml`. Override them per host in `inventory/hosts.ini`.
 
+## Deploy
+
+App secrets live in `vars/secrets.yml`, committed encrypted with ansible-vault. The vault password stays out of git, in `.vault-password` here and in the `ANSIBLE_VAULT_PASSWORD` secret.
+
+```bash
+# Once: pick a vault password, then create the encrypted secrets file and commit it.
+openssl rand -base64 32 > .vault-password
+cp vars/secrets.example.yml vars/secrets.yml        # fill in real values
+ansible-vault encrypt --vault-password-file .vault-password vars/secrets.yml
+
+# Deploy latest, or a given commit (also how to roll back):
+ansible-playbook deploy.yml --vault-password-file .vault-password
+ansible-playbook deploy.yml --vault-password-file .vault-password -e tuntas_tag=sha-<commit>
+```
+
+Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars/secrets.yml`. CI fails if `vars/secrets.yml` is ever committed unencrypted. If that happens, rotate every value in it.
+
+### Deploy from GitHub Actions
+
+After CI passes on `main`, `release.yml` pushes the images and runs `deploy.yml` with that commit's tag. The deploy job is skipped until `DEPLOY_HOST` is set. One-time setup:
+
+```bash
+ssh-keygen -t ed25519 -N '' -C github-actions -f /tmp/tuntas-ci   # a key only CI uses
+cp /tmp/tuntas-ci.pub keys/github-actions.pub                     # commit it, then:
+ansible-playbook main.yml                                         # installs it on the host
+
+gh secret set DEPLOY_SSH_KEY --env production < /tmp/tuntas-ci
+ssh-keyscan -t ed25519 <ip> | gh secret set DEPLOY_KNOWN_HOSTS --env production
+gh secret set ANSIBLE_VAULT_PASSWORD --env production < .vault-password
+gh variable set DEPLOY_HOST --body <ip>
+rm /tmp/tuntas-ci /tmp/tuntas-ci.pub
+```
+
+Check the `ssh-keyscan` output against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host, so CI trusts the right key. Revoke CI by deleting `keys/github-actions.pub` and running `main.yml`.
+
 ## Things to know
 
 - **Docker-published ports bypass UFW.** Only Caddy may publish ports (80 and 443). Other services stay on the Compose network. Never publish PostgreSQL.
-- **`deploy` is root-equivalent** (passwordless sudo and the `docker` group). Guard its key.
+- **`deploy` is root-equivalent** (passwordless sudo and the `docker` group). Guard every key in `keys/`, including the CI key in GitHub.
+- **GHCR packages start private.** After the first release, make each `tuntas-*` package public, or the pull fails.
 - **Docker doesn't update automatically.** Its packages are outside Ubuntu's security pocket, and an update restarts every container. Run `sudo apt upgrade` by hand.
 - **Lost the key?** Use the provider's web console to log in and fix `~deploy/.ssh/authorized_keys`.
 
@@ -57,6 +94,6 @@ orb list   # put the machine's IP in inventory/hosts.ini
 ansible-playbook main.yml
 ```
 
-OrbStack machines share the host's kernel and already have swap, so the swap step is skipped there. Delete the machine with `orb delete tuntas-test`.
+OrbStack machines share the host's kernel and already have swap, so the swap step is skipped there. To deploy images built locally instead of pulling them, load them with `docker save … | ssh deploy@<ip> docker load` and run `deploy.yml -e deploy_pull=false -e site_address=localhost -e deploy_check_site=false`. Delete the machine with `orb delete tuntas-test`.
 
 CI runs the syntax check and `ansible-lint` when `infra/` changes (`.github/workflows/infra.yml`).

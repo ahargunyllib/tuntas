@@ -1,0 +1,3 @@
+---
+- name: Deploy
+  ansible.builtin.import_playbook: playbooks/03-deploy.yml
