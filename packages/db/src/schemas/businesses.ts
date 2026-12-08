@@ -9,4 +9,5 @@ export const businessesTable = pgTable("businesses", (t) => ({
 }));
 
 export type SelectBusiness = typeof businessesTable.$inferSelect;
+
 export type InsertBusiness = typeof businessesTable.$inferInsert;

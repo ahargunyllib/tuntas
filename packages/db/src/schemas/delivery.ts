@@ -2,6 +2,7 @@ import { index, primaryKey, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { businessesTable } from "./businesses.ts";
 import { CHANNELS, id, pgTable, timestamps, timestamptz } from "./table.ts";
+import type { JsonObject } from "./table.ts";
 
 export const channelConnectionsTable = pgTable(
   "channel_connections",
@@ -25,6 +26,7 @@ export const channelConnectionsTable = pgTable(
 
 export type SelectChannelConnection =
   typeof channelConnectionsTable.$inferSelect;
+
 export type InsertChannelConnection =
   typeof channelConnectionsTable.$inferInsert;
 
@@ -50,6 +52,7 @@ export const channelRefsTable = pgTable(
 );
 
 export type SelectChannelRef = typeof channelRefsTable.$inferSelect;
+
 export type InsertChannelRef = typeof channelRefsTable.$inferInsert;
 
 export const OUTBOX_STATUSES = ["pending", "sent", "failed"] as const;
@@ -64,7 +67,7 @@ export const outboxCommandsTable = pgTable(
       .references(() => businessesTable.id),
     channel: t.text({ enum: CHANNELS }).notNull(),
     kind: t.text().notNull(),
-    payload: t.jsonb().$type<Record<string, unknown>>().notNull(),
+    payload: t.jsonb().$type<JsonObject>().notNull(),
     status: t.text({ enum: OUTBOX_STATUSES }).notNull().default("pending"),
     attempts: t.integer().notNull().default(0),
     availableAt: timestamptz().notNull().defaultNow(),
@@ -83,4 +86,5 @@ export const outboxCommandsTable = pgTable(
 );
 
 export type SelectOutboxCommand = typeof outboxCommandsTable.$inferSelect;
+
 export type InsertOutboxCommand = typeof outboxCommandsTable.$inferInsert;

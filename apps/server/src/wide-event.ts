@@ -8,8 +8,10 @@ export const logRefusalsAsWarnings = ({ event }: EnrichContext) => {
   if (!clientErrorStatus.safeParse(event.status).success) {
     return;
   }
+
   event.level = "warn";
   const error = loggedError.safeParse(event.error);
+
   if (error.success) {
     event.error = { ...error.data, cause: undefined };
   }

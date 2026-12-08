@@ -30,6 +30,7 @@ export const ServerStatusContainer = () => {
       </p>
     );
   }
+
   if (ping.isError) {
     return (
       <Alert className="max-w-xl" variant="destructive">
@@ -39,6 +40,7 @@ export const ServerStatusContainer = () => {
       </Alert>
     );
   }
+
   return (
     <Card className="max-w-xl">
       <CardHeader>

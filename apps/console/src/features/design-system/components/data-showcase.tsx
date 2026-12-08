@@ -123,6 +123,7 @@ const columns: DataTableColumnDef<KnowledgeDocument>[] = [
     header: "Status",
     cell: ({ row }) => {
       const badge = statusBadge[row.original.status];
+
       return <Badge variant={badge.variant}>{badge.label}</Badge>;
     },
   },

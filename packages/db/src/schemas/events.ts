@@ -2,6 +2,7 @@ import { index } from "drizzle-orm/pg-core";
 
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamptz } from "./table.ts";
+import type { JsonObject } from "./table.ts";
 
 export const eventsTable = pgTable(
   "events",
@@ -13,7 +14,7 @@ export const eventsTable = pgTable(
       .references(() => businessesTable.id),
     type: t.text().notNull(),
     subjectId: t.text().notNull(),
-    data: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    data: t.jsonb().$type<JsonObject>().notNull().default({}),
     occurredAt: timestamptz().notNull().defaultNow(),
   }),
   (table) => [
@@ -23,4 +24,5 @@ export const eventsTable = pgTable(
 );
 
 export type SelectEvent = typeof eventsTable.$inferSelect;
+
 export type InsertEvent = typeof eventsTable.$inferInsert;

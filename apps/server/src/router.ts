@@ -9,6 +9,7 @@ export const router = os.router({
   system: {
     ping: os.system.ping.handler(({ input, context }) => {
       context.log.set({ ping: { from: input.from } });
+
       return { ok: true as const, serverTime: new Date().toISOString() };
     }),
   },

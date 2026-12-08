@@ -9,6 +9,16 @@ export const CUSTOMER_CHANNELS = ["telegram"] as const;
 export const OPERATOR_CHANNELS = ["discord"] as const;
 export const CHANNELS = [...CUSTOMER_CHANNELS, ...OPERATOR_CHANNELS] as const;
 
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
+export type JsonObject = Record<string, JsonValue>;
+
 export const id = (kind: IdKind) =>
   text()
     .primaryKey()

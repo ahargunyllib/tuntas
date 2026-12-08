@@ -12,6 +12,7 @@ export const TICKET_STATUSES = [
   "resolved",
   "closed",
 ] as const;
+
 export const TICKET_URGENCIES = ["low", "normal", "high"] as const;
 
 export interface HandoffSummary {
@@ -55,4 +56,5 @@ export const ticketsTable = pgTable(
 );
 
 export type SelectTicket = typeof ticketsTable.$inferSelect;
+
 export type InsertTicket = typeof ticketsTable.$inferInsert;

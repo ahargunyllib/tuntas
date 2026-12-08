@@ -21,6 +21,7 @@ export const createApp = () => {
       prefix: RPC_PREFIX,
       context: { log: c.get("log") },
     });
+
     return matched
       ? c.newResponse(response.body, response)
       : await c.notFound();

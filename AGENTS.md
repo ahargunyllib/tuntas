@@ -49,6 +49,10 @@ Single context: `GLOSSARY.md`, `docs/product.md`, and `docs/adr/`. ADRs keep the
 
 Code carries no comments ([ADR-010](docs/adr/0010-no-code-comments.md)); the `tuntas/no-comments` lint rule enforces it. Put the reason in a name, an ADR, `GLOSSARY.md`, or an issue. See `docs/agents/comments.md`.
 
+## Lint
+
+Ultracite plus the vendored anti-slop rules ([ADR-014](docs/adr/0014-anti-slop-lint-rules.md)). Parse outside data with Zod instead of `typeof` checks, `unknown` parameters, or `Record<string, unknown>`. Don't edit `scripts/lint/anti-slop/` without updating its `UPSTREAM.md`.
+
 ## Testing
 
 Tests live in each package's `tests/` folder. Database tests run against real PostgreSQL (`vp run db:up`), never a mock. See `docs/agents/testing.md`.

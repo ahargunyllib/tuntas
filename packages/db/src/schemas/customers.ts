@@ -26,4 +26,5 @@ export const customersTable = pgTable(
 );
 
 export type SelectCustomer = typeof customersTable.$inferSelect;
+
 export type InsertCustomer = typeof customersTable.$inferInsert;

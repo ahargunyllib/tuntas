@@ -12,6 +12,7 @@ export const isTheme = (value: unknown): value is Theme =>
 const readStoredTheme = (): Theme => {
   try {
     const stored = localStorage.getItem(storageKey);
+
     return isTheme(stored) ? stored : "system";
   } catch {
     return "system";
@@ -21,6 +22,7 @@ const readStoredTheme = (): Theme => {
 const tryStoreTheme = (theme: Theme): boolean => {
   try {
     localStorage.setItem(storageKey, theme);
+
     return true;
   } catch {
     return false;
@@ -31,6 +33,7 @@ const applyTheme = (theme: Theme) => {
   const dark =
     theme === "dark" ||
     (theme === "system" && window.matchMedia(darkQuery).matches);
+
   document.documentElement.classList.toggle("dark", dark);
 };
 
@@ -47,10 +50,13 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     applyTheme(theme);
     const media = window.matchMedia(darkQuery);
+
     const onChange = () => {
       applyTheme(theme);
     };
+
     media.addEventListener("change", onChange);
+
     return () => {
       media.removeEventListener("change", onChange);
     };
@@ -72,8 +78,10 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
 export const useTheme = () => {
   const context = use(ThemeContext);
+
   if (!context) {
     throw new Error("useTheme must be used inside ThemeProvider.");
   }
+
   return context;
 };

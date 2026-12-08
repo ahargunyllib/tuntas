@@ -11,6 +11,7 @@ export const AGENT_RUN_STATUSES = [
   "succeeded",
   "failed",
 ] as const;
+
 export const AGENT_DECISIONS = ["reply", "escalate"] as const;
 
 export const agentRunsTable = pgTable(
@@ -53,4 +54,5 @@ export const agentRunsTable = pgTable(
 );
 
 export type SelectAgentRun = typeof agentRunsTable.$inferSelect;
+
 export type InsertAgentRun = typeof agentRunsTable.$inferInsert;

@@ -26,4 +26,5 @@ export const operatorsTable = pgTable(
 );
 
 export type SelectOperator = typeof operatorsTable.$inferSelect;
+
 export type InsertOperator = typeof operatorsTable.$inferInsert;

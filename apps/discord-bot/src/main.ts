@@ -21,12 +21,15 @@ const MAX_ATTEMPTS = 30;
 const waitForServer = async (attempt = 1): Promise<string> => {
   try {
     const { serverTime } = await server.system.ping({ from: "discord-bot" });
+
     return serverTime;
   } catch (error) {
     if (attempt >= MAX_ATTEMPTS) {
       throw error;
     }
+
     await setTimeout(RETRY_DELAY_MS);
+
     return await waitForServer(attempt + 1);
   }
 };
