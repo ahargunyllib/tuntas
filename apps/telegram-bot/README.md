@@ -1,0 +1,41 @@
+# telegram-bot
+
+The **Channel adapter** for Telegram, the first **Customer channel** ([ADR-006](../../docs/adr/0006-channel-adapter-interface.md), [ADR-009](../../docs/adr/0009-grammy-and-discord-js.md)). One process serves one **Channel connection**: one Business's Telegram bot.
+
+- A Customer's private text message goes to `customerChannel.receiveMessage`. `/start` and other kinds of messages are ignored.
+- `outbox.stream` delivers **Outbox commands**. The bot sends each `send_message` to the Customer's chat and acknowledges it with `outbox.ack`.
+- It receives updates by long polling, so it needs no public URL ([ADR-003](../../docs/adr/0003-one-app-per-process.md)).
+
+## Environment
+
+| Variable | What |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | The token BotFather gives the bot. |
+| `CHANNEL_CONNECTION_KEY` | The Channel connection's key, sent as `Authorization: Bearer <key>`. In production, `compose.prod.yaml` fills it from `TELEGRAM_CHANNEL_CONNECTION_KEY`. |
+| `SERVER_URL` | The server's base URL. Defaults to `http://localhost:3000`. |
+
+Without the token or the key (missing or blank), the bot logs one warning and stays idle until it is stopped, so a deploy without them keeps running. A token that is present but malformed stops it at startup.
+
+## Get a bot token
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`.
+2. Give the bot a name, then a username that ends in `bot`.
+3. BotFather replies with the token, such as `123456789:AA…`. Keep it secret. `/revoke` replaces it.
+
+Use one bot per environment. Telegram lets only one process poll a token, so a second copy fails with `409: Conflict`.
+
+## Run it locally
+
+1. Copy `.env.example` to `.env` in `apps/telegram-bot` (it is gitignored), and fill in the token and the connection key the server's seed prints for the Telegram channel.
+2. Run `vp run dev` from the repository root. The bot reloads when `.env` changes.
+3. The bot prints `telegram-bot polling as @<username>`. Message it from your Telegram account to send a Customer message.
+
+## How it fails
+
+- **The server can't take a message:** the bot retries twice, then stops without confirming the update and exits. After a restart Telegram delivers the update again, and the server answers `duplicate` for a message it already stored.
+- **The server rejects a message** (a 4xx other than 401): the bot logs it and moves on.
+- **Sending a reply fails:** a rate limit longer than 5 seconds, a network error, or a Telegram 5xx is acknowledged as retryable. Anything else, such as a Customer who blocked the bot, is permanent.
+- **The stream drops:** the bot reconnects after 1 second, doubling up to 30 seconds while the server stays unreachable.
+- **`SIGTERM`:** the bot stops polling and closes the stream. A reply already being sent may finish and be acknowledged. The process exits within 8 seconds.
+
+Each received message, delivery, and stream connection logs one wide event ([ADR-011](../../docs/adr/0011-evlog-wide-events.md)), without message text or names.

@@ -46,6 +46,10 @@ const antiSlopRules = {
   "anti-slop/require-safety-comment-for-type-assertion": "off",
 } as const;
 
+const rulesThatMistakeTaggedErrorFactoriesForThrows = {
+  "unicorn/throw-new-error": "off",
+} as const;
+
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
@@ -65,6 +69,7 @@ export default defineConfig({
       "tuntas/no-comments": "error",
       "promise/prefer-await-to-then": "error",
       ...antiSlopRules,
+      ...rulesThatMistakeTaggedErrorFactoriesForThrows,
     },
     options: { typeAware: true, typeCheck: true },
     extends: [core, vitest],
