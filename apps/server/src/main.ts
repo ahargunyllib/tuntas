@@ -8,6 +8,7 @@ import { Pool } from "pg";
 import { z } from "zod";
 
 import { createApp } from "./app.ts";
+import { issueConsoleBusinessKeys } from "./connection-keys.ts";
 import { migrateDatabase } from "./migrate.ts";
 import { createOpenRouterModel } from "./modules/agent-runs/model.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
@@ -15,7 +16,6 @@ import { findSeededBusiness } from "./modules/console/business.ts";
 import { startIdleCloseWorker } from "./modules/conversations/service.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
-import { seedDatabase } from "./seed.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
 
@@ -184,13 +184,34 @@ const migrate = async () => {
   console.log("Migrations applied.");
 };
 
-const seed = async () => {
+const connectionKeys = async () => {
   const env = z
     .object({ DATABASE_URL: z.url().default(LOCAL_DATABASE_URL) })
     .parse(process.env);
 
-  const { businessId, keys } = await seedDatabase(env.DATABASE_URL);
-  console.log(`Seeded business ${businessId}. Connection keys, shown once:`);
+  const businessName = z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .parse(process.argv[3]);
+
+  const issued = await issueConsoleBusinessKeys(env.DATABASE_URL, businessName);
+
+  if (issued.isErr()) {
+    console.error(
+      `${issued.error.message}. Run it again with the name: connection-keys "<business name>"`
+    );
+    process.exitCode = 1;
+
+    return;
+  }
+
+  const { business, created, keys } = issued.value;
+  console.log(
+    `${created ? "Created" : "Using"} Business "${business.name}" (${business.id}).`
+  );
+  console.log("New connection keys, shown once. The old keys stop working:");
   console.log(`  telegram: ${keys.telegram}`);
   console.log(`  discord:  ${keys.discord}`);
 };
@@ -201,8 +222,8 @@ switch (process.argv[2]) {
     break;
   }
 
-  case "seed": {
-    await seed();
+  case "connection-keys": {
+    await connectionKeys();
     break;
   }
 

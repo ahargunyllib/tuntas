@@ -1,10 +1,11 @@
 import { os, ORPCError } from "@orpc/server";
-import type { DB, SelectBusiness } from "@tuntas/db";
+import type { SelectBusiness } from "@tuntas/db";
 
 import type { ServerContext } from "../../orpc.ts";
+import type { Executor } from "../../shared/database.ts";
 
 export type FindConsoleBusiness = (
-  db: DB
+  db: Executor
 ) => Promise<SelectBusiness | undefined>;
 
 export const findSeededBusiness: FindConsoleBusiness = async (db) =>
