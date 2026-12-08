@@ -56,3 +56,8 @@ Tests live in each package's `tests/` folder. Database tests run against real Po
 ## Observability
 
 The server logs one evlog wide event per unit of work ([ADR-011](docs/adr/0011-evlog-wide-events.md)). Add context with `context.log.set(...)`; never log message bodies, prompts, or AI output. See `docs/agents/observability.md`.
+
+## Architecture
+
+- Server: modules by domain under `apps/server/src/modules/<module>/`, with handler → service → repository. See `docs/agents/backend-architecture.md`.
+- Console: tedx-2026 layout, `routes → features → shared`, with containers that fetch and components that render. See `docs/agents/frontend-architecture.md`.
