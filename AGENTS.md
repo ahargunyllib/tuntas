@@ -30,3 +30,17 @@ Run `vp toolchain` to show versions and relationships in the active Vite+ releas
 ## Releases
 
 Branch from `main` and merge back to `main`. A pull request carries a `type(scope): …` title. There are no changesets: versions stay at `0.1.0`. See `docs/engineering/releases.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on `ahargunyllib/tuntas`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Triage uses the five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single context: `GLOSSARY.md`, `docs/product.md`, and `docs/adr/`. ADRs keep the ADR-001 format. See `docs/agents/domain.md`.
