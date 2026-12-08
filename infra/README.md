@@ -54,7 +54,18 @@ ansible-playbook deploy.yml --vault-password-file .vault-password
 ansible-playbook deploy.yml --vault-password-file .vault-password -e tuntas_tag=sha-<commit>
 ```
 
-Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars/secrets.yml`. CI fails if `vars/secrets.yml` is ever committed unencrypted. If that happens, rotate every value in it.
+Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars/secrets.yml`. Only `postgres_password` is required. The rest are optional, and `templates/app.env.j2` writes each one left out as empty:
+
+| Variable in `secrets.yml` | `.env` on the host | Without it |
+| --- | --- | --- |
+| `postgres_password` | `POSTGRES_PASSWORD` | The deploy fails. |
+| `openrouter_api_key` | `OPENROUTER_API_KEY` | The server runs without Agent runs. |
+| `telegram_bot_token`, `telegram_channel_connection_key` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_CONNECTION_KEY` | The Telegram bot stays idle. |
+| `discord_bot_token`, `discord_queue_channel_id`, `discord_channel_connection_key` | `DISCORD_BOT_TOKEN`, `DISCORD_QUEUE_CHANNEL_ID`, `DISCORD_CHANNEL_CONNECTION_KEY` | The Discord bot stays idle. |
+
+The connection keys come from the server's seed command, which creates a Business with a Telegram and a Discord Channel Connection and prints both keys once. Run it once, in `/opt/tuntas`: `docker compose run --rm migrate node dist/main.mjs seed`. Each run creates another Business. Quote `discord_queue_channel_id` in YAML. A Discord queue channel ID that is set but isn't a Discord ID stops the Discord bot from starting.
+
+CI fails if `vars/secrets.yml` is ever committed unencrypted. If that happens, rotate every value in it.
 
 ### Deploy from GitHub Actions
 
