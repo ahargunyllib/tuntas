@@ -24,6 +24,7 @@
     "@orpc/server": "catalog:",
     "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",
+    "ai": "catalog:",
     "better-result": "catalog:",
     "drizzle-orm": "catalog:",
     "evlog": "catalog:",

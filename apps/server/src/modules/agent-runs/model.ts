@@ -1,0 +1,98 @@
+import { generateText, NoObjectGeneratedError, Output } from "ai";
+import type { LanguageModel } from "ai";
+import { Result } from "better-result";
+import { z } from "zod";
+
+import { InvalidDecision, ModelCallFailed, RunTimedOut } from "./errors.ts";
+import type { DecideError } from "./errors.ts";
+import { agentDecisionSchema, modelDecisionSchema } from "./policy.ts";
+import type { AgentDecision } from "./policy.ts";
+import type { AgentPrompt } from "./prompt.ts";
+
+const MODEL_CALL_RETRIES = 2;
+
+const ERROR_TEXT_LIMIT = 500;
+
+export interface ModelUsage {
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costUsd: number | null;
+}
+
+export interface ModelAnswer {
+  decision: AgentDecision;
+  usage: ModelUsage;
+}
+
+const openRouterMetadataSchema = z.object({
+  openrouter: z.object({ usage: z.object({ cost: z.number() }) }),
+});
+
+const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
+
+const toDecideError = (
+  cause: unknown,
+  timedOut: boolean,
+  timeoutMs: number
+) => {
+  if (timedOut) {
+    return new RunTimedOut({ message: `No decision within ${timeoutMs} ms` });
+  }
+
+  const message = truncated(
+    z.instanceof(Error).safeParse(cause).data?.message ?? "Model call failed"
+  );
+
+  return NoObjectGeneratedError.isInstance(cause)
+    ? new InvalidDecision({ message })
+    : new ModelCallFailed({ cause, message });
+};
+
+export const decide = async (
+  model: LanguageModel,
+  prompt: AgentPrompt,
+  signal: AbortSignal,
+  timeoutMs: number
+): Promise<Result<ModelAnswer, DecideError>> => {
+  const timeout = AbortSignal.timeout(timeoutMs);
+
+  const generated = await Result.tryPromise({
+    try: async () =>
+      await generateText({
+        model,
+        instructions: prompt.instructions,
+        messages: prompt.messages,
+        output: Output.object({ schema: modelDecisionSchema }),
+        maxRetries: MODEL_CALL_RETRIES,
+        abortSignal: AbortSignal.any([signal, timeout]),
+        telemetry: {
+          functionId: "agent_run",
+          recordInputs: false,
+          recordOutputs: false,
+        },
+      }),
+    catch: (cause) => toDecideError(cause, timeout.aborted, timeoutMs),
+  });
+
+  return generated.andThen((result) => {
+    const usage: ModelUsage = {
+      model: result.finalStep.response.modelId,
+      inputTokens: result.usage.inputTokens ?? null,
+      outputTokens: result.usage.outputTokens ?? null,
+      costUsd:
+        openRouterMetadataSchema.safeParse(result.finalStep.providerMetadata)
+          .data?.openrouter.usage.cost ?? null,
+    };
+
+    const decision = agentDecisionSchema.safeParse(result.output);
+
+    return decision.success
+      ? Result.ok({ decision: decision.data, usage })
+      : Result.err(
+          new InvalidDecision({
+            message: truncated(z.prettifyError(decision.error)),
+          })
+        );
+  });
+};
