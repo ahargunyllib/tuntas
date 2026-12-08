@@ -12,7 +12,7 @@
     "db:generate": "vp run --no-cache --filter @tuntas/db db:generate",
     "db:migrate": "vp run --no-cache --filter @tuntas/db db:migrate",
     "db:studio": "vp run --no-cache --filter @tuntas/db db:studio",
-    "db:seed": "vp run --no-cache --filter server seed"
+    "db:keys": "vp run --no-cache --filter server connection-keys"
   },
   "devDependencies": {
     "knip": "catalog:",

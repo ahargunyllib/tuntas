@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vpx --watch src/main.ts",
-    "seed": "vpx src/main.ts seed",
+    "connection-keys": "vpx src/main.ts connection-keys \"Toko Contoh\"",
     "build": "vp pack",
     "start": "node --enable-source-maps dist/main.mjs",
     "test": "vp test",

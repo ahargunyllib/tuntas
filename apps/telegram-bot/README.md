@@ -26,7 +26,7 @@ Use one bot per environment. Telegram lets only one process poll a token, so a s
 
 ## Run it locally
 
-1. Copy `.env.example` to `.env` in `apps/telegram-bot` (it is gitignored), and fill in the token and the connection key the server's seed prints for the Telegram channel.
+1. Copy `.env.example` to `.env` in `apps/telegram-bot` (it is gitignored), and fill in the token and the Telegram connection key that `vp run db:keys` prints.
 2. Run `vp run dev` from the repository root. The bot reloads when `.env` changes.
 3. The bot prints `telegram-bot polling as @<username>`. Message it from your Telegram account to send a Customer message.
 

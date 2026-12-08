@@ -63,7 +63,13 @@ Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars
 | `telegram_bot_token`, `telegram_channel_connection_key` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_CONNECTION_KEY` | The Telegram bot stays idle. |
 | `discord_bot_token`, `discord_queue_channel_id`, `discord_channel_connection_key` | `DISCORD_BOT_TOKEN`, `DISCORD_QUEUE_CHANNEL_ID`, `DISCORD_CHANNEL_CONNECTION_KEY` | The Discord bot stays idle. |
 
-The connection keys come from the server's seed command, which creates a Business with a Telegram and a Discord Channel Connection and prints both keys once. Run it once, in `/opt/tuntas`: `docker compose run --rm migrate node dist/main.mjs seed`. Each run creates another Business. Quote `discord_queue_channel_id` in YAML. A Discord queue channel ID that is set but isn't a Discord ID stops the Discord bot from starting.
+The connection keys come from the server's `connection-keys` command. Run it in `/opt/tuntas`:
+
+```bash
+docker compose run --rm migrate node dist/main.mjs connection-keys "<business name>"
+```
+
+It creates the Business with that name only when none exists; otherwise it uses the Business the console shows and ignores the name. It prints new Telegram and Discord keys once, and the old keys stop working, so put both in the vault and deploy. Running it again is safe, but every run replaces the keys the bots use. Quote `discord_queue_channel_id` in YAML. A Discord queue channel ID that is set but isn't a Discord ID stops the Discord bot from starting.
 
 CI fails if `vars/secrets.yml` is ever committed unencrypted. If that happens, rotate every value in it.
 
