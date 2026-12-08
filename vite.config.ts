@@ -8,6 +8,11 @@ const generatedFiles = [
   "packages/db/migrations/**",
 ];
 
+const vendoredShadcnFiles = [
+  "apps/console/src/shared/components/ui/**",
+  "apps/console/src/shared/hooks/use-mobile.ts",
+];
+
 const ignorePatterns = [
   ...(core.ignorePatterns ?? []),
   ...(ultracite.ignorePatterns ?? []),
@@ -33,7 +38,7 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
     extends: [core, vitest],
-    ignorePatterns,
+    ignorePatterns: [...ignorePatterns, ...vendoredShadcnFiles],
   },
   run: {
     cache: true,

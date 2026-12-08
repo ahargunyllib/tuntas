@@ -3,6 +3,10 @@
   "ignoreExportsUsedInFile": true,
   "ignore": ["apps/console/src/routeTree.gen.ts"],
   "workspaces": {
+    "apps/console": {
+      // shadcn/ui components, kept whole even where unused (see ADR-012).
+      "entry": ["src/shared/components/ui/*.tsx"],
+    },
     "apps/server": {
       // Imported by the bundled @tuntas/contracts, so it must stay external (see vite.config.ts).
       "ignoreDependencies": ["@orpc/contract"],

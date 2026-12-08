@@ -18,6 +18,7 @@ apps/console/src/
 │       └── utils/        # pure helpers: formatters, mappers
 └── shared/
     ├── components/
+    │   └── ui/           # shadcn/ui primitives, added with the shadcn CLI (ADR-012)
     ├── hooks/
     └── lib/              # orpc client, query client
 ```
@@ -26,6 +27,7 @@ apps/console/src/
 - Dependency direction: `routes → features → shared`. `shared/` never imports from `features/` or `routes/`, and a feature doesn't import another feature's internals. Move code used by two features to `shared/`.
 - Inside a feature, import with relative paths (`../components/tickets-table`). Across folders, import with `@/` (`@/features/tickets/containers/tickets-table-container`).
 - File and folder names are kebab-case.
+- Build UI from `@/shared/components/ui` and the brand utilities in `index.css` (`bg-surface-raised`, `text-title`). Add a missing primitive with the shadcn CLI, as `shared/components/ui/README.md` describes.
 
 ## Routes
 
