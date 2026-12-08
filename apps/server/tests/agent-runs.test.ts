@@ -11,6 +11,7 @@ import {
   ticketsTable,
 } from "@tuntas/db";
 import type { BusinessId, ConversationId, SelectMessage } from "@tuntas/db";
+import { testDatabaseUrl } from "@tuntas/db/testing";
 import { asc, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import type { WideEvent } from "evlog";
@@ -37,11 +38,7 @@ import {
   REPLY,
 } from "./fake-model.ts";
 
-const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgres://tuntas@localhost:5432/tuntas_test";
-
-const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 4 });
+const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
 const db = createDB(pool);
 
 const events: WideEvent[] = [];

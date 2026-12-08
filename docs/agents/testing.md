@@ -8,7 +8,7 @@ Tests protect behavior worth keeping: the contract, domain rules, state transiti
 | --- | --- | --- |
 | Pure logic | Call the function. No I/O. | ID prefixes, decision parsing |
 | Contract and server | Call the Hono app in memory through a client typed by the contract (`createApp()` + `RPCLink` with `app.fetch`). No port, no network. | `apps/server/tests/app.test.ts` |
-| Database | Run against real PostgreSQL (`tuntas_test`). Never mock the database: constraints, partial unique indexes, and migrations are the point. | `packages/db/tests/schema.test.ts` |
+| Database | Run against real PostgreSQL, in the checkout's test database. Never mock the database: constraints, partial unique indexes, and migrations are the point. | `packages/db/tests/schema.test.ts` |
 | Outside services | Not called from tests. Telegram, Discord, and OpenRouter are replaced at the boundary Tuntas owns: the contract for a bot, the AI SDK model for the agent. |  |
 
 Judging the quality of the AI's answers is evaluation, not testing. It gets its own setup.
@@ -32,8 +32,12 @@ Replace a dependency by passing it in, never with `vi.mock`: module mocks fail l
 
 ## Database tests
 
-- Start PostgreSQL first: `vp run db:up`. Tests use `TEST_DATABASE_URL`, or the local `tuntas_test` database by default. CI runs a PostgreSQL service with the same database.
-- A Vitest global setup (`packages/db/tests/reset-database.ts`, set in the root `vite.config.ts`) drops and migrates `tuntas_test` once per run, before any test file starts. Test files never reset the database themselves, because they run in parallel.
+- Start PostgreSQL first: `vp run db:up`.
+- Each checkout gets its own test database, named after its path: `tuntas_test_<folder>_<hash>`. So worktrees running tests at the same time don't reset each other's tables. `TEST_DATABASE_URL` overrides it. `vp run ready` passes it through.
+- Get the URL with `testDatabaseUrl()` from `@tuntas/db/testing`. Don't write the URL in a test.
+- A Vitest global setup (`packages/db/tests/reset-database.ts`, set in the root `vite.config.ts`) creates the database if it is missing, then drops and migrates it once per run, before any test file starts. Test files never reset the database themselves, because they run in parallel.
+- CI runs a PostgreSQL service, and the global setup creates the test database there the same way.
+- A removed worktree leaves its database behind. List them with `docker compose exec postgres psql -U tuntas -l`, and drop one with `dropdb`.
 - Each test creates its own data with unique values (`crypto.randomUUID()`). Never assume an empty table or a test order.
 
 ## Running

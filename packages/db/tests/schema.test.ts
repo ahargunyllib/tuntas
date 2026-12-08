@@ -11,9 +11,9 @@ import {
   customersTable,
   messagesTable,
 } from "../src/index.ts";
-import { TEST_DATABASE_URL } from "./reset-database.ts";
+import { testDatabaseUrl } from "../src/testing.ts";
 
-const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 2 });
+const pool = new Pool({ connectionString: testDatabaseUrl(), max: 2 });
 const db = createDB(pool);
 
 const createCustomer = async () => {
