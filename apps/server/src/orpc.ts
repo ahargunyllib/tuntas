@@ -4,12 +4,14 @@ import type { DB } from "@tuntas/db";
 import { evlog } from "evlog/orpc";
 import type { EvlogOrpcContext } from "evlog/orpc";
 
+import type { FindConsoleBusiness } from "./modules/console/business.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 
 export interface ServerDependencies {
   db: DB;
   outboxRelay: OutboxRelay;
   wakeAgentRuns: (() => void) | null;
+  findConsoleBusiness: FindConsoleBusiness;
 }
 
 export type ServerContext = EvlogOrpcContext &

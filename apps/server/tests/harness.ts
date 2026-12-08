@@ -11,6 +11,7 @@ import {
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
+import { findSeededBusiness } from "../src/modules/console/business.ts";
 import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
 
 const TEST_DATABASE_URL =
@@ -24,21 +25,42 @@ export const createHarness = () => {
   const outboxRelay = createOutboxRelay(shutdown.signal);
   const agentRunWakes = { count: 0 };
 
-  const app = createApp({
+  const dependencies = {
     db,
     outboxRelay,
     wakeAgentRuns: () => {
       agentRunWakes.count += 1;
     },
-  });
+    findConsoleBusiness: findSeededBusiness,
+  };
 
-  const clientFor = (key?: string): ServerClient =>
+  const app = createApp(dependencies);
+
+  const clientOf = (
+    target: typeof app,
+    headers: Record<string, string>
+  ): ServerClient =>
     createORPCClient(
       new RPCLink({
         url: "http://localhost/rpc",
-        headers: key === undefined ? {} : { authorization: `Bearer ${key}` },
-        fetch: async (request) => await app.fetch(request),
+        headers,
+        fetch: async (request) => await target.fetch(request),
       })
+    );
+
+  const clientFor = (key?: string) =>
+    clientOf(app, key === undefined ? {} : { authorization: `Bearer ${key}` });
+
+  const consoleClientFor = (businessId: string) =>
+    clientOf(
+      createApp({
+        ...dependencies,
+        findConsoleBusiness: async () =>
+          await db.query.businessesTable.findFirst({
+            where: { id: businessId },
+          }),
+      }),
+      {}
     );
 
   const close = async () => {
@@ -46,7 +68,15 @@ export const createHarness = () => {
     await pool.end();
   };
 
-  return { app, db, outboxRelay, agentRunWakes, clientFor, close };
+  return {
+    app,
+    db,
+    outboxRelay,
+    agentRunWakes,
+    clientFor,
+    consoleClientFor,
+    close,
+  };
 };
 
 type DB = ReturnType<typeof createDB>;
