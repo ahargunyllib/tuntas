@@ -18,14 +18,14 @@ export const botEnvironment = z
   .object({
     DISCORD_BOT_TOKEN: secret,
     DISCORD_QUEUE_CHANNEL_ID: snowflake,
-    DISCORD_CHANNEL_CONNECTION_KEY: secret,
+    CHANNEL_CONNECTION_KEY: secret,
     SERVER_URL: unset.pipe(z.url().default("http://localhost:3000")),
   })
   .transform((env) => {
     const {
       DISCORD_BOT_TOKEN: token,
       DISCORD_QUEUE_CHANNEL_ID: queueChannelId,
-      DISCORD_CHANNEL_CONNECTION_KEY: connectionKey,
+      CHANNEL_CONNECTION_KEY: connectionKey,
       SERVER_URL: serverUrl,
     } = env;
 
@@ -37,7 +37,7 @@ export const botEnvironment = z
       const missing = Object.entries({
         DISCORD_BOT_TOKEN: token,
         DISCORD_QUEUE_CHANNEL_ID: queueChannelId,
-        DISCORD_CHANNEL_CONNECTION_KEY: connectionKey,
+        CHANNEL_CONNECTION_KEY: connectionKey,
       }).flatMap(([name, value]) => (value === undefined ? [name] : []));
 
       return { configured: false as const, missing };

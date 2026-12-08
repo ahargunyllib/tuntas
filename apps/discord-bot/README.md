@@ -41,12 +41,12 @@ The bot uses three gateway intents: **Guilds**, **Guild Messages**, and **Messag
 | --- | --- |
 | `DISCORD_BOT_TOKEN` | The bot token from the developer portal. |
 | `DISCORD_QUEUE_CHANNEL_ID` | The ID of the queue channel, where ticket cards and threads go. |
-| `DISCORD_CHANNEL_CONNECTION_KEY` | The key of this bot's Channel connection. The bot sends it as `Authorization: Bearer <key>`, and the server finds the Business from it. |
+| `CHANNEL_CONNECTION_KEY` | The key of this bot's Channel connection. The bot sends it as `Authorization: Bearer <key>`, and the server finds the Business from it. |
 | `SERVER_URL` | The Tuntas server. Defaults to `http://localhost:3000`. |
 
 The first three are needed to connect. If any of them is missing or empty, the bot logs one `startup` warning that names them and stays idle until it is stopped, then exits 0. Production and `vp run dev` keep running before the Discord app exists. A value that is present but invalid, such as a queue channel ID that isn't a Discord ID, stops the bot at startup.
 
-In production, `compose.prod.yaml` passes the three variables from the server's `.env`, empty when they aren't set.
+In production, `compose.prod.yaml` passes the three from the host's shared `.env`, empty when unset. The key comes from `DISCORD_CHANNEL_CONNECTION_KEY` there, because the Telegram bot's key shares that file.
 
 ## Run it locally
 

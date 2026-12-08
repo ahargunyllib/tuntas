@@ -55,7 +55,7 @@ describe("main", () => {
     const { bot, output } = startBot({
       DISCORD_BOT_TOKEN: "token",
       DISCORD_QUEUE_CHANNEL_ID: "not-a-channel-id",
-      DISCORD_CHANNEL_CONNECTION_KEY: "key",
+      CHANNEL_CONNECTION_KEY: "key",
     });
 
     await expect(exitCode(bot)).resolves.toBe(1);

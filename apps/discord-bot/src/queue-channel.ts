@@ -1,9 +1,9 @@
-import { TaggedError as taggedError } from "better-result";
+import { TaggedError } from "better-result";
 import type { Result } from "better-result";
 
 import type { CardContent, ThreadPost, TicketCard } from "./render.ts";
 
-export class DiscordRequestFailed extends taggedError("DiscordRequestFailed")<{
+export class DiscordRequestFailed extends TaggedError("DiscordRequestFailed")<{
   retryable: boolean;
   message: string;
 }> {}
