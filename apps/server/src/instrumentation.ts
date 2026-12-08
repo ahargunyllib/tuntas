@@ -1,10 +1,12 @@
 import { register } from "node:module";
 
+import { OpenTelemetry } from "@ai-sdk/otel";
 import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
 import { startNodeSdk } from "@opentelemetry/sdk-node";
 import { ORPCInstrumentation } from "@orpc/otel";
+import { registerTelemetry } from "ai";
 
 import { registerTelemetryShutdown } from "./telemetry.ts";
 
@@ -25,5 +27,7 @@ const telemetry = startNodeSdk({
     new ORPCInstrumentation(),
   ],
 });
+
+registerTelemetry(new OpenTelemetry());
 
 registerTelemetryShutdown(telemetry.shutdown);

@@ -22,7 +22,15 @@ export const createHarness = () => {
   const db = createDB(pool);
   const shutdown = new AbortController();
   const outboxRelay = createOutboxRelay(shutdown.signal);
-  const app = createApp({ db, outboxRelay });
+  const agentRunWakes = { count: 0 };
+
+  const app = createApp({
+    db,
+    outboxRelay,
+    wakeAgentRuns: () => {
+      agentRunWakes.count += 1;
+    },
+  });
 
   const clientFor = (key?: string): ServerClient =>
     createORPCClient(
@@ -38,7 +46,7 @@ export const createHarness = () => {
     await pool.end();
   };
 
-  return { app, db, outboxRelay, clientFor, close };
+  return { app, db, outboxRelay, agentRunWakes, clientFor, close };
 };
 
 type DB = ReturnType<typeof createDB>;

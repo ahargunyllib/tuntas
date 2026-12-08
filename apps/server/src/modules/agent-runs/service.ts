@@ -26,12 +26,16 @@ import {
   finishRun,
   loadRunContext,
   lockDueConversation,
+  lockNextDueConversation,
   openTicket,
   operatorTarget,
+  requeueInterruptedRuns,
   scheduleRetry,
   sendToCustomer,
 } from "./repository.ts";
 import type { RunContext, RunRecord } from "./repository.ts";
+import { startWorker } from "./worker.ts";
+import type { WorkerOptions } from "./worker.ts";
 
 export interface AgentRunSettings {
   quietMs: number;
@@ -332,6 +336,16 @@ const run = async (
   );
 };
 
+export const runNextConversation = async (
+  deps: AgentRunDeps,
+  signal: AbortSignal
+) =>
+  await run(
+    deps,
+    signal,
+    async (tx) => await lockNextDueConversation(tx, deps.settings.quietMs)
+  );
+
 export const runConversation = async (
   deps: AgentRunDeps,
   conversationId: string,
@@ -343,3 +357,17 @@ export const runConversation = async (
     async (tx) =>
       await lockDueConversation(tx, deps.settings.quietMs, conversationId)
   );
+
+export const startAgentRunWorker = async (
+  deps: AgentRunDeps,
+  options: WorkerOptions,
+  shutdown: AbortSignal
+) => {
+  await requeueInterruptedRuns(deps.db);
+
+  return startWorker(
+    async (signal) => (await runNextConversation(deps, signal)) !== "not_due",
+    options,
+    shutdown
+  );
+};

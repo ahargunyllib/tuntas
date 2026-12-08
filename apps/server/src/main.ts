@@ -2,12 +2,16 @@ import { createServer } from "node:http";
 
 import { getRequestListener } from "@hono/node-server";
 import { createDB, LOCAL_DATABASE_URL } from "@tuntas/db";
+import type { DB } from "@tuntas/db";
 import { createRequestLogger, initLogger } from "evlog";
 import { Pool } from "pg";
 import { z } from "zod";
 
 import { createApp } from "./app.ts";
 import { migrateDatabase } from "./migrate.ts";
+import { createOpenRouterModel } from "./modules/agent-runs/model.ts";
+import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
+import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { seedDatabase } from "./seed.ts";
 import { shutDown } from "./shutdown.ts";
@@ -15,12 +19,69 @@ import { flushTelemetry } from "./telemetry.ts";
 
 const SHUTDOWN_DRAIN_MS = 6000;
 const SHUTDOWN_DEADLINE_MS = 8000;
+const DEFAULT_AI_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 
-const startServer = () => {
+const AGENT_RUN_QUIET_MS = 3000;
+const AGENT_RUN_TIMEOUT_MS = 60_000;
+const AGENT_RUN_RETRY_DELAYS_MS = [10_000, 30_000];
+const AGENT_RUN_LANES = 4;
+const AGENT_RUN_SWEEP_MS = 5000;
+const AGENT_RUN_WAKE_MARGIN_MS = 250;
+
+interface AgentRunSetup {
+  apiKey: string | undefined;
+  modelId: string;
+  db: DB;
+  outboxRelay: OutboxRelay;
+  resources: AsyncDisposableStack;
+  shutdown: AbortSignal;
+}
+
+const startAgentRuns = async (setup: AgentRunSetup) => {
+  if (setup.apiKey === undefined) {
+    const log = createRequestLogger({ operation: "agent_runs" });
+
+    log.warn("Agent runs are disabled: OPENROUTER_API_KEY is not set");
+    log.emit();
+
+    return null;
+  }
+
+  const worker = await startAgentRunWorker(
+    {
+      db: setup.db,
+      model: createOpenRouterModel(setup.apiKey, setup.modelId),
+      outboxRelay: setup.outboxRelay,
+      settings: {
+        quietMs: AGENT_RUN_QUIET_MS,
+        runTimeoutMs: AGENT_RUN_TIMEOUT_MS,
+        retryDelaysMs: AGENT_RUN_RETRY_DELAYS_MS,
+      },
+    },
+    {
+      lanes: AGENT_RUN_LANES,
+      sweepMs: AGENT_RUN_SWEEP_MS,
+      wakeDelayMs: AGENT_RUN_QUIET_MS + AGENT_RUN_WAKE_MARGIN_MS,
+    },
+    setup.shutdown
+  );
+
+  setup.resources.use(worker);
+
+  return worker.wake;
+};
+
+const startServer = async () => {
   const env = z
     .object({
       PORT: z.coerce.number().int().positive().default(3000),
       DATABASE_URL: z.url().default(LOCAL_DATABASE_URL),
+      OPENROUTER_API_KEY: z
+        .string()
+        .trim()
+        .default("")
+        .transform((key) => (key === "" ? undefined : key)),
+      AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
     })
     .parse(process.env);
 
@@ -33,11 +94,20 @@ const startServer = () => {
     await pool.end();
   });
 
+  const db = createDB(pool);
+  const outboxRelay = createOutboxRelay(backgroundWork.signal);
+
+  const wakeAgentRuns = await startAgentRuns({
+    apiKey: env.OPENROUTER_API_KEY,
+    modelId: env.AI_MODEL,
+    db,
+    outboxRelay,
+    resources,
+    shutdown: backgroundWork.signal,
+  });
+
   const handleRequest = getRequestListener(
-    createApp({
-      db: createDB(pool),
-      outboxRelay: createOutboxRelay(backgroundWork.signal),
-    }).fetch
+    createApp({ db, outboxRelay, wakeAgentRuns }).fetch
   );
 
   const server = createServer((request, response) => {
@@ -121,6 +191,6 @@ switch (process.argv[2]) {
   }
 
   default: {
-    startServer();
+    await startServer();
   }
 }

@@ -35,6 +35,7 @@ services:
     stop_grace_period: 10s
     environment:
       DATABASE_URL: postgres://tuntas:${POSTGRES_PASSWORD:?}@postgres:5432/tuntas # ggignore: filled from .env
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none

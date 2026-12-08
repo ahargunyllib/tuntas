@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/otel": "catalog:",
     "@hono/node-server": "catalog:",
+    "@openrouter/ai-sdk-provider": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/instrumentation": "catalog:",
     "@opentelemetry/instrumentation-http": "catalog:",
