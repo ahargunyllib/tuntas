@@ -1,3 +1,4 @@
+import { conversationIdSchema, messageIdSchema } from "@tuntas/contracts";
 import type {
   Conversation,
   ConversationMessage,
@@ -15,7 +16,9 @@ let lastMessageNumber = 0;
 const nextMessageId = () => {
   lastMessageNumber += 1;
 
-  return `msg_seed${String(lastMessageNumber).padStart(17, "0")}`;
+  return messageIdSchema.parse(
+    `msg_seed${String(lastMessageNumber).padStart(17, "0")}`
+  );
 };
 
 const fromCustomer = (minutes: number, body: string): ConversationMessage => ({
@@ -117,7 +120,7 @@ Subscribers get a bag every 2 or 4 weeks with 10% off. They can pause, skip, or 
 export const seedConversations = (): Conversation[] => [
   conversation(
     {
-      conversationId: "cnv_Hq2mR9xKp4LtV1nZ3aBcD",
+      conversationId: conversationIdSchema.parse("cnv_Hq2mR9xKp4LtV1nZ3aBcD"),
       customerName: "Hendra Gunawan",
       outcome: null,
       ticketNumber: null,
@@ -134,7 +137,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Ws8eT3uYb6NcQ0jLm5fGh",
+      conversationId: conversationIdSchema.parse("cnv_Ws8eT3uYb6NcQ0jLm5fGh"),
       customerName: "Dimas Pratama",
       outcome: "escalated",
       ticketNumber: "TCK-1004",
@@ -150,7 +153,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Ap4sD7fGh2JkL9zXc1VbN",
+      conversationId: conversationIdSchema.parse("cnv_Ap4sD7fGh2JkL9zXc1VbN"),
       customerName: "Rina Wijaya",
       outcome: "ai_answered",
       ticketNumber: null,
@@ -171,7 +174,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Ty6uI1oPq3RsE8wAz0XcV",
+      conversationId: conversationIdSchema.parse("cnv_Ty6uI1oPq3RsE8wAz0XcV"),
       customerName: "Ayu Kartika",
       outcome: "escalated",
       ticketNumber: "TCK-1003",
@@ -192,7 +195,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Lm0nB5vCx7ZaS2dFg4HjK",
+      conversationId: conversationIdSchema.parse("cnv_Lm0nB5vCx7ZaS2dFg4HjK"),
       customerName: "Putri Maharani",
       outcome: "escalated",
       ticketNumber: "TCK-1005",
@@ -211,7 +214,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Qe9rT2yUi5OpA7sDf1GhJ",
+      conversationId: conversationIdSchema.parse("cnv_Qe9rT2yUi5OpA7sDf1GhJ"),
       customerName: "Bayu Nugroho",
       outcome: "escalated",
       ticketNumber: "TCK-1006",
@@ -226,7 +229,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Zx3cV6bNm8QwE1rTy4UiO",
+      conversationId: conversationIdSchema.parse("cnv_Zx3cV6bNm8QwE1rTy4UiO"),
       customerName: "Sari Lestari",
       outcome: "ai_answered",
       ticketNumber: null,
@@ -245,7 +248,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Gh5jK8lZx1CvB4nMq7WeR",
+      conversationId: conversationIdSchema.parse("cnv_Gh5jK8lZx1CvB4nMq7WeR"),
       customerName: "Budi Santoso",
       outcome: "ai_answered",
       ticketNumber: null,
@@ -270,7 +273,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Uy7tR4eWq1PoI9uLk2JhG",
+      conversationId: conversationIdSchema.parse("cnv_Uy7tR4eWq1PoI9uLk2JhG"),
       customerName: "Andi Saputra",
       outcome: "abandoned",
       ticketNumber: null,
@@ -286,7 +289,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Nb2vC5xZl8KjH1gFd4SaP",
+      conversationId: conversationIdSchema.parse("cnv_Nb2vC5xZl8KjH1gFd4SaP"),
       customerName: "Maya Sari",
       outcome: "escalated",
       ticketNumber: "TCK-1001",
@@ -307,7 +310,7 @@ export const seedConversations = (): Conversation[] => [
   ),
   conversation(
     {
-      conversationId: "cnv_Mk6jH9gFd2SaP5oIu8YtR",
+      conversationId: conversationIdSchema.parse("cnv_Mk6jH9gFd2SaP5oIu8YtR"),
       customerName: "Joko Susilo",
       outcome: "escalated",
       ticketNumber: "TCK-1002",
@@ -335,7 +338,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: "Fajar",
     customerName: "Maya Sari",
     openedAt: minutesAgo(60 * 52 - 1),
-    conversationId: "cnv_Nb2vC5xZl8KjH1gFd4SaP",
+    conversationId: conversationIdSchema.parse("cnv_Nb2vC5xZl8KjH1gFd4SaP"),
     handoffSummary: {
       customerWants: "A refund for a duplicate charge on order KN-20377.",
       aiChecked: [
@@ -360,7 +363,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: "Nadia",
     customerName: "Joko Susilo",
     openedAt: minutesAgo(60 * 28 - 1),
-    conversationId: "cnv_Mk6jH9gFd2SaP5oIu8YtR",
+    conversationId: conversationIdSchema.parse("cnv_Mk6jH9gFd2SaP5oIu8YtR"),
     handoffSummary: {
       customerWants:
         "Their package, which tracking shows as delivered but never arrived.",
@@ -386,7 +389,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: "Fajar",
     customerName: "Ayu Kartika",
     openedAt: minutesAgo(188),
-    conversationId: "cnv_Ty6uI1oPq3RsE8wAz0XcV",
+    conversationId: conversationIdSchema.parse("cnv_Ty6uI1oPq3RsE8wAz0XcV"),
     handoffSummary: {
       customerWants:
         "A replacement or refund for a 1 kg bag that arrived torn, with beans spilled.",
@@ -416,7 +419,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: null,
     customerName: "Dimas Pratama",
     openedAt: minutesAgo(46),
-    conversationId: "cnv_Ws8eT3uYb6NcQ0jLm5fGh",
+    conversationId: conversationIdSchema.parse("cnv_Ws8eT3uYb6NcQ0jLm5fGh"),
     handoffSummary: {
       customerWants:
         "A refund for an opened bag of Toraja beans that tastes stale.",
@@ -442,7 +445,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: null,
     customerName: "Putri Maharani",
     openedAt: minutesAgo(118),
-    conversationId: "cnv_Lm0nB5vCx7ZaS2dFg4HjK",
+    conversationId: conversationIdSchema.parse("cnv_Lm0nB5vCx7ZaS2dFg4HjK"),
     handoffSummary: {
       customerWants:
         "To return 12 unopened bags of Gayo ordered by mistake for their café.",
@@ -472,7 +475,7 @@ export const seedTickets = (): Ticket[] => [
     ownerName: null,
     customerName: "Bayu Nugroho",
     openedAt: minutesAgo(29),
-    conversationId: "cnv_Qe9rT2yUi5OpA7sDf1GhJ",
+    conversationId: conversationIdSchema.parse("cnv_Qe9rT2yUi5OpA7sDf1GhJ"),
     handoffSummary: {
       customerWants: "A handwritten card added to a gift order.",
       aiChecked: [

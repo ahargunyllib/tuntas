@@ -7,6 +7,8 @@ import { customerChannel } from "./customer-channel.ts";
 import { operatorChannel } from "./operator-channel.ts";
 import { outbox } from "./outbox.ts";
 
+export { conversationIdSchema, messageIdSchema } from "./console.ts";
+
 export {
   handoffSummarySchema,
   outboxCommandSchema,

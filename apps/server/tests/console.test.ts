@@ -8,7 +8,13 @@ import {
   operatorsTable,
   ticketsTable,
 } from "@tuntas/db";
-import type { InsertTicket, SelectMessage } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  InsertTicket,
+  OperatorId,
+  SelectMessage,
+} from "@tuntas/db";
 import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
@@ -40,7 +46,7 @@ const createBusiness = async () => {
 };
 
 const createConversation = async (
-  businessId: string,
+  businessId: BusinessId,
   customerName: string,
   at: number
 ) => {
@@ -70,10 +76,10 @@ const createConversation = async (
 };
 
 const addMessage = async (
-  conversation: { id: string; businessId: string },
+  conversation: { id: ConversationId; businessId: BusinessId },
   author: SelectMessage["author"],
   at: number,
-  operatorId: string | null = null
+  operatorId: OperatorId | null = null
 ) => {
   const [message] = await db
     .insert(messagesTable)
@@ -96,7 +102,7 @@ const addMessage = async (
 };
 
 const addTicket = async (
-  conversation: { id: string; businessId: string },
+  conversation: { id: ConversationId; businessId: BusinessId },
   ticket: Pick<InsertTicket, "number"> & Partial<InsertTicket>
 ) => {
   const [created] = await db
@@ -118,7 +124,7 @@ const sent = (message: SelectMessage) => ({
   sentAt: message.createdAt.toISOString(),
 });
 
-const createOperator = async (businessId: string, displayName: string) => {
+const createOperator = async (businessId: BusinessId, displayName: string) => {
   const [operator] = await db
     .insert(operatorsTable)
     .values({

@@ -8,7 +8,9 @@ import {
   ticketUrgencySchema,
 } from "./outbox.ts";
 
-const conversationIdSchema = z.string().min(1);
+export const conversationIdSchema = z.string().min(1).brand<"ConversationId">();
+
+export const messageIdSchema = z.string().min(1).brand<"MessageId">();
 
 const knowledgeDocumentSchema = z.object({
   title: z.string().min(1),
@@ -34,7 +36,7 @@ const conversationSummarySchema = z.object({
 });
 
 const messageFields = {
-  messageId: z.string().min(1),
+  messageId: messageIdSchema,
   body: z.string().min(1),
   sentAt: z.iso.datetime(),
 };

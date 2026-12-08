@@ -6,6 +6,8 @@ import {
   ticketsTable,
 } from "@tuntas/db";
 import type {
+  AgentRunId,
+  ConversationId,
   DB,
   HandoffSummary,
   InsertAgentRun,
@@ -54,7 +56,7 @@ const isDue = (quietMs: number) => sql`
 const lockDue = async (
   tx: Transaction,
   quietMs: number,
-  conversationId: string | undefined
+  conversationId: ConversationId | undefined
 ) => {
   const [conversation] = await tx
     .select()
@@ -79,7 +81,7 @@ export const lockNextDueConversation = async (
 export const lockDueConversation = async (
   tx: Transaction,
   quietMs: number,
-  conversationId: string
+  conversationId: ConversationId
 ) => await lockDue(tx, quietMs, conversationId);
 
 export const claimRun = async (
@@ -181,7 +183,7 @@ export type RunContext = Awaited<ReturnType<typeof loadRunContext>>;
 
 export const customerMessagesSince = async (
   tx: Transaction,
-  conversationId: string,
+  conversationId: ConversationId,
   since: Date
 ) => {
   const rows = await tx
@@ -281,7 +283,7 @@ export type RunEnd = Pick<
 
 export const finishRun = async (
   tx: Transaction,
-  runId: string,
+  runId: AgentRunId,
   end: RunEnd,
   record: RunRecord
 ) => {
@@ -293,7 +295,7 @@ export const finishRun = async (
 
 export const scheduleRetry = async (
   tx: Transaction,
-  runId: string,
+  runId: AgentRunId,
   retryInMs: number,
   record: RunRecord
 ) => {

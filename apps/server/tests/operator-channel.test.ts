@@ -6,6 +6,7 @@ import {
   outboxCommandsTable,
   ticketsTable,
 } from "@tuntas/db";
+import type { BusinessId, TicketId } from "@tuntas/db";
 import { and, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
@@ -29,7 +30,7 @@ const operatorMessage = (externalId: string, text: string) => ({
 });
 
 const commandsFor = async (
-  businessId: string,
+  businessId: BusinessId,
   channel: "telegram" | "discord"
 ) =>
   await db
@@ -42,7 +43,7 @@ const commandsFor = async (
       )
     );
 
-const notesOn = async (ticketId: string) =>
+const notesOn = async (ticketId: TicketId) =>
   await db
     .select()
     .from(internalNotesTable)

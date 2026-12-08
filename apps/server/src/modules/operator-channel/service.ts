@@ -7,7 +7,15 @@ import {
   operatorsTable,
   ticketsTable,
 } from "@tuntas/db";
-import type { DB, OPERATOR_CHANNELS } from "@tuntas/db";
+import type {
+  BusinessId,
+  DB,
+  InternalNoteId,
+  MessageId,
+  OPERATOR_CHANNELS,
+  OperatorId,
+  TicketId,
+} from "@tuntas/db";
 import { Result } from "better-result";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -18,7 +26,7 @@ import { enqueueOutboxCommand } from "../outbox/service.ts";
 import { TicketAlreadyClaimed, TicketNotFound } from "./errors.ts";
 
 export interface OperatorConnection {
-  businessId: string;
+  businessId: BusinessId;
   channel: (typeof OPERATOR_CHANNELS)[number];
 }
 
@@ -112,7 +120,7 @@ const registerOperator = async (
   return registered.id;
 };
 
-const ownerNameOf = async (tx: Transaction, ownerId: string) => {
+const ownerNameOf = async (tx: Transaction, ownerId: OperatorId) => {
   const [owner] = await tx
     .select({ displayName: operatorsTable.displayName })
     .from(operatorsTable)
@@ -125,11 +133,11 @@ const ownerNameOf = async (tx: Transaction, ownerId: string) => {
 export type ClaimedTicket =
   | {
       status: "claimed";
-      ticketId: string;
+      ticketId: TicketId;
       ticketNumber: string;
-      operatorId: string;
+      operatorId: OperatorId;
     }
-  | { status: "already_owner"; ticketId: string; ticketNumber: string };
+  | { status: "already_owner"; ticketId: TicketId; ticketNumber: string };
 
 export const claimTicket = async (
   db: DB,
@@ -210,13 +218,13 @@ export interface OperatorMessage {
 export type PostedMessage =
   | {
       visibility: "internal_note";
-      ticketId: string;
-      internalNoteId: string | undefined;
+      ticketId: TicketId;
+      internalNoteId: InternalNoteId | undefined;
     }
   | {
       visibility: "sent_to_customer";
-      ticketId: string;
-      messageId: string | undefined;
+      ticketId: TicketId;
+      messageId: MessageId | undefined;
       customerTarget: OutboxTarget;
     };
 

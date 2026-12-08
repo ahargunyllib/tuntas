@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { eventsTable, outboxCommandsTable } from "@tuntas/db";
+import { createId, eventsTable, outboxCommandsTable } from "@tuntas/db";
+import type { OutboxCommandId } from "@tuntas/db";
 import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
@@ -46,7 +47,7 @@ const sendMessage = (text: string) => ({
   text,
 });
 
-const commandRow = async (commandId: string) => {
+const commandRow = async (commandId: OutboxCommandId) => {
   const [row] = await db
     .select()
     .from(outboxCommandsTable)
@@ -170,7 +171,7 @@ describe("outbox", () => {
       { businessId: own.business.id, channel: "discord" },
       {
         kind: "update_ticket",
-        ticketId: "tkt_x",
+        ticketId: createId("ticket"),
         ticketNumber: "TCK-1",
         status: "open",
         ownerName: null,

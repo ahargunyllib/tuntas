@@ -1,6 +1,10 @@
 import type { OutboxCommand } from "@tuntas/contracts";
 import { channelRefsTable, eventsTable, outboxCommandsTable } from "@tuntas/db";
-import type { SelectOutboxCommand } from "@tuntas/db";
+import type {
+  OutboxCommandId,
+  SelectOutboxCommand,
+  TicketId,
+} from "@tuntas/db";
 import { Result } from "better-result";
 import { and, asc, eq } from "drizzle-orm";
 
@@ -25,7 +29,7 @@ export const enqueueOutboxCommand = async (
   db: Executor,
   target: OutboxTarget,
   command: StoredOutboxCommand
-): Promise<string> => {
+): Promise<OutboxCommandId> => {
   const { kind, ...payload } = command;
 
   const [row] = await db
@@ -58,7 +62,7 @@ const parseStored = (row: SelectOutboxCommand) => {
 const findThreadId = async (
   db: Executor,
   target: OutboxTarget,
-  ticketId: string
+  ticketId: TicketId
 ) => {
   const [ref] = await db
     .select({ externalId: channelRefsTable.externalId })
@@ -85,7 +89,7 @@ const findThreadId = async (
 const toWireCommand = async (
   db: Executor,
   target: OutboxTarget,
-  commandId: string,
+  commandId: OutboxCommandId,
   stored: StoredOutboxCommand
 ): Promise<Result<OutboxCommand, TicketThreadMissing>> => {
   if (stored.kind === "send_message") {
@@ -179,7 +183,7 @@ export const nextDelivery = async (
 export const recordAck = async (
   db: Executor,
   target: OutboxTarget,
-  commandId: string,
+  commandId: OutboxCommandId,
   outcome: AckOutcome
 ) =>
   await db.transaction(async (tx) => {

@@ -10,7 +10,7 @@ import {
   TICKET_STATUSES,
   ticketsTable,
 } from "@tuntas/db";
-import type { SelectMessage } from "@tuntas/db";
+import type { BusinessId, ConversationId, SelectMessage } from "@tuntas/db";
 import { asc, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import type { WideEvent } from "evlog";
@@ -131,7 +131,7 @@ const outboxRelay = {
 };
 
 const run = async (
-  conversationId: string,
+  conversationId: ConversationId,
   model: FakeModel,
   signal = new AbortController().signal
 ) =>
@@ -141,14 +141,14 @@ const run = async (
     signal
   );
 
-const messagesOf = async (conversationId: string) =>
+const messagesOf = async (conversationId: ConversationId) =>
   await db
     .select({ author: messagesTable.author, body: messagesTable.body })
     .from(messagesTable)
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(asc(messagesTable.createdAt));
 
-const commandsOf = async (businessId: string) => {
+const commandsOf = async (businessId: BusinessId) => {
   const rows = await db
     .select()
     .from(outboxCommandsTable)
@@ -164,13 +164,13 @@ const commandsOf = async (businessId: string) => {
   }));
 };
 
-const runsOf = async (conversationId: string) =>
+const runsOf = async (conversationId: ConversationId) =>
   await db
     .select()
     .from(agentRunsTable)
     .where(eq(agentRunsTable.conversationId, conversationId));
 
-const sentBy = async (conversationId: string) =>
+const sentBy = async (conversationId: ConversationId) =>
   await db
     .select({
       sources: agentRunsTable.sources,

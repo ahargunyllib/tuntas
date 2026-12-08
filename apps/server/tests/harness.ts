@@ -8,6 +8,7 @@ import {
   customersTable,
   ticketsTable,
 } from "@tuntas/db";
+import type { BusinessId } from "@tuntas/db";
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
@@ -51,7 +52,7 @@ export const createHarness = () => {
   const clientFor = (key?: string) =>
     clientOf(app, key === undefined ? {} : { authorization: `Bearer ${key}` });
 
-  const consoleClientFor = (businessId: string) =>
+  const consoleClientFor = (businessId: BusinessId) =>
     clientOf(
       createApp({
         ...dependencies,
@@ -81,7 +82,7 @@ export const createHarness = () => {
 
 type DB = ReturnType<typeof createDB>;
 
-export const createTicket = async (db: DB, businessId: string) => {
+export const createTicket = async (db: DB, businessId: BusinessId) => {
   const chatId = `chat-${crypto.randomUUID()}`;
 
   const [customer] = await db
@@ -122,7 +123,7 @@ export const createTicket = async (db: DB, businessId: string) => {
   return { ticket, conversation, chatId };
 };
 
-export const createTicketInThread = async (db: DB, businessId: string) => {
+export const createTicketInThread = async (db: DB, businessId: BusinessId) => {
   const threadId = `thread-${crypto.randomUUID()}`;
   const { ticket, conversation, chatId } = await createTicket(db, businessId);
   await db.insert(channelRefsTable).values({

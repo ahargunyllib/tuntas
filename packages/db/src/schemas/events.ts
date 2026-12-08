@@ -1,5 +1,6 @@
 import { index } from "drizzle-orm/pg-core";
 
+import type { BusinessId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamptz } from "./table.ts";
 import type { JsonObject } from "./table.ts";
@@ -10,6 +11,7 @@ export const eventsTable = pgTable(
     id: id("event"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     type: t.text().notNull(),

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { index, uniqueIndex } from "drizzle-orm/pg-core";
 
+import type { BusinessId, ConversationId, MessageId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { conversationsTable, messagesTable } from "./conversations.ts";
 import { id, pgTable, timestamps, timestamptz } from "./table.ts";
@@ -20,10 +21,12 @@ export const agentRunsTable = pgTable(
     id: id("agentRun"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     conversationId: t
       .text()
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversationsTable.id),
     status: t.text({ enum: AGENT_RUN_STATUSES }).notNull().default("pending"),
@@ -37,7 +40,10 @@ export const agentRunsTable = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    messageId: t.text().references(() => messagesTable.id),
+    messageId: t
+      .text()
+      .$type<MessageId>()
+      .references(() => messagesTable.id),
     inputTokens: t.integer(),
     outputTokens: t.integer(),
     costUsd: t.numeric({ precision: 12, scale: 8, mode: "number" }),

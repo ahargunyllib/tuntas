@@ -1,7 +1,7 @@
 import { pgTableCreator, text, timestamp } from "drizzle-orm/pg-core";
 
 import { createId } from "../id.ts";
-import type { IdKind } from "../id.ts";
+import type { IdKind, IdOf } from "../id.ts";
 
 export const pgTable = pgTableCreator((name) => name, "snake_case");
 
@@ -19,8 +19,9 @@ type JsonValue =
 
 export type JsonObject = Record<string, JsonValue>;
 
-export const id = (kind: IdKind) =>
+export const id = <Kind extends IdKind>(kind: Kind) =>
   text()
+    .$type<IdOf<Kind>>()
     .primaryKey()
     .$defaultFn(() => createId(kind));
 

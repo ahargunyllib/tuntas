@@ -1,4 +1,5 @@
 import { customAlphabet } from "nanoid";
+import { z } from "zod";
 
 const ID_PREFIXES = {
   agentRun: "run",
@@ -17,10 +18,54 @@ const ID_PREFIXES = {
 
 export type IdKind = keyof typeof ID_PREFIXES;
 
+export type IdOf<Kind extends IdKind> = string &
+  z.$brand<`${Capitalize<Kind>}Id`>;
+
+export type AgentRunId = IdOf<"agentRun">;
+
+export type BusinessId = IdOf<"business">;
+
+export type ChannelConnectionId = IdOf<"channelConnection">;
+
+export type CustomerId = IdOf<"customer">;
+
+export type ConversationId = IdOf<"conversation">;
+
+export type MessageId = IdOf<"message">;
+
+export type OperatorId = IdOf<"operator">;
+
+export type TicketId = IdOf<"ticket">;
+
+export type InternalNoteId = IdOf<"internalNote">;
+
+export type OutboxCommandId = IdOf<"outboxCommand">;
+
+export type EventId = IdOf<"event">;
+
+export type KnowledgeDocumentId = IdOf<"knowledgeDocument">;
+
+type IdSchemas = { [Kind in IdKind]: z.core.$ZodType<IdOf<Kind>> };
+
+const idSchemas: IdSchemas = {
+  agentRun: z.string().brand<"AgentRunId">(),
+  business: z.string().brand<"BusinessId">(),
+  channelConnection: z.string().brand<"ChannelConnectionId">(),
+  customer: z.string().brand<"CustomerId">(),
+  conversation: z.string().brand<"ConversationId">(),
+  message: z.string().brand<"MessageId">(),
+  operator: z.string().brand<"OperatorId">(),
+  ticket: z.string().brand<"TicketId">(),
+  internalNote: z.string().brand<"InternalNoteId">(),
+  outboxCommand: z.string().brand<"OutboxCommandId">(),
+  event: z.string().brand<"EventId">(),
+  knowledgeDocument: z.string().brand<"KnowledgeDocumentId">(),
+};
+
 const ALPHANUMERIC =
   "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 const nanoid = customAlphabet(ALPHANUMERIC, 21);
 
-export const createId = (kind: IdKind): string =>
-  `${ID_PREFIXES[kind]}_${nanoid()}`;
+export const createId = <Kind extends IdKind>(kind: Kind): IdOf<Kind> =>
+  z.parse(idSchemas[kind], `${ID_PREFIXES[kind]}_${nanoid()}`);

@@ -80,6 +80,11 @@ export const outbox = {
     .errors({
       COMMAND_NOT_IN_FLIGHT: { status: 409 },
     })
-    .input(z.object({ commandId: commandIdSchema, outcome: ackOutcomeSchema }))
+    .input(
+      z.object({
+        commandId: commandIdSchema.brand<"OutboxCommandId">(),
+        outcome: ackOutcomeSchema,
+      })
+    )
     .output(z.object({})),
 };

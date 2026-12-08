@@ -1,5 +1,5 @@
 import { businessesTable, channelConnectionsTable } from "@tuntas/db";
-import type { CHANNELS, SelectChannelConnection } from "@tuntas/db";
+import type { BusinessId, CHANNELS, SelectChannelConnection } from "@tuntas/db";
 
 import type { Executor } from "../../shared/database.ts";
 import { createConnectionKey } from "./keys.ts";
@@ -13,7 +13,7 @@ export interface IssuedConnection {
 
 export const createChannelConnection = async (
   db: Executor,
-  businessId: string,
+  businessId: BusinessId,
   channel: Channel
 ): Promise<IssuedConnection> => {
   const { key, keyHash } = createConnectionKey();

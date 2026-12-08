@@ -1,5 +1,10 @@
 import { isSpanContextValid, SpanStatusCode, trace } from "@opentelemetry/api";
-import type { DB, SelectAgentRun, SelectConversation } from "@tuntas/db";
+import type {
+  ConversationId,
+  DB,
+  SelectAgentRun,
+  SelectConversation,
+} from "@tuntas/db";
 import { createRequestLogger } from "evlog";
 import type { RequestLogger } from "evlog";
 import { createAILogger } from "evlog/ai";
@@ -383,7 +388,7 @@ export const runNextConversation = async (
 
 export const runConversation = async (
   deps: AgentRunDeps,
-  conversationId: string,
+  conversationId: ConversationId,
   signal: AbortSignal
 ) =>
   await run(

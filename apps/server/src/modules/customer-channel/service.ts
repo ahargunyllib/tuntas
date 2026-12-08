@@ -1,11 +1,18 @@
 import { conversationsTable, customersTable, messagesTable } from "@tuntas/db";
-import type { CUSTOMER_CHANNELS, DB } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  CUSTOMER_CHANNELS,
+  CustomerId,
+  DB,
+  MessageId,
+} from "@tuntas/db";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Transaction } from "../../shared/database.ts";
 
 export interface CustomerConnection {
-  businessId: string;
+  businessId: BusinessId;
   channel: (typeof CUSTOMER_CHANNELS)[number];
 }
 
@@ -17,7 +24,11 @@ export interface IncomingCustomerMessage {
 
 export type ReceivedMessage =
   | { status: "duplicate" }
-  | { status: "accepted"; conversationId: string; messageId: string };
+  | {
+      status: "accepted";
+      conversationId: ConversationId;
+      messageId: MessageId;
+    };
 
 const isDuplicate = async (
   tx: Transaction,
@@ -69,7 +80,7 @@ const upsertCustomer = async (
 const openConversation = async (
   tx: Transaction,
   connection: CustomerConnection,
-  customerId: string,
+  customerId: CustomerId,
   chatId: string
 ) => {
   await tx
