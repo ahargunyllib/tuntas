@@ -29,7 +29,7 @@ Run `vp toolchain` to show versions and relationships in the active Vite+ releas
 
 ## Releases
 
-Branch from `main` and merge back to `main`. A pull request carries a `type(scope): …` title. There are no changesets: versions stay at `0.1.0`. See `docs/engineering/releases.md`.
+Branch from `main` and merge back to `main`. A pull request carries a `type(scope): …` title, covers one concern, and has no AI-tool attribution. There are no changesets: versions stay at `0.1.0`. See `docs/engineering/releases.md`.
 
 ## Agent skills
 

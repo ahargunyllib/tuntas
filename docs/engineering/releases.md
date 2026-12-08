@@ -28,6 +28,13 @@ Dependabot opens weekly update pull requests for npm packages and GitHub Actions
 
 Run `vp run ready` before you push. CI runs the same checks.
 
+## Pull request size
+
+- **One concern per pull request.** Don't mix unrelated cleanup into a feature.
+- **Split by layer when a feature mixes concerns**, such as schema, contract, server, and console. Each pull request must make sense on its own and leave `main` working.
+- **About 500 hand-written changed lines, or 20 hand-written files, is a signal to split.** It is not a hard limit. Generated files (migrations, `routeTree.gen.ts`) don't count, but they ship with the change that produces them.
+- **No AI-tool attribution** in commits or pull requests: no `Co-Authored-By` trailer for an assistant, no "Generated with" footer.
+
 ## Pull request titles
 
 `type(scope)!: what is different afterwards, in plain words`
