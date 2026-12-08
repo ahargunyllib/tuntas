@@ -1,7 +1,8 @@
+import type { TicketId } from "@tuntas/db";
 import { TaggedError } from "better-result";
 
 export class TicketThreadMissing extends TaggedError("TicketThreadMissing")<{
-  ticketId: string;
+  ticketId: TicketId;
   message: string;
 }> {}
 

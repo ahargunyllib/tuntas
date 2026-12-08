@@ -1,7 +1,7 @@
-import type { CHANNELS } from "@tuntas/db";
+import type { BusinessId, CHANNELS } from "@tuntas/db";
 
 export interface OutboxTarget {
-  businessId: string;
+  businessId: BusinessId;
   channel: (typeof CHANNELS)[number];
 }
 

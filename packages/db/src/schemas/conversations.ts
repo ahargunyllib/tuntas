@@ -1,6 +1,12 @@
 import { sql } from "drizzle-orm";
 import { index, uniqueIndex } from "drizzle-orm/pg-core";
 
+import type {
+  BusinessId,
+  ConversationId,
+  CustomerId,
+  OperatorId,
+} from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { customersTable } from "./customers.ts";
 import { operatorsTable } from "./operators.ts";
@@ -27,10 +33,12 @@ export const conversationsTable = pgTable(
     id: id("conversation"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     customerId: t
       .text()
+      .$type<CustomerId>()
       .notNull()
       .references(() => customersTable.id),
     channel: t.text({ enum: CUSTOMER_CHANNELS }).notNull(),
@@ -69,14 +77,19 @@ export const messagesTable = pgTable(
     id: id("message"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     conversationId: t
       .text()
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversationsTable.id),
     author: t.text({ enum: MESSAGE_AUTHORS }).notNull(),
-    operatorId: t.text().references(() => operatorsTable.id),
+    operatorId: t
+      .text()
+      .$type<OperatorId>()
+      .references(() => operatorsTable.id),
     body: t.text().notNull(),
     externalChannel: t.text({ enum: CHANNELS }),
     externalChatId: t.text(),

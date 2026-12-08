@@ -7,6 +7,11 @@ import {
   operatorsTable,
   ticketsTable,
 } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  KnowledgeDocumentId,
+} from "@tuntas/db";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Executor } from "../../shared/database.ts";
@@ -14,7 +19,10 @@ import { QUEUED_TICKET_STATUSES } from "./policy.ts";
 
 const CONVERSATION_LIST_LIMIT = 200;
 
-export const findKnowledgeDocument = async (db: Executor, businessId: string) =>
+export const findKnowledgeDocument = async (
+  db: Executor,
+  businessId: BusinessId
+) =>
   await db.query.knowledgeDocumentsTable.findFirst({
     where: { businessId },
     orderBy: { createdAt: "asc", id: "asc" },
@@ -22,7 +30,7 @@ export const findKnowledgeDocument = async (db: Executor, businessId: string) =>
 
 export const updateKnowledgeBody = async (
   db: Executor,
-  documentId: string,
+  documentId: KnowledgeDocumentId,
   body: string
 ) => {
   const [document] = await db
@@ -36,7 +44,7 @@ export const updateKnowledgeBody = async (
 
 export const insertKnowledgeDocument = async (
   db: Executor,
-  businessId: string,
+  businessId: BusinessId,
   title: string,
   body: string
 ) => {
@@ -77,7 +85,7 @@ export type ConversationSummaryRow = Awaited<
 
 export const listConversationSummaries = async (
   db: Executor,
-  businessId: string
+  businessId: BusinessId
 ) =>
   await db
     .select(summaryColumns)
@@ -95,8 +103,8 @@ export const listConversationSummaries = async (
 
 export const findConversationSummary = async (
   db: Executor,
-  businessId: string,
-  conversationId: string
+  businessId: BusinessId,
+  conversationId: ConversationId
 ) => {
   const [summary] = await db
     .select(summaryColumns)
@@ -117,7 +125,10 @@ export const findConversationSummary = async (
 
 export type MessageRow = Awaited<ReturnType<typeof listMessages>>[number];
 
-export const listMessages = async (db: Executor, conversationId: string) =>
+export const listMessages = async (
+  db: Executor,
+  conversationId: ConversationId
+) =>
   await db
     .select({
       messageId: messagesTable.id,
@@ -167,7 +178,7 @@ const selectTickets = (db: Executor) =>
 
 export type TicketRow = NonNullable<Awaited<ReturnType<typeof findTicket>>>;
 
-export const listQueuedTickets = async (db: Executor, businessId: string) =>
+export const listQueuedTickets = async (db: Executor, businessId: BusinessId) =>
   await selectTickets(db)
     .where(
       and(
@@ -183,7 +194,7 @@ export const listQueuedTickets = async (db: Executor, businessId: string) =>
 
 export const findTicket = async (
   db: Executor,
-  businessId: string,
+  businessId: BusinessId,
   number: number
 ) => {
   const [ticket] = await selectTickets(db).where(

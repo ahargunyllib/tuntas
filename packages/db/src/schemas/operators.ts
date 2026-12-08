@@ -1,5 +1,6 @@
 import { uniqueIndex } from "drizzle-orm/pg-core";
 
+import type { BusinessId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { id, OPERATOR_CHANNELS, pgTable, timestamps } from "./table.ts";
 
@@ -9,6 +10,7 @@ export const operatorsTable = pgTable(
     id: id("operator"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     channel: t.text({ enum: OPERATOR_CHANNELS }).notNull(),

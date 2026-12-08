@@ -5,8 +5,10 @@ import {
 } from "@tuntas/contracts";
 import { z } from "zod";
 
+const ticketIdSchema = z.string().min(1).brand<"TicketId">();
+
 const ticketReference = {
-  ticketId: z.string().min(1),
+  ticketId: ticketIdSchema,
   ticketNumber: z.string().min(1),
 };
 
@@ -25,7 +27,7 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("post_to_ticket"),
-    ticketId: z.string().min(1),
+    ticketId: ticketIdSchema,
     author: z.enum(["customer", "system"]),
     authorName: z.string().min(1),
     text: z.string().min(1),

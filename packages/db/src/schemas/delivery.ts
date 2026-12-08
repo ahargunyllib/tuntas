@@ -1,5 +1,6 @@
 import { index, primaryKey, uniqueIndex } from "drizzle-orm/pg-core";
 
+import type { BusinessId, TicketId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { CHANNELS, id, pgTable, timestamps, timestamptz } from "./table.ts";
 import type { JsonObject } from "./table.ts";
@@ -10,6 +11,7 @@ export const channelConnectionsTable = pgTable(
     id: id("channelConnection"),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     channel: t.text({ enum: CHANNELS }).notNull(),
@@ -36,7 +38,7 @@ export const channelRefsTable = pgTable(
   "channel_refs",
   (t) => ({
     entityType: t.text({ enum: CHANNEL_REF_ENTITIES }).notNull(),
-    entityId: t.text().notNull(),
+    entityId: t.text().$type<TicketId>().notNull(),
     channel: t.text({ enum: CHANNELS }).notNull(),
     externalId: t.text().notNull(),
     ...timestamps(),
@@ -64,6 +66,7 @@ export const outboxCommandsTable = pgTable(
     sequence: t.bigint({ mode: "number" }).generatedAlwaysAsIdentity(),
     businessId: t
       .text()
+      .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
     channel: t.text({ enum: CHANNELS }).notNull(),

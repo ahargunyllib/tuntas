@@ -1,4 +1,9 @@
-import type { DB, SelectBusiness } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  DB,
+  SelectBusiness,
+} from "@tuntas/db";
 import { businessesTable } from "@tuntas/db";
 import { Result } from "better-result";
 import { eq } from "drizzle-orm";
@@ -50,8 +55,8 @@ export const replaceKnowledgeDocument = async (
 
 export const getConversation = async (
   db: DB,
-  businessId: string,
-  conversationId: string
+  businessId: BusinessId,
+  conversationId: ConversationId
 ) => {
   const summary = await findConversationSummary(db, businessId, conversationId);
 
@@ -73,7 +78,7 @@ export const getConversation = async (
 
 export const getTicket = async (
   db: DB,
-  businessId: string,
+  businessId: BusinessId,
   ticketNumber: string
 ) => {
   const number = parseTicketNumber(ticketNumber);

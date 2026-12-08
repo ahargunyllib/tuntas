@@ -5,7 +5,21 @@ export type { DB } from "./db.ts";
 
 export { createId } from "./id.ts";
 
-export type { IdKind } from "./id.ts";
+export type {
+  AgentRunId,
+  BusinessId,
+  ChannelConnectionId,
+  ConversationId,
+  CustomerId,
+  EventId,
+  IdKind,
+  InternalNoteId,
+  KnowledgeDocumentId,
+  MessageId,
+  OperatorId,
+  OutboxCommandId,
+  TicketId,
+} from "./id.ts";
 
 export { MIGRATIONS_FOLDER, runMigrations } from "./migrate.ts";
 
