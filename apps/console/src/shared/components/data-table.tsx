@@ -38,7 +38,7 @@ import {
 } from "@/shared/components/ui/table";
 import { cn } from "@/shared/lib/utils";
 
-const filterText = z.string().catch("");
+const filterText = z.string();
 
 const dataTableFeatures = tableFeatures({
   columnFilteringFeature,
@@ -107,8 +107,13 @@ const DataTable = <TData extends RowData>({
     <div className="flex flex-col gap-3">
       {toolbar?.(
         (columnId, value) => table.getColumn(columnId)?.setFilterValue(value),
-        (columnId) =>
-          filterText.parse(table.getColumn(columnId)?.getFilterValue())
+        (columnId) => {
+          const text = filterText.safeParse(
+            table.getColumn(columnId)?.getFilterValue()
+          );
+
+          return text.success ? text.data : "";
+        }
       )}
       <div className="bg-card overflow-hidden rounded-md border">
         <Table>

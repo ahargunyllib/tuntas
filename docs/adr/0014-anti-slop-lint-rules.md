@@ -15,6 +15,7 @@
 - **Keep Ultracite `core` as the base.** It already turns on every type-aware rule the Cloudflare preset adds (`no-unsafe-*`, `no-unsafe-type-assertion`, `switch-exhaustiveness-check`, `no-floating-promises`, `consistent-type-imports`, …).
 - **Vendor anti-slop** into `scripts/lint/anti-slop/` and turn on its generic rules as errors. Provenance and deviations are in `scripts/lint/anti-slop/UPSTREAM.md`.
 - **One rule stays off:** `require-safety-comment-for-type-assertion` needs a comment, which ADR-010 bans. `typescript/no-unsafe-type-assertion` already rejects unsafe `as`.
+- **`promise/prefer-await-to-then` is on** (off in Ultracite), so promises are consumed with `await` (ADR-015).
 - **The vendored rules keep their tests** under `scripts/lint/anti-slop/tests/`, run by `vp test`.
 
 ## Reasons
@@ -28,6 +29,7 @@
 - External data is parsed with Zod where it enters, even small cases such as a table filter value or a form error list.
 - `jsonb` columns are typed as `JsonObject`, not `Record<string, unknown>`. A domain payload gets its own type when its module lands.
 - Tests replace dependencies through parameters, not module mocks (see [testing](../agents/testing.md)).
+- `prefer-await-to-then` matches by method name, so Zod's `.catch()` fails it too. Use `safeParse` instead.
 - `require-readable-spacing` adds blank lines around control flow. `vp check --fix` applies it.
 - Updating anti-slop is a manual diff against upstream, following `UPSTREAM.md`.
 

@@ -60,6 +60,7 @@ export default defineConfig({
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "tuntas/no-comments": "error",
+      "promise/prefer-await-to-then": "error",
       ...antiSlopRules,
     },
     options: { typeAware: true, typeCheck: true },
