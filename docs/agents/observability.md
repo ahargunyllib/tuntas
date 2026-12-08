@@ -27,6 +27,7 @@ A wide event is for debugging. An **Event** in the glossary is a domain record i
 Each agent run and each outbox delivery gets its own wide event when that code lands:
 
 - Start it with `createRequestLogger` from `evlog`, set `operation` (`agent_run`, `outbox_delivery`) and the record's ID, and `emit()` it in a `finally`.
+- Shutdown logs one event, `operation: "shutdown"`, with `shutdown: { signal, outcome }`. A `deadline` outcome means requests were cut and is a warning.
 - For an agent run, wrap the model with `createAILogger` from `evlog/ai` to record model, tokens, tool calls, and cost. Keep its `prompt`, `output`, and `toolInputs` capture off.
 
 ## Traces
