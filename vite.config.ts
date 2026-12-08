@@ -15,11 +15,14 @@ const vendoredShadcnFiles = [
 
 const vendoredLintRules = ["scripts/lint/anti-slop/**"];
 
+const ansibleVaultFiles = ["infra/vars/secrets.yml"];
+
 const ignorePatterns = [
   ...(core.ignorePatterns ?? []),
   ...(ultracite.ignorePatterns ?? []),
   ...generatedFiles,
   ...vendoredLintRules,
+  ...ansibleVaultFiles,
 ];
 
 const antiSlopRules = {
