@@ -1,0 +1,22 @@
+---
+# The user the VPS provider gives you, with your SSH key. Used only until the deploy user exists.
+bootstrap_user: root
+
+deploy_user: deploy
+deploy_ssh_public_key_file: ~/.ssh/id_ed25519.pub
+
+host_timezone: Etc/UTC
+
+# A swap file, created only when the host has no swap. 0 skips it.
+swap_size_mb: 2048
+
+# Ports open in the firewall. Caddy serves 80 and 443 (443/udp is HTTP/3).
+firewall_ssh_port: 22
+firewall_open_ports:
+  - { port: 80, proto: tcp }
+  - { port: 443, proto: tcp }
+  - { port: 443, proto: udp }
+
+# When unattended-upgrades may reboot after an update that needs it, in host time (UTC).
+# 20:00 UTC is 03:00 WIB.
+unattended_reboot_time: "20:00"

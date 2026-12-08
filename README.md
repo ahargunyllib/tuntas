@@ -36,6 +36,7 @@ A Vite+ monorepo with one app per process ([ADR-003](docs/adr/0003-one-app-per-p
 | `apps/telegram-bot` | Customer channel adapter |
 | `packages/contracts` | `@tuntas/contracts`, the RPC contract between the server and its clients |
 | `packages/db` | `@tuntas/db`, the PostgreSQL schema, migrations, and client (Drizzle) |
+| `infra` | Ansible that provisions the production VPS ([ADR-013](docs/adr/0013-single-vps-with-ansible-and-compose.md)) |
 
 Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
 
