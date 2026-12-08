@@ -28,7 +28,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Message**: One piece of text in a **Conversation**, written by the **Customer**, the AI, an **Operator**, or the system.
 
-**Outcome**: How a **Conversation** ended: answered by the AI, escalated, or abandoned. _Avoid_: Result, resolution
+**Outcome**: How a **Conversation** ended: answered by the AI, escalated, or abandoned. A Conversation with a **Ticket** is escalated. One that closes after the idle time without a Ticket is answered by the AI when the AI answered the Customer's last Message, and abandoned otherwise. _Avoid_: Result, resolution
 
 **Ticket**: The record of a **Conversation** that needs an **Operator**, for an **Escalation** or an **Approval**. People see it by its **Ticket number**. _Avoid_: Case, issue
 

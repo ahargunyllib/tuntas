@@ -6,6 +6,7 @@ import type {
   CustomerId,
   DB,
   MessageId,
+  SelectTicket,
 } from "@tuntas/db";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -115,14 +116,51 @@ const openConversation = async (
   return conversation.id;
 };
 
-const touchConversation = async (
+const touchOpenConversation = async (
   tx: Transaction,
   conversationId: ConversationId
 ) => {
-  await tx
+  const [touched] = await tx
     .update(conversationsTable)
     .set({ lastMessageAt: sql`now()` })
-    .where(eq(conversationsTable.id, conversationId));
+    .where(
+      and(
+        eq(conversationsTable.id, conversationId),
+        eq(conversationsTable.status, "open")
+      )
+    )
+    .returning({ id: conversationsTable.id });
+
+  return touched !== undefined;
+};
+
+const claimOpenConversation = async (
+  tx: Transaction,
+  connection: CustomerConnection,
+  customerId: CustomerId,
+  chatId: string
+): Promise<{
+  conversationId: ConversationId;
+  ticket: SelectTicket | undefined;
+}> => {
+  const conversationId = await openConversation(
+    tx,
+    connection,
+    customerId,
+    chatId
+  );
+
+  const lockedTicket = await lockTicketOfConversation(tx, conversationId);
+
+  if (!(await touchOpenConversation(tx, conversationId))) {
+    return await claimOpenConversation(tx, connection, customerId, chatId);
+  }
+
+  return {
+    conversationId,
+    ticket:
+      lockedTicket ?? (await findTicketOfConversation(tx, conversationId)),
+  };
 };
 
 export const receiveCustomerMessage = async (
@@ -137,18 +175,12 @@ export const receiveCustomerMessage = async (
 
     const customerId = await upsertCustomer(tx, connection, incoming.sender);
 
-    const conversationId = await openConversation(
+    const { conversationId, ticket } = await claimOpenConversation(
       tx,
       connection,
       customerId,
       incoming.chat.externalId
     );
-
-    const lockedTicket = await lockTicketOfConversation(tx, conversationId);
-    await touchConversation(tx, conversationId);
-
-    const ticket =
-      lockedTicket ?? (await findTicketOfConversation(tx, conversationId));
 
     const [message] = await tx
       .insert(messagesTable)

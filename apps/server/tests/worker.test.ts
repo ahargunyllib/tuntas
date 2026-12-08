@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { startWorker } from "../src/modules/agent-runs/worker.ts";
+import { startWorker } from "../src/shared/worker.ts";
 
 const LONG_SWEEP_MS = 60_000;
 
@@ -37,7 +37,7 @@ describe(startWorker, () => {
 
     await using worker = startWorker(
       runs.runNext,
-      { lanes: 1, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
+      { name: "test", lanes: 1, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
       new AbortController().signal
     );
 
@@ -52,7 +52,7 @@ describe(startWorker, () => {
 
     await using worker = startWorker(
       runs.runNext,
-      { lanes: 1, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
+      { name: "test", lanes: 1, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
       new AbortController().signal
     );
 
@@ -68,7 +68,7 @@ describe(startWorker, () => {
 
     await using worker = startWorker(
       runs.runNext,
-      { lanes: 1, sweepMs: 10, wakeDelayMs: 0 },
+      { name: "test", lanes: 1, sweepMs: 10, wakeDelayMs: 0 },
       new AbortController().signal
     );
 
@@ -83,7 +83,7 @@ describe(startWorker, () => {
 
     const worker = startWorker(
       runs.runNext,
-      { lanes: 2, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
+      { name: "test", lanes: 2, sweepMs: LONG_SWEEP_MS, wakeDelayMs: 0 },
       shutdown.signal
     );
 

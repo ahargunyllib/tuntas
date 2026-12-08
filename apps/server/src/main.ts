@@ -12,6 +12,7 @@ import { migrateDatabase } from "./migrate.ts";
 import { createOpenRouterModel } from "./modules/agent-runs/model.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
 import { findSeededBusiness } from "./modules/console/business.ts";
+import { startIdleCloseWorker } from "./modules/conversations/service.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { seedDatabase } from "./seed.ts";
@@ -28,6 +29,7 @@ const AGENT_RUN_RETRY_DELAYS_MS = [10_000, 30_000];
 const AGENT_RUN_LANES = 4;
 const AGENT_RUN_SWEEP_MS = 5000;
 const AGENT_RUN_WAKE_MARGIN_MS = 250;
+const IDLE_CLOSE_SWEEP_MS = 60_000;
 
 interface AgentRunSetup {
   apiKey: string | undefined;
@@ -97,6 +99,14 @@ const startServer = async () => {
 
   const db = createDB(pool);
   const outboxRelay = createOutboxRelay(backgroundWork.signal);
+
+  resources.use(
+    startIdleCloseWorker(
+      db,
+      { sweepMs: IDLE_CLOSE_SWEEP_MS },
+      backgroundWork.signal
+    )
+  );
 
   const wakeAgentRuns = await startAgentRuns({
     apiKey: env.OPENROUTER_API_KEY,

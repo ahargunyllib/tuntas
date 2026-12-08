@@ -97,6 +97,7 @@ Every customer conversation is recorded, together with its outcome (resolved by 
 This keeps the queue limited to work that needs a person, while the conversation records still let us measure how the AI performs on the conversations it handles alone.
 
 - A conversation ends after 24 hours without a message (configurable per business). The customer's next message starts a new one.
+- A conversation without a ticket that ends this way is resolved by AI if the AI's last answer came after the customer's last message, and abandoned otherwise.
 - A conversation that produced a ticket ends as escalated. It stays open while the ticket is in any state but Closed, even past the 24 hours, and ends when the ticket is Closed.
 - **After an escalation, the AI steps back for the rest of the conversation.** It tells the customer once that a person will take over, then stays silent whatever the ticket's state, Waiting on customer and Resolved included. The customer's messages go to the ticket, so the operator sees them, including any sent while the AI was escalating.
 - The AI answers the customer again only in a new conversation, after the ticket is Closed.
