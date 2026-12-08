@@ -65,11 +65,16 @@
       delay: 5
       changed_when: false
 
+    # On the first deploy Caddy still has to get its certificate, so the check waits for it.
     - name: Check the site through Caddy
       ansible.builtin.uri:
         url: "https://{{ site_address }}/"
         validate_certs: "{{ site_address != 'localhost' }}"
       delegate_to: localhost
+      register: site_check
+      until: site_check.status == 200
+      retries: 12
+      delay: 5
       when: deploy_check_site | bool
 
     # Keeps the images of the last few days, so a recent rollback doesn't need a pull.
