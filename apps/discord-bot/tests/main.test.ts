@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { setTimeout as sleep } from "node:timers/promises";
+import { on, once } from "node:events";
+import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 const MAIN = fileURLToPath(new URL("../src/main.ts", import.meta.url));
-const STAY_ALIVE_MS = 500;
+const IDLE_NOTICE = "Discord isn't configured";
 
 const exitArguments = z.tuple([z.number().nullable()]).rest(z.unknown());
 
@@ -16,15 +16,25 @@ const startBot = (env: NodeJS.ProcessEnv) => {
     env: { PATH: process.env.PATH ?? "", NODE_ENV: "production", ...env },
   });
 
-  const output: string[] = [];
-  bot.stdout.on("data", (chunk: Buffer) => {
-    output.push(chunk.toString());
-  });
-  bot.stderr.on("data", (chunk: Buffer) => {
-    output.push(chunk.toString());
-  });
+  const output = new PassThrough();
+  bot.stdout.pipe(output, { end: false });
+  bot.stderr.pipe(output, { end: false });
 
   return { bot, output };
+};
+
+const waitForOutput = async (output: PassThrough, text: string) => {
+  let seen = "";
+
+  for await (const [chunk] of on(output, "data")) {
+    seen += String(chunk);
+
+    if (seen.includes(text)) {
+      return seen;
+    }
+  }
+
+  return seen;
 };
 
 const exitCode = async (bot: ReturnType<typeof spawn>) => {
@@ -42,13 +52,14 @@ describe("main", () => {
 
     const exited = exitCode(bot);
 
-    await sleep(STAY_ALIVE_MS);
+    await waitForOutput(output, IDLE_NOTICE);
     expect(bot.exitCode).toBeNull();
 
+    const stopped = waitForOutput(output, '"outcome":"clean"');
     bot.kill("SIGTERM");
 
     await expect(exited).resolves.toBe(0);
-    expect(output.join("")).toContain("Discord isn't configured");
+    await expect(stopped).resolves.toContain('"outcome":"clean"');
   });
 
   it("fails fast on a Discord setting that is present but invalid", async () => {
@@ -58,7 +69,9 @@ describe("main", () => {
       CHANNEL_CONNECTION_KEY: "key",
     });
 
+    const failure = waitForOutput(output, "DISCORD_QUEUE_CHANNEL_ID");
+
     await expect(exitCode(bot)).resolves.toBe(1);
-    expect(output.join("")).toContain("DISCORD_QUEUE_CHANNEL_ID");
+    await expect(failure).resolves.toContain("DISCORD_QUEUE_CHANNEL_ID");
   });
 });
