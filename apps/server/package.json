@@ -15,6 +15,7 @@
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
     "@tuntas/contracts": "workspace:*",
+    "evlog": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"
   },

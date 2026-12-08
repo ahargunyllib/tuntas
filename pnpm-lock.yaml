@@ -209,6 +209,9 @@ catalogs:
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
+    evlog:
+      specifier: ^2.39.0
+      version: 2.39.0
     hono:
       specifier: ^4.13.23
       version: 4.13.23
@@ -363,6 +366,9 @@ importers:
       '@tuntas/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      evlog:
+        specifier: 'catalog:'
+        version: 2.39.0(@orpc/server@1.17.3(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)
       hono:
         specifier: 'catalog:'
         version: 4.13.23
@@ -1959,6 +1965,70 @@ packages:
 
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
+
+  evlog@2.39.0:
+    resolution: {integrity: sha512-iCLogWHLT/Nr8qZ+X8MnlEo06UPBRJA1eCwKCtTo9LaLPFY3lqnrt5qbIo0P+G1YjFeK2zSF2Wxtm9ddqk460A==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@nestjs/common': '>=11.2.8'
+      '@nestjs/core': '>=11.2.8'
+      '@nuxt/kit': ^4.6.4
+      '@orpc/server': '>=1.16.2'
+      '@tanstack/start-client-core': ^1.170.39
+      ai: '>=6.0.168 <8.0.0'
+      effect: ^4.1.2
+      elysia: '>=1.4.31'
+      eve: '>=0.30.0'
+      express: '>=5.3.0'
+      fastify: '>=5.12.8'
+      h3: ^1.15.11
+      hono: '>=4.13.17'
+      next: '>=16.4.5'
+      nitro: '>=3.0.0-0 <4.0.0-0 || >=3.0.260311-beta <4.0.0-0 || >=3.0.261029-rc <4.0.0-0 || >=3.0.261103-rc <4.0.0-0'
+      nitropack: ^2.13.6
+      ofetch: ^1.5.1
+      react: '>=19.3.1'
+      react-router: '>=7.18.5'
+    peerDependenciesMeta:
+      '@nestjs/common':
+        optional: true
+      '@nestjs/core':
+        optional: true
+      '@nuxt/kit':
+        optional: true
+      '@orpc/server':
+        optional: true
+      '@tanstack/start-client-core':
+        optional: true
+      ai:
+        optional: true
+      effect:
+        optional: true
+      elysia:
+        optional: true
+      eve:
+        optional: true
+      express:
+        optional: true
+      fastify:
+        optional: true
+      h3:
+        optional: true
+      hono:
+        optional: true
+      next:
+        optional: true
+      nitro:
+        optional: true
+      nitropack:
+        optional: true
+      ofetch:
+        optional: true
+      react:
+        optional: true
+      react-router:
+        optional: true
 
   execa@10.2.1:
     resolution: {integrity: sha512-/Bofl3ZBh2Q4/PG0W63qFzP5vDAypi8Zc90UWTBzaDNIYiX7apPOd0N6L8hG8CojUdq4V51adu8BObP+iVsSTw==}
@@ -3867,6 +3937,37 @@ snapshots:
   estree-walker@3.0.3:
     dependencies:
       '@types/estree': 1.0.11
+
+  evlog@2.39.0(@orpc/server@1.17.3(ws@8.23.1))(@types/node@24.19.4)(hono@4.13.23)(jiti@2.7.0)(react@19.3.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1):
+    dependencies:
+      vite: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1)'
+    optionalDependencies:
+      '@orpc/server': 1.17.3(ws@8.23.1)
+      hono: 4.13.23
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@arethetypeswrong/core'
+      - '@types/node'
+      - '@vitejs/devtools'
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - '@yuku-toolchain/wasm'
+      - esbuild
+      - jiti
+      - less
+      - publint
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - terser
+      - tsrs
+      - tsx
+      - typescript
+      - unplugin-unused
+      - unrun
+      - vue-tsc
+      - yaml
 
   execa@10.2.1:
     dependencies:

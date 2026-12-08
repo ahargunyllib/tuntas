@@ -39,6 +39,7 @@ catalog:
   # Must match the vite-plus-core version that vite-plus pins (Dependabot leaves it alone).
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
+  evlog: ^2.39.0
 overrides:
   vite@*: "catalog:"
 peerDependencyRules:
