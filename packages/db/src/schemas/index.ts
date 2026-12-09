@@ -17,6 +17,8 @@ export * from "./events.ts";
 
 export * from "./knowledge.ts";
 
+export * from "./knowledge-checks.ts";
+
 export * from "./operators.ts";
 
 export * from "./tickets.ts";

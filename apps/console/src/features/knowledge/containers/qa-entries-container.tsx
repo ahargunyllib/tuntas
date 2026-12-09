@@ -8,6 +8,7 @@ import { orpc } from "@/shared/lib/orpc";
 
 import { QaEntriesCard } from "../components/qa-entries-card";
 import { RemoveKnowledgeButton } from "../components/remove-knowledge-button";
+import { warningCounts } from "../utils/knowledge-warnings";
 import { QaEntryDialogContainer } from "./qa-entry-dialog-container";
 
 export const QaEntriesContainer = () => {
@@ -87,6 +88,7 @@ export const QaEntriesContainer = () => {
         />
       }
       entries={knowledge.data.qaEntries}
+      warningCounts={warningCounts(knowledge.data.warnings)}
     />
   );
 };

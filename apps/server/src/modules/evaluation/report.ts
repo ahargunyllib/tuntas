@@ -33,6 +33,14 @@ const tallySchema = z.object({
   p95DurationMs: z.number().nullable(),
 });
 
+const knowledgeCheckResultSchema = z.object({
+  businessName: z.string(),
+  passed: z.boolean(),
+  failures: z.array(z.string()),
+  costUsd: z.number().nullable(),
+  durationMs: z.number(),
+});
+
 export const evaluationReportSchema = z.object({
   startedAt: z.iso.datetime(),
   model: z.string(),
@@ -42,10 +50,13 @@ export const evaluationReportSchema = z.object({
     tallySchema.extend({ businessId: z.string(), businessName: z.string() })
   ),
   scenarios: z.array(scenarioResultSchema),
+  knowledgeCheck: knowledgeCheckResultSchema.optional(),
 });
 
 export type ScenarioRun = z.infer<typeof scenarioRunSchema>;
 
 export type ScenarioResult = z.infer<typeof scenarioResultSchema>;
+
+export type KnowledgeCheckResult = z.infer<typeof knowledgeCheckResultSchema>;
 
 export type EvaluationReport = z.infer<typeof evaluationReportSchema>;

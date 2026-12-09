@@ -8,24 +8,31 @@ import { Badge } from "@/shared/components/ui/badge";
 
 import { formatCharacters } from "../utils/knowledge-errors";
 import { KNOWLEDGE_ORIGIN_TITLES } from "../utils/knowledge-origins";
+import { KnowledgeWarningBadge } from "./knowledge-warning-badge";
 import { RemoveKnowledgeButton } from "./remove-knowledge-button";
 
 const columnsFor = (
   removingId: string | null,
-  onRemove: (document: KnowledgeDocumentSummary) => void
+  onRemove: (document: KnowledgeDocumentSummary) => void,
+  warningCounts: ReadonlyMap<string, number>
 ): DataTableColumnDef<KnowledgeDocumentSummary>[] => [
   {
     accessorKey: "title",
     header: "Document",
     cell: ({ row }) => (
       <div className="flex max-w-md min-w-56 flex-col gap-1 whitespace-normal">
-        <Link
-          className="font-medium underline-offset-4 hover:underline"
-          params={{ id: row.original.knowledgeDocumentId }}
-          to="/knowledge/$id"
-        >
-          {row.original.title}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            className="font-medium underline-offset-4 hover:underline"
+            params={{ id: row.original.knowledgeDocumentId }}
+            to="/knowledge/$id"
+          >
+            {row.original.title}
+          </Link>
+          <KnowledgeWarningBadge
+            count={warningCounts.get(row.original.knowledgeDocumentId) ?? 0}
+          />
+        </div>
         <span className="text-muted-foreground line-clamp-2">
           {row.original.sections.length === 0
             ? "No sections"
@@ -78,13 +85,15 @@ export const KnowledgeDocumentsTable = ({
   documents,
   removingId,
   onRemove,
+  warningCounts,
 }: {
   documents: KnowledgeDocumentSummary[];
   removingId: string | null;
   onRemove: (document: KnowledgeDocumentSummary) => void;
+  warningCounts: ReadonlyMap<string, number>;
 }) => (
   <DataTable
-    columns={columnsFor(removingId, onRemove)}
+    columns={columnsFor(removingId, onRemove, warningCounts)}
     data={documents}
     empty="No knowledge yet. Add a document so the AI can answer questions about your policies."
     pageSize={50}

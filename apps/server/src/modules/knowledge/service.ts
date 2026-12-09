@@ -11,6 +11,11 @@ import { Result } from "better-result";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
 import type { ToolHttpClient } from "../tools/http.ts";
+import { KNOWLEDGE_CHECK_DELAY_MS } from "./check-policy.ts";
+import {
+  deleteWarningsAbout,
+  scheduleKnowledgeChecks,
+} from "./check-repository.ts";
 import {
   KnowledgeDocumentNotFound,
   KnowledgeLimitReached,
@@ -54,6 +59,10 @@ type QaEntryText = Pick<SelectQaEntry, "question" | "answer">;
 type KnowledgeChange =
   | { kind: "document"; replacing: KnowledgeDocumentId | null; body: string }
   | { kind: "qa_entry"; replacing: QaEntryId | null; entry: QaEntryText };
+
+const scheduleCheck = async (tx: Transaction, businessId: BusinessId) => {
+  await scheduleKnowledgeChecks(tx, [businessId], KNOWLEDGE_CHECK_DELAY_MS);
+};
 
 export const loadKnowledge = async (db: Executor, businessId: BusinessId) =>
   labelKnowledge(
@@ -144,6 +153,8 @@ export const addKnowledgeDocument = async (
       return Result.err(room.error);
     }
 
+    await scheduleCheck(tx, businessId);
+
     return Result.ok(
       await insertKnowledgeDocument(tx, { ...document, businessId })
     );
@@ -174,6 +185,8 @@ export const editKnowledgeDocument = async (
       return Result.err(room.error);
     }
 
+    await scheduleCheck(tx, businessId);
+
     return Result.ok(
       await updateKnowledgeDocument(tx, businessId, documentId, changes)
     );
@@ -184,9 +197,18 @@ export const removeKnowledgeDocument = async (
   businessId: BusinessId,
   documentId: KnowledgeDocumentId
 ) =>
-  (await deleteKnowledgeDocument(db, businessId, documentId))
-    ? Result.ok(documentId)
-    : Result.err(documentNotFound(documentId));
+  await db.transaction(async (tx) => {
+    await lockBusinessKnowledge(tx, businessId);
+
+    if (!(await deleteKnowledgeDocument(tx, businessId, documentId))) {
+      return Result.err(documentNotFound(documentId));
+    }
+
+    await deleteWarningsAbout(tx, businessId, documentId);
+    await scheduleCheck(tx, businessId);
+
+    return Result.ok(documentId);
+  });
 
 export const addQaEntry = async (
   db: DB,
@@ -205,6 +227,8 @@ export const addQaEntry = async (
     if (room.isErr()) {
       return Result.err(room.error);
     }
+
+    await scheduleCheck(tx, businessId);
 
     return Result.ok(await insertQaEntry(tx, { ...entry, businessId }));
   });
@@ -232,6 +256,8 @@ export const editQaEntry = async (
       return Result.err(room.error);
     }
 
+    await scheduleCheck(tx, businessId);
+
     return Result.ok(await updateQaEntry(tx, businessId, qaEntryId, entry));
   });
 
@@ -240,9 +266,18 @@ export const removeQaEntry = async (
   businessId: BusinessId,
   qaEntryId: QaEntryId
 ) =>
-  (await deleteQaEntry(db, businessId, qaEntryId))
-    ? Result.ok(qaEntryId)
-    : Result.err(qaEntryNotFound(qaEntryId));
+  await db.transaction(async (tx) => {
+    await lockBusinessKnowledge(tx, businessId);
+
+    if (!(await deleteQaEntry(tx, businessId, qaEntryId))) {
+      return Result.err(qaEntryNotFound(qaEntryId));
+    }
+
+    await deleteWarningsAbout(tx, businessId, qaEntryId);
+    await scheduleCheck(tx, businessId);
+
+    return Result.ok(qaEntryId);
+  });
 
 const emptySource = (from: string) =>
   new KnowledgeSourceEmpty({ message: `No text was found in ${from}` });
@@ -339,6 +374,8 @@ export const saveOnboarding = async (
     if (room.isErr()) {
       return Result.err(room.error);
     }
+
+    await scheduleCheck(tx, businessId);
 
     return Result.ok(
       current === undefined

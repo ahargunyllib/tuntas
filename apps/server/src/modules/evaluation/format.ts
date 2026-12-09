@@ -43,6 +43,14 @@ export const formatReport = (report: EvaluationReport) => {
     `Total: ${report.total.passed}/${report.total.scenarios} scenarios passed, ${usd(report.total.costUsd)}, median ${seconds(report.total.medianDurationMs)}, p95 ${seconds(report.total.p95DurationMs)}`
   );
 
+  const check = report.knowledgeCheck;
+
+  if (check !== undefined) {
+    lines.push(
+      `Knowledge check on ${check.businessName}: ${check.passed ? "passed" : `FAIL ${check.failures.map(oneLine).join("; ")}`}, ${usd(check.costUsd ?? 0)}, ${seconds(check.durationMs)}`
+    );
+  }
+
   return lines.join("\n");
 };
 

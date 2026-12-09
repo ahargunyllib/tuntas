@@ -19,7 +19,9 @@ import type {
 import {
   seedConversations,
   seedCustomerTexts,
+  seedKnowledgeCheck,
   seedKnowledgeDocuments,
+  seedKnowledgeWarnings,
   seedQaEntries,
   seedTickets,
   seedIdentityEndpoint,
@@ -89,6 +91,8 @@ const notImplemented = () => {
 export const createMockRouter = () => {
   let knowledgeDocuments = seedKnowledgeDocuments();
   let qaEntries = seedQaEntries();
+  const knowledgeCheck = seedKnowledgeCheck();
+  let knowledgeWarnings = seedKnowledgeWarnings();
   let onboardingAnswers: OnboardingAnswers = {};
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
@@ -171,6 +175,8 @@ export const createMockRouter = () => {
           qaEntries,
           characters: knowledgeCharacters(),
           limit: KNOWLEDGE_LIMIT,
+          check: knowledgeCheck,
+          warnings: knowledgeWarnings,
         })),
         get: os.console.knowledge.get.handler(({ input, errors }) => {
           const document = findKnowledgeDocument(input.knowledgeDocumentId);
@@ -243,6 +249,13 @@ export const createMockRouter = () => {
             ({ knowledgeDocumentId }) =>
               knowledgeDocumentId !== input.knowledgeDocumentId
           );
+          knowledgeWarnings = knowledgeWarnings.filter(({ sources }) =>
+            sources.every(
+              (source) =>
+                source.kind !== "knowledge_document" ||
+                source.knowledgeDocumentId !== input.knowledgeDocumentId
+            )
+          );
         }),
         importUrl: os.console.knowledge.importUrl.handler(({ input }) => {
           const url = new URL(input.url);
@@ -278,6 +291,23 @@ export const createMockRouter = () => {
             })
           );
         }),
+        dismissWarning: os.console.knowledge.dismissWarning.handler(
+          ({ input, errors }) => {
+            if (
+              !knowledgeWarnings.some(
+                ({ knowledgeWarningId }) =>
+                  knowledgeWarningId === input.knowledgeWarningId
+              )
+            ) {
+              throw errors.KNOWLEDGE_WARNING_NOT_FOUND();
+            }
+
+            knowledgeWarnings = knowledgeWarnings.filter(
+              ({ knowledgeWarningId }) =>
+                knowledgeWarningId !== input.knowledgeWarningId
+            );
+          }
+        ),
       },
       onboarding: {
         get: os.console.onboarding.get.handler(() => {

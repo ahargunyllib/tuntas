@@ -11,6 +11,7 @@ import { signIn } from "./sign-in.ts";
 export {
   conversationIdSchema,
   knowledgeDocumentIdSchema,
+  knowledgeWarningIdSchema,
   MAX_KNOWLEDGE_UPLOAD_BYTES,
   mcpServerIdSchema,
   messageIdSchema,
@@ -42,6 +43,9 @@ export type {
   KnowledgeDocument,
   KnowledgeDocumentInput,
   KnowledgeDocumentSummary,
+  KnowledgeCheck,
+  KnowledgeWarning,
+  KnowledgeWarningSource,
   McpServer,
   McpSync,
   McpTool,

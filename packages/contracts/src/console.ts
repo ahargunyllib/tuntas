@@ -66,11 +66,45 @@ const qaEntrySchema = qaEntryInputSchema.extend({
   updatedAt: z.iso.datetime(),
 });
 
+export const knowledgeWarningIdSchema = z
+  .string()
+  .min(1)
+  .brand<"KnowledgeWarningId">();
+
+const knowledgeWarningSourceSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("knowledge_document"),
+    knowledgeDocumentId: knowledgeDocumentIdSchema,
+    title: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal("qa_entry"),
+    qaEntryId: qaEntryIdSchema,
+    question: z.string().min(1),
+  }),
+]);
+
+const knowledgeWarningSchema = z.object({
+  knowledgeWarningId: knowledgeWarningIdSchema,
+  kind: z.enum(["conflict", "outdated", "unclear"]),
+  sources: z.array(knowledgeWarningSourceSchema).min(1),
+  passage: z.string().min(1),
+  reason: z.string().min(1),
+  createdAt: z.iso.datetime(),
+});
+
+const knowledgeCheckSchema = z.object({
+  status: z.enum(["pending", "running", "succeeded", "failed"]),
+  finishedAt: z.iso.datetime().nullable(),
+});
+
 const knowledgeSchema = z.object({
   documents: z.array(knowledgeDocumentSummarySchema),
   qaEntries: z.array(qaEntrySchema),
   characters: z.int().nonnegative(),
   limit: z.int().positive(),
+  check: knowledgeCheckSchema.nullable(),
+  warnings: z.array(knowledgeWarningSchema),
 });
 
 const knowledgeDocumentInputSchema = z.object({
@@ -364,6 +398,9 @@ export const consoleProcedures = {
       .errors(knowledgeImportErrors)
       .input(z.object({ file: z.file().max(MAX_KNOWLEDGE_UPLOAD_BYTES) }))
       .output(knowledgeDocumentSchema),
+    dismissWarning: consoleProcedure
+      .errors({ KNOWLEDGE_WARNING_NOT_FOUND: { status: 404 } })
+      .input(z.object({ knowledgeWarningId: knowledgeWarningIdSchema })),
   },
   onboarding: {
     get: consoleProcedure.output(
@@ -489,6 +526,14 @@ export type KnowledgeDocumentInput = z.infer<
 >;
 
 export type AgentRunSource = z.infer<typeof agentRunSourceSchema>;
+
+export type KnowledgeWarning = z.infer<typeof knowledgeWarningSchema>;
+
+export type KnowledgeWarningSource = z.infer<
+  typeof knowledgeWarningSourceSchema
+>;
+
+export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
 
 export type QaEntry = z.infer<typeof qaEntrySchema>;
 

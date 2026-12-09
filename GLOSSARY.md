@@ -68,6 +68,10 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Knowledge limit**: The most text a **Business**'s knowledge may hold, 100,000 characters, so every **Agent run** can still read all of it.
 
+**Knowledge check**: An AI review of all of a **Business**'s knowledge, run about a minute after it changes, that finds **Knowledge warnings**. _Avoid_: Audit, lint
+
+**Knowledge warning**: A problem a **Knowledge check** found: knowledge that conflicts, looks outdated, or is unclear, with the **Knowledge documents** and **Q&A entries** it concerns. A **Business admin** can dismiss it until one of those changes. _Avoid_: Issue, alert
+
 **Source**: A **Knowledge document**, and the section in it, or a **Q&A entry** that an **Agent run** answered from. The model names it by the label the prompt gave it, and the server checks it. _Avoid_: Citation, reference
 
 **Tool**: An HTTP endpoint a **Business** registers, or a tool from its **MCP server**, so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function

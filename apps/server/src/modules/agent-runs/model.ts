@@ -49,7 +49,7 @@ export const createOpenRouterModel = (
     reasoning: { effort: REASONING_EFFORT },
   });
 
-const totalCost = (steps: { providerMetadata: unknown }[]) => {
+const totalCost = (steps: readonly { providerMetadata: unknown }[]) => {
   const costs = steps.map(
     ({ providerMetadata }) =>
       openRouterMetadataSchema.safeParse(providerMetadata).data?.openrouter
@@ -61,9 +61,20 @@ const totalCost = (steps: { providerMetadata: unknown }[]) => {
     : costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0);
 };
 
-const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
+export const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
 
-const toDecideError = (
+export const usageOf = (result: {
+  finalStep: { response: { modelId: string } };
+  usage: { inputTokens: number | undefined; outputTokens: number | undefined };
+  steps: readonly { providerMetadata: unknown }[];
+}): ModelUsage => ({
+  model: result.finalStep.response.modelId,
+  inputTokens: result.usage.inputTokens ?? null,
+  outputTokens: result.usage.outputTokens ?? null,
+  costUsd: totalCost(result.steps),
+});
+
+export const toModelError = (
   cause: unknown,
   timedOut: boolean,
   timeoutMs: number
@@ -110,16 +121,11 @@ export const decide = async (
           recordOutputs: false,
         },
       }),
-    catch: (cause) => toDecideError(cause, timeout.aborted, timeoutMs),
+    catch: (cause) => toModelError(cause, timeout.aborted, timeoutMs),
   });
 
   return generated.andThen((result) => {
-    const usage: ModelUsage = {
-      model: result.finalStep.response.modelId,
-      inputTokens: result.usage.inputTokens ?? null,
-      outputTokens: result.usage.outputTokens ?? null,
-      costUsd: totalCost(result.steps),
-    };
+    const usage = usageOf(result);
 
     const decision = agentDecisionSchema.safeParse(result.output);
 

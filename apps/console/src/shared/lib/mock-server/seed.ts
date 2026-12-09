@@ -1,6 +1,7 @@
 import {
   conversationIdSchema,
   knowledgeDocumentIdSchema,
+  knowledgeWarningIdSchema,
   mcpServerIdSchema,
   messageIdSchema,
   qaEntryIdSchema,
@@ -13,7 +14,9 @@ import type {
   CustomerTexts,
   IdentityEndpoint,
   InternalNote,
+  KnowledgeCheck,
   KnowledgeDocument,
+  KnowledgeWarning,
   McpServer,
   McpTool,
   QaEntry,
@@ -297,6 +300,10 @@ export const toMockKnowledgeDocument = (
   sections: listSections(fields.body),
 });
 
+const WHOLESALE_ID = knowledgeDocumentIdSchema.parse(
+  "kdoc_seedWholesale0000000000"
+);
+
 export const seedKnowledgeDocuments = (): KnowledgeDocument[] => [
   toMockKnowledgeDocument({
     knowledgeDocumentId: GUIDE_ID,
@@ -306,9 +313,7 @@ export const seedKnowledgeDocuments = (): KnowledgeDocument[] => [
     body: GUIDE_BODY,
   }),
   toMockKnowledgeDocument({
-    knowledgeDocumentId: knowledgeDocumentIdSchema.parse(
-      "kdoc_seedWholesale0000000000"
-    ),
+    knowledgeDocumentId: WHOLESALE_ID,
     title: "Wholesale and cafés",
     origin: "manual",
     updatedAt: minutesAgo(60 * 24 * 2),
@@ -329,6 +334,37 @@ export const seedQaEntries = (): QaEntry[] => [
     answer:
       "Yes. Our Aceh Gayo decaf comes in 250 g bags, whole beans or ground.",
     updatedAt: minutesAgo(60 * 30),
+  },
+];
+
+export const seedKnowledgeCheck = (): KnowledgeCheck => ({
+  status: "succeeded",
+  finishedAt: minutesAgo(60 * 24 * 2 - 2),
+});
+
+export const seedKnowledgeWarnings = (): KnowledgeWarning[] => [
+  {
+    knowledgeWarningId: knowledgeWarningIdSchema.parse(
+      "kwarn_seedPayment000000000000"
+    ),
+    kind: "conflict",
+    sources: [
+      {
+        kind: "knowledge_document",
+        knowledgeDocumentId: GUIDE_ID,
+        title: GUIDE_TITLE,
+      },
+      {
+        kind: "knowledge_document",
+        knowledgeDocumentId: WHOLESALE_ID,
+        title: "Wholesale and cafés",
+      },
+    ],
+    passage:
+      "An order is cancelled if it isn't paid within 24 hours. / Wholesale orders are invoiced monthly and paid by bank transfer within 14 days.",
+    reason:
+      "The guide cancels unpaid orders after 24 hours, but wholesale orders have 14 days to pay. Say whether the 24-hour rule applies to wholesale orders.",
+    createdAt: minutesAgo(60 * 24 * 2 - 2),
   },
 ];
 

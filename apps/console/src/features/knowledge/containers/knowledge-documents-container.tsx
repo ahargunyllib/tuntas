@@ -6,6 +6,7 @@ import { orpc } from "@/shared/lib/orpc";
 import { KnowledgeDocumentsTable } from "../components/knowledge-documents-table";
 import { KnowledgeUsage } from "../components/knowledge-usage";
 import { useRemoveKnowledgeDocument } from "../hooks/use-remove-knowledge-document";
+import { warningCounts } from "../utils/knowledge-warnings";
 
 export const KnowledgeDocumentsContainer = () => {
   const knowledge = useQuery(orpc.console.knowledge.list.queryOptions());
@@ -29,6 +30,7 @@ export const KnowledgeDocumentsContainer = () => {
         documents={knowledge.data.documents}
         onRemove={removeDocument}
         removingId={removingId}
+        warningCounts={warningCounts(knowledge.data.warnings)}
       />
     </div>
   );

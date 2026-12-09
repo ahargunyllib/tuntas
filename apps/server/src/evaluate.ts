@@ -13,6 +13,10 @@ import {
   DEFAULT_AI_MODEL,
 } from "./modules/agent-runs/model.ts";
 import { formatChanges, formatReport } from "./modules/evaluation/format.ts";
+import {
+  evaluateKnowledgeCheck,
+  KNOWLEDGE_CHECK_BUSINESS,
+} from "./modules/evaluation/knowledge-check.ts";
 import { compareReports } from "./modules/evaluation/policy.ts";
 import { evaluationReportSchema } from "./modules/evaluation/report.ts";
 import type { EvaluationReport } from "./modules/evaluation/report.ts";
@@ -154,13 +158,15 @@ process.once("SIGINT", () => {
   interrupted.abort();
 });
 
+const model = createOpenRouterModel(env.OPENROUTER_API_KEY, env.AI_MODEL);
+
+const knowledgeCheckBusiness = businesses.find(
+  ({ name }) => name === KNOWLEDGE_CHECK_BUSINESS
+);
+
 try {
   const evaluated = await evaluateScenarios(
-    {
-      db: createDB(pool),
-      model: createOpenRouterModel(env.OPENROUTER_API_KEY, env.AI_MODEL),
-      tools,
-    },
+    { db: createDB(pool), model, tools },
     businesses,
     { repeat: options.repeat, concurrency: options.concurrency },
     interrupted.signal
@@ -172,7 +178,17 @@ try {
     );
     process.exitCode = 1;
   } else {
-    const report = evaluated.value;
+    const report = {
+      ...evaluated.value,
+      knowledgeCheck:
+        knowledgeCheckBusiness === undefined
+          ? undefined
+          : await evaluateKnowledgeCheck(
+              model,
+              knowledgeCheckBusiness,
+              interrupted.signal
+            ),
+    };
 
     await mkdir(REPORTS_FOLDER, { recursive: true });
     const file = path.join(REPORTS_FOLDER, reportFileName(report));
