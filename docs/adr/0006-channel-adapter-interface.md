@@ -34,7 +34,7 @@
   | `send_message` | sends text to a customer chat | the channel's message ID |
   | `open_ticket` | creates the ticket thread with its summary and a Claim button | the thread ID |
   | `post_to_ticket` | posts a customer or system message in the thread | — |
-  | `update_ticket` | shows the new status and owner | — |
+  | `update_ticket` | shows the new status and owner, with the buttons that status allows | — |
 
 - **Return values answer the person who acted.** For example, "TCK-1042 is yours" or "already claimed by Ayu" after a Claim press. Changes everyone sees go through the outbox, so the thread's status line updates the same way for every cause.
 - **`receiveMessage` returns at once.** The AI's answer arrives later as `send_message`.

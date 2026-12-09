@@ -4,8 +4,8 @@ import { Result } from "better-result";
 import { initLogger } from "evlog";
 import { describe, expect, it } from "vite-plus/test";
 
+import type { ButtonPress } from "../src/button-press.ts";
 import { answerClaim } from "../src/claim.ts";
-import type { ClaimPress } from "../src/claim.ts";
 import { createFakeServer } from "./fake-server.ts";
 import type { FakeServerOptions } from "./fake-server.ts";
 import { operator } from "./fixtures.ts";
@@ -19,7 +19,7 @@ const SLOW_SERVER_MS = 50;
 const pressClaim = async (claimTicket: FakeServerOptions["claimTicket"]) => {
   const server = createFakeServer({ claimTicket });
 
-  const press: ClaimPress = {
+  const press: ButtonPress = {
     threadId: THREAD_ID,
     operator,
     acknowledge: async () => {

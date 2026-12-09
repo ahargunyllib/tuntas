@@ -133,9 +133,17 @@ describe(runOutbox, () => {
         ],
       },
     ]);
-    expect(thread?.current).toStrictEqual({
+    expect(thread?.current).toMatchObject({
       content: "**TCK-1042** · In progress · Owner: Ayu",
-      components: [],
+      components: [
+        {
+          components: [
+            { label: "Release" },
+            { label: "Wait on customer" },
+            { label: "Resolve" },
+          ],
+        },
+      ],
     });
     expect(server.acks.map(({ outcome }) => outcome)).toStrictEqual([
       { ok: true },
