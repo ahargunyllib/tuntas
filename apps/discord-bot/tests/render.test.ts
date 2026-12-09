@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   CLAIM_BUTTON_ID,
+  decisionOfButton,
   moveOfButton,
   renderCardUpdate,
   renderTicketCard,
@@ -105,6 +106,28 @@ describe(renderTicketCard, () => {
     );
   });
 
+  it("shows the proposed action and marks the card as needing approval", () => {
+    const card = renderTicketCard(
+      openTicket("cmd_open", {
+        proposedAction: {
+          tool: "refund_order",
+          input: { orderNumber: "RR-20431" },
+        },
+      })
+    );
+
+    expect({
+      content: card.message.content,
+      field: card.message.embeds[0]?.fields?.find(
+        ({ name }) => name === "Proposed action"
+      )?.value,
+    }).toStrictEqual({
+      content: "**TCK-1042** · Open · Unclaimed · Needs approval",
+      field:
+        '`refund_order` (orderNumber: "RR-20431")\nNot called yet. The owner approves or rejects it.',
+    });
+  });
+
   it("names the Customer's previous Ticket next to the urgency", () => {
     const card = renderTicketCard(
       openTicket("cmd_open", { previousTicketNumber: "TCK-1007" })
@@ -120,7 +143,8 @@ describe(renderTicketCard, () => {
 
 const buttonsOn = (
   status: Parameters<typeof renderCardUpdate>[0]["status"],
-  ownerName: string | null
+  ownerName: string | null,
+  approvalPending = false
 ) =>
   renderCardUpdate({
     commandId: "cmd_update",
@@ -129,6 +153,7 @@ const buttonsOn = (
     ticketNumber: "TCK-1042",
     status,
     ownerName,
+    approvalPending,
   }).components.flatMap(({ components }) =>
     components.map((button) =>
       "custom_id" in button ? button.custom_id : null
@@ -146,6 +171,24 @@ describe(renderCardUpdate, () => {
         moveOfButton.parse(customId)
       )
     ).toStrictEqual(["release", "wait_on_customer", "resolve"]);
+  });
+
+  it("offers Approve and Reject before the moves while an action waits for approval", () => {
+    const [approve, reject, ...moves] = buttonsOn("in_progress", "Ayu", true);
+
+    expect({
+      decisions: [approve, reject].map((customId) =>
+        decisionOfButton.parse(customId)
+      ),
+      moves: moves.map((customId) => moveOfButton.parse(customId)),
+    }).toStrictEqual({
+      decisions: ["approve", "reject"],
+      moves: ["release", "wait_on_customer", "resolve"],
+    });
+  });
+
+  it("offers only Claim on an Open Ticket that waits for approval", () => {
+    expect(buttonsOn("open", null, true)).toStrictEqual([CLAIM_BUTTON_ID]);
   });
 
   it("offers nothing while a Ticket waits on the Customer, is Resolved, or is Closed", () => {

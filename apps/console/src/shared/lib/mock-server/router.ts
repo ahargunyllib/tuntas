@@ -33,16 +33,9 @@ const comesAfter = (
     summary.conversationId < cursor.conversationId);
 
 const offeredTo = (
-  tool: Pick<Tool, "riskLevel" | "requiresVerifiedIdentity">
-): Tool["offeredTo"] => {
-  if (tool.riskLevel === "needs_approval") {
-    return "no_one";
-  }
-
-  return tool.requiresVerifiedIdentity
-    ? "verified_customers"
-    : "every_customer";
-};
+  tool: Pick<Tool, "requiresVerifiedIdentity">
+): Tool["offeredTo"] =>
+  tool.requiresVerifiedIdentity ? "verified_customers" : "every_customer";
 
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
@@ -72,6 +65,7 @@ export const createMockRouter = () => {
       claimTicket: os.operatorChannel.claimTicket.handler(notImplemented),
       moveTicket: os.operatorChannel.moveTicket.handler(notImplemented),
       postMessage: os.operatorChannel.postMessage.handler(notImplemented),
+      decideApproval: os.operatorChannel.decideApproval.handler(notImplemented),
     },
     outbox: {
       stream: os.outbox.stream.handler(notImplemented),

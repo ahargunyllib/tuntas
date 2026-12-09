@@ -178,6 +178,7 @@ describe("outbox", () => {
         ticketNumber: "TCK-1",
         status: "open",
         ownerName: null,
+        approvalPending: false,
       }
     );
 
@@ -203,6 +204,7 @@ describe("outbox", () => {
       urgency: "normal",
       summary: ticket.handoffSummary,
       previousTicketNumber: null,
+      proposedAction: null,
     });
 
     const posted = await enqueueOutboxCommand(db, target, {

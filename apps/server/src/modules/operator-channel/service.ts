@@ -1,4 +1,4 @@
-import type { OperatorMove } from "@tuntas/contracts";
+import type { ApprovalDecision, OperatorMove } from "@tuntas/contracts";
 import {
   channelRefsTable,
   conversationsTable,
@@ -9,6 +9,8 @@ import {
   ticketsTable,
 } from "@tuntas/db";
 import type {
+  ApprovalId,
+  SelectApproval,
   BusinessId,
   DB,
   InternalNoteId,
@@ -22,9 +24,22 @@ import { and, eq, sql } from "drizzle-orm";
 
 import type { Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
-import type { OutboxTarget } from "../outbox/relay.ts";
-import { enqueueOutboxCommand } from "../outbox/service.ts";
 import {
+  hasPendingApproval,
+  lockApprovalOfTicket,
+  recordApprovalDecision,
+} from "../approvals/repository.ts";
+import type { OutboxTarget } from "../outbox/relay.ts";
+import {
+  enqueueOutboxCommand,
+  enqueueOutboxCommands,
+} from "../outbox/service.ts";
+import { MAX_HANDOFF_RESULT_CHARACTERS, cutText } from "../tools/policy.ts";
+import { callApprovedTool } from "../tools/service.ts";
+import type { ApprovedCallResult, ToolAccess } from "../tools/service.ts";
+import {
+  ApprovalAlreadyDecided,
+  ApprovalNotFound,
   TicketAlreadyClaimed,
   TicketNotClaimable,
   TicketNotFound,
@@ -221,6 +236,7 @@ export const claimTicket = async (
       ticketNumber,
       status: "in_progress",
       ownerName: operator.displayName,
+      approvalPending: await hasPendingApproval(tx, ticket.id),
     });
 
     return Result.ok({
@@ -337,6 +353,7 @@ export const moveTicket = async (
       ticketNumber,
       status: changes.status,
       ownerName: changes.status === "open" ? null : mover.displayName,
+      approvalPending: await hasPendingApproval(tx, ticket.id),
     });
 
     return Result.ok({
@@ -345,6 +362,227 @@ export const moveTicket = async (
       status: changes.status,
       operatorId: mover.id,
     });
+  });
+
+type LockedThreadTicket = NonNullable<
+  Awaited<ReturnType<typeof findTicketByThread>>
+>;
+
+const checkOwner = async (
+  tx: Transaction,
+  connection: OperatorConnection,
+  ticket: LockedThreadTicket,
+  operator: ChannelOperator
+): Promise<
+  Result<
+    { id: OperatorId; displayName: string },
+    TicketNotInProgress | TicketOwnedByAnotherOperator
+  >
+> => {
+  const ticketNumber = formatTicketNumber(ticket.number);
+
+  if (ticket.status !== "in_progress") {
+    return Result.err(
+      new TicketNotInProgress({
+        ticketNumber,
+        status: ticket.status,
+        message: `Only an In progress ticket changes, and this one is ${ticket.status}`,
+      })
+    );
+  }
+
+  if (ticket.ownerId === null) {
+    throw new Error(`In progress ticket ${ticket.id} has no owner`);
+  }
+
+  const current = await findOperator(tx, connection, operator.externalId);
+
+  if (current?.id !== ticket.ownerId) {
+    return Result.err(
+      new TicketOwnedByAnotherOperator({
+        ticketNumber,
+        ownerName: await ownerNameOf(tx, ticket.ownerId),
+        message: "Only the ticket's owner changes it",
+      })
+    );
+  }
+
+  return Result.ok(current);
+};
+
+export type DecidedApproval = {
+  ticketId: TicketId;
+  ticketNumber: string;
+  approvalId: ApprovalId;
+  operatorId: OperatorId;
+  tool: string;
+} & (
+  | { status: "approved"; callOutcome: "succeeded" | "failed" }
+  | { status: "rejected" }
+);
+
+const decisionPost = (
+  deciderName: string,
+  tool: string,
+  call: { outcome: "succeeded" | "failed"; result: string } | null
+) =>
+  call === null
+    ? `${deciderName} rejected ${tool}. It wasn't called. Tell the customer.`
+    : `${deciderName} approved ${tool}. The call ${call.outcome}: ${cutText(call.result, MAX_HANDOFF_RESULT_CHARACTERS)}\nTell the customer the result.`;
+
+const makeApprovedCall = async (
+  tx: Transaction,
+  access: ToolAccess,
+  approval: SelectApproval
+) =>
+  await callApprovedTool(
+    access,
+    approval.toolId === null
+      ? undefined
+      : await tx.query.toolsTable.findFirst({ where: { id: approval.toolId } }),
+    {
+      approvalId: approval.id,
+      input: approval.input,
+      customerRef: approval.customerRef,
+    },
+    new AbortController().signal
+  );
+
+const recordDecision = async (
+  tx: Transaction,
+  connection: OperatorConnection,
+  ticket: LockedThreadTicket,
+  approval: SelectApproval,
+  decider: { id: OperatorId; displayName: string },
+  call: ApprovedCallResult | null
+) => {
+  await recordApprovalDecision(tx, approval.id, {
+    status: call === null ? "rejected" : "approved",
+    decidedBy: decider.id,
+    callOutcome: call?.response.outcome ?? null,
+    callHttpStatus: call?.response.httpStatus ?? null,
+    callResult: call?.response.result ?? null,
+    callDurationMs: call?.durationMs ?? null,
+  });
+  await tx.insert(eventsTable).values({
+    businessId: connection.businessId,
+    type: call === null ? "approval.rejected" : "approval.approved",
+    subjectId: ticket.id,
+    data: {
+      approvalId: approval.id,
+      operatorId: decider.id,
+      tool: approval.toolName,
+      callOutcome: call?.response.outcome ?? null,
+    },
+  });
+  await enqueueOutboxCommands(tx, connection, [
+    {
+      kind: "post_to_ticket",
+      ticketId: ticket.id,
+      author: "system",
+      authorName: "Tuntas",
+      text: decisionPost(
+        decider.displayName,
+        approval.toolName,
+        call === null
+          ? null
+          : { outcome: call.response.outcome, result: call.response.result }
+      ),
+    },
+    {
+      kind: "update_ticket",
+      ticketId: ticket.id,
+      ticketNumber: formatTicketNumber(ticket.number),
+      status: "in_progress",
+      ownerName: decider.displayName,
+      approvalPending: false,
+    },
+  ]);
+};
+
+export const decideApproval = async (
+  db: DB,
+  access: ToolAccess,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator,
+  decision: ApprovalDecision
+): Promise<
+  Result<
+    DecidedApproval,
+    | TicketNotFound
+    | ApprovalNotFound
+    | ApprovalAlreadyDecided
+    | TicketNotInProgress
+    | TicketOwnedByAnotherOperator
+  >
+> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const ticketNumber = formatTicketNumber(ticket.number);
+    const approval = await lockApprovalOfTicket(tx, ticket.id);
+
+    if (approval === undefined) {
+      return Result.err(
+        new ApprovalNotFound({
+          ticketNumber,
+          message: "This ticket has no action waiting for approval",
+        })
+      );
+    }
+
+    if (approval.status !== "pending") {
+      if (approval.decidedBy === null) {
+        throw new Error(`Decided approval ${approval.id} has no decider`);
+      }
+
+      return Result.err(
+        new ApprovalAlreadyDecided({
+          ticketNumber,
+          status: approval.status,
+          deciderName: await ownerNameOf(tx, approval.decidedBy),
+          message: `The action was already ${approval.status}`,
+        })
+      );
+    }
+
+    const owner = await checkOwner(tx, connection, ticket, operator);
+
+    if (owner.isErr()) {
+      return Result.err(owner.error);
+    }
+
+    const decider = owner.value;
+
+    const call =
+      decision === "approve"
+        ? await makeApprovedCall(tx, access, approval)
+        : null;
+
+    await recordDecision(tx, connection, ticket, approval, decider, call);
+
+    const decided = {
+      ticketId: ticket.id,
+      ticketNumber,
+      approvalId: approval.id,
+      operatorId: decider.id,
+      tool: approval.toolName,
+    };
+
+    return Result.ok(
+      call === null
+        ? { ...decided, status: "rejected" as const }
+        : {
+            ...decided,
+            status: "approved" as const,
+            callOutcome: call.response.outcome,
+          }
+    );
   });
 
 export interface OperatorMessage {

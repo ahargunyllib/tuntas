@@ -1,0 +1,584 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0fdb3e0a-b65b-4ad4-8579-634b51fcec1e",
+  "prevIds": [
+    "7af2fa2d-f530-438e-b8c0-b125f2a1d70c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|tbl|public.approvals",
+        "n|tbl|public.approvals",
+        "e|tbl|public.approvals",
+        "n|rel|public.approvals",
+        "n|type|public.approvals",
+        "n|rel|public.approvals_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "approvals",
+        "approvals_ticket_idx"
+      ],
+      "writes": [
+        "s|idx|public.approvals_ticket_idx",
+        "n|idx|public.approvals_ticket_idx",
+        "e|idx|public.approvals_ticket_idx",
+        "n|rel|public.approvals_ticket_idx"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|col|public.approvals.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|fk|public.approvals.approvals_business_id_businesses_id_fkey",
+        "n|fk|public.approvals.approvals_business_id_businesses_id_fkey",
+        "e|fk|public.approvals.approvals_business_id_businesses_id_fkey",
+        "n|con|public.approvals.approvals_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.approvals.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|fk|public.approvals.approvals_ticket_id_tickets_id_fkey",
+        "n|fk|public.approvals.approvals_ticket_id_tickets_id_fkey",
+        "e|fk|public.approvals.approvals_ticket_id_tickets_id_fkey",
+        "n|con|public.approvals.approvals_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.approvals.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|fk|public.approvals.approvals_agent_run_id_agent_runs_id_fkey",
+        "n|fk|public.approvals.approvals_agent_run_id_agent_runs_id_fkey",
+        "e|fk|public.approvals.approvals_agent_run_id_agent_runs_id_fkey",
+        "n|con|public.approvals.approvals_agent_run_id_agent_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|tbl|public.agent_runs",
+        "n|sch|public",
+        "n|col|public.approvals.agent_run_id",
+        "n|col|public.agent_runs.id",
+        "e|uniqueness|public.agent_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|fk|public.approvals.approvals_tool_id_tools_id_fkey",
+        "n|fk|public.approvals.approvals_tool_id_tools_id_fkey",
+        "e|fk|public.approvals.approvals_tool_id_tools_id_fkey",
+        "n|con|public.approvals.approvals_tool_id_tools_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|col|public.approvals.tool_id",
+        "n|col|public.tools.id",
+        "e|uniqueness|public.tools.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "approvals"
+      ],
+      "writes": [
+        "s|fk|public.approvals.approvals_decided_by_operators_id_fkey",
+        "n|fk|public.approvals.approvals_decided_by_operators_id_fkey",
+        "e|fk|public.approvals.approvals_decided_by_operators_id_fkey",
+        "n|con|public.approvals.approvals_decided_by_operators_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.approvals",
+        "n|sch|public",
+        "n|tbl|public.operators",
+        "n|sch|public",
+        "n|col|public.approvals.decided_by",
+        "n|col|public.operators.id",
+        "e|uniqueness|public.operators.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "approvals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "ticket_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "agent_run_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "tool_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "tool_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "input",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "customer_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "decided_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "decided_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "call_outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "call_http_status",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "call_result",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "call_duration_ms",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_ticket_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_agent_run_id_agent_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "agent_run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "agent_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_tool_id_tools_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tool_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tools",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_decided_by_operators_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "decided_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "operators",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "approvals",
+        "name": "approvals_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -173,7 +173,7 @@ export const seedTools = (): Tool[] => [
     riskLevel: "needs_approval",
     requiresVerifiedIdentity: true,
     credentialHeaderNames: ["Authorization", "X-Shop-Id"],
-    offeredTo: "no_one",
+    offeredTo: "verified_customers",
     createdAt: minutesAgo(60 * 24),
   },
 ];

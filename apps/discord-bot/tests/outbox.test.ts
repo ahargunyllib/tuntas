@@ -116,6 +116,7 @@ describe(runOutbox, () => {
           ticketNumber: "TCK-1042",
           status: "in_progress",
           ownerName: "Ayu",
+          approvalPending: false,
         },
       ],
       { discord: opened.discord }

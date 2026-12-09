@@ -20,6 +20,7 @@ export {
   aiHandoffSummarySchema,
   handoffSummarySchema,
   outboxCommandSchema,
+  proposedActionSchema,
   ticketStatusSchema,
   ticketUrgencySchema,
 } from "./outbox.ts";
@@ -41,7 +42,7 @@ export type {
   ToolInputSchema,
 } from "./console.ts";
 
-export type { OperatorMove } from "./operator-channel.ts";
+export type { ApprovalDecision, OperatorMove } from "./operator-channel.ts";
 
 export type { OutboxCommand } from "./outbox.ts";
 

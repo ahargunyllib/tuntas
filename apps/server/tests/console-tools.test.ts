@@ -67,7 +67,7 @@ describe("the console's tools", () => {
     expect(stored?.credentials?.ciphertext).toBeTruthy();
   });
 
-  it("marks a tool that needs approval as not offered to the AI", async () => {
+  it("offers a tool that needs approval like any other tool", async () => {
     const { client } = await createBusiness();
 
     await expect(
@@ -76,7 +76,7 @@ describe("the console's tools", () => {
         name: "refund_order",
         riskLevel: "needs_approval",
       })
-    ).resolves.toMatchObject({ offeredTo: "no_one" });
+    ).resolves.toMatchObject({ offeredTo: "every_customer" });
   });
 
   it("refuses a second tool with the same name in one Business", async () => {

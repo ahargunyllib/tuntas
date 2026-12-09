@@ -18,6 +18,26 @@ export const operatorMoveSchema = z.enum([
 
 export type OperatorMove = z.infer<typeof operatorMoveSchema>;
 
+export const approvalDecisionSchema = z.enum(["approve", "reject"]);
+
+export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>;
+
+const ownedByAnotherOperatorError = {
+  status: 403,
+  data: z.object({
+    ticketNumber: ticketNumberSchema,
+    ownerName: z.string().min(1),
+  }),
+} as const;
+
+const notInProgressError = {
+  status: 409,
+  data: z.object({
+    ticketNumber: ticketNumberSchema,
+    status: z.enum(["open", "waiting_on_customer", "resolved", "closed"]),
+  }),
+} as const;
+
 export const operatorChannel = {
   claimTicket: channelProcedure
     .errors({
@@ -47,20 +67,8 @@ export const operatorChannel = {
   moveTicket: channelProcedure
     .errors({
       TICKET_NOT_FOUND: { status: 404 },
-      TICKET_NOT_IN_PROGRESS: {
-        status: 409,
-        data: z.object({
-          ticketNumber: ticketNumberSchema,
-          status: z.enum(["open", "waiting_on_customer", "resolved", "closed"]),
-        }),
-      },
-      TICKET_OWNED_BY_ANOTHER_OPERATOR: {
-        status: 403,
-        data: z.object({
-          ticketNumber: ticketNumberSchema,
-          ownerName: z.string().min(1),
-        }),
-      },
+      TICKET_NOT_IN_PROGRESS: notInProgressError,
+      TICKET_OWNED_BY_ANOTHER_OPERATOR: ownedByAnotherOperatorError,
     })
     .input(
       z.object({
@@ -74,6 +82,46 @@ export const operatorChannel = {
         ticketNumber: ticketNumberSchema,
         status: z.enum(["open", "waiting_on_customer", "resolved"]),
       })
+    ),
+  decideApproval: channelProcedure
+    .errors({
+      TICKET_NOT_FOUND: { status: 404 },
+      APPROVAL_NOT_FOUND: {
+        status: 404,
+        data: z.object({ ticketNumber: ticketNumberSchema }),
+      },
+      APPROVAL_ALREADY_DECIDED: {
+        status: 409,
+        data: z.object({
+          ticketNumber: ticketNumberSchema,
+          status: z.enum(["approved", "rejected"]),
+          deciderName: z.string().min(1),
+        }),
+      },
+      TICKET_NOT_IN_PROGRESS: notInProgressError,
+      TICKET_OWNED_BY_ANOTHER_OPERATOR: ownedByAnotherOperatorError,
+    })
+    .input(
+      z.object({
+        threadId: threadIdSchema,
+        operator: channelUserSchema,
+        decision: approvalDecisionSchema,
+      })
+    )
+    .output(
+      z.discriminatedUnion("status", [
+        z.object({
+          ticketNumber: ticketNumberSchema,
+          status: z.literal("approved"),
+          tool: z.string().min(1),
+          callOutcome: z.enum(["succeeded", "failed"]),
+        }),
+        z.object({
+          ticketNumber: ticketNumberSchema,
+          status: z.literal("rejected"),
+          tool: z.string().min(1),
+        }),
+      ])
     ),
   postMessage: channelProcedure
     .errors({

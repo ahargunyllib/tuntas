@@ -129,6 +129,7 @@ const toWireCommand = async (
       urgency: stored.urgency,
       summary: stored.summary,
       previousTicketNumber: stored.previousTicketNumber,
+      proposedAction: stored.proposedAction,
     });
   }
 

@@ -23,39 +23,53 @@ export const riskLevels: {
     value: "needs_approval",
     title: "Needs approval",
     description:
-      "A refund, a cancellation, or anything hard to undo. The AI won't call it until Approvals arrive.",
+      "A refund, a cancellation, or anything hard to undo. The AI only proposes the call, and the Ticket's Owner approves or rejects it.",
   },
 ];
 
 export const riskLevelTitle = (riskLevel: RiskLevel) =>
   riskLevels.find((level) => level.value === riskLevel)?.title ?? riskLevel;
 
-export const offeredToLabels: Record<
-  Tool["offeredTo"],
-  {
-    title: string;
-    note: string | null;
-    variant: "resolved" | "active" | "muted";
-    registered: string;
-  }
-> = {
+interface AiUse {
+  title: string;
+  note: string | null;
+  variant: "resolved" | "active";
+  registered: string;
+}
+
+const audiences: Record<Tool["offeredTo"], Omit<AiUse, "note">> = {
   every_customer: {
-    title: "Calls it on its own",
-    note: null,
+    title: "Every Customer",
     variant: "resolved",
     registered: "The AI can call it from the next Agent run.",
   },
   verified_customers: {
     title: "Verified Customers only",
-    note: "The AI calls it after the Customer links their account.",
     variant: "active",
     registered:
       "The AI can call it for Customers who linked their account through your identity endpoint.",
   },
-  no_one: {
-    title: "Not offered",
-    note: "It needs an Operator's approval, which isn't available yet.",
-    variant: "muted",
-    registered: "The AI won't call it yet.",
-  },
+};
+
+const PROPOSES_NOTE =
+  "The AI proposes each call; the Ticket's Owner approves it.";
+
+const VERIFIED_NOTE = "After the Customer links their account.";
+
+export const aiUseOf = (tool: Pick<Tool, "riskLevel" | "offeredTo">): AiUse => {
+  const audience = audiences[tool.offeredTo];
+
+  if (tool.riskLevel === "needs_approval") {
+    return {
+      ...audience,
+      note: PROPOSES_NOTE,
+      registered:
+        "The AI can propose it from the next Agent run. The Ticket's Owner approves or rejects each call in Discord.",
+    };
+  }
+
+  return {
+    ...audience,
+    note: tool.offeredTo === "verified_customers" ? VERIFIED_NOTE : null,
+  };
 };

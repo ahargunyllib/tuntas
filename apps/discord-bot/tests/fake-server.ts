@@ -13,6 +13,10 @@ type MoveInput = Parameters<ServerClient["operatorChannel"]["moveTicket"]>[0];
 
 type PostInput = Parameters<ServerClient["operatorChannel"]["postMessage"]>[0];
 
+type DecideInput = Parameters<
+  ServerClient["operatorChannel"]["decideApproval"]
+>[0];
+
 type AckInput = Parameters<ServerClient["outbox"]["ack"]>[0];
 
 const os = implement(contract);
@@ -24,6 +28,10 @@ type ClaimHandler = Parameters<
 type MoveHandler = Parameters<typeof os.operatorChannel.moveTicket.handler>[0];
 
 type PostHandler = Parameters<typeof os.operatorChannel.postMessage.handler>[0];
+
+type DecideHandler = Parameters<
+  typeof os.operatorChannel.decideApproval.handler
+>[0];
 
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
@@ -38,6 +46,7 @@ export interface FakeServerOptions {
   claimTicket?: ClaimHandler | undefined;
   moveTicket?: MoveHandler | undefined;
   postMessage?: PostHandler | undefined;
+  decideApproval?: DecideHandler | undefined;
   timeline?: string[];
 }
 
@@ -48,6 +57,7 @@ export const createFakeServer = ({
   claimTicket = notImplemented,
   moveTicket = notImplemented,
   postMessage = notImplemented,
+  decideApproval = notImplemented,
   timeline = [],
 }: FakeServerOptions = {}) => {
   const authorizations: (string | null)[] = [];
@@ -55,6 +65,7 @@ export const createFakeServer = ({
   const claims: ClaimInput[] = [];
   const moves: MoveInput[] = [];
   const posts: PostInput[] = [];
+  const decisions: DecideInput[] = [];
   let streamsOpened = 0;
 
   const router = os.router({
@@ -86,6 +97,14 @@ export const createFakeServer = ({
 
         return await postMessage(call);
       }),
+      decideApproval: os.operatorChannel.decideApproval.handler(
+        async (call) => {
+          decisions.push(call.input);
+          timeline.push(`${call.input.decision} requested`);
+
+          return await decideApproval(call);
+        }
+      ),
     },
     outbox: {
       stream: os.outbox.stream.handler(async function* stream({
@@ -180,6 +199,7 @@ export const createFakeServer = ({
     claims,
     moves,
     posts,
+    decisions,
     streamsOpened: () => streamsOpened,
   };
 };

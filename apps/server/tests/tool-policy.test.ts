@@ -74,8 +74,8 @@ describe("tool policy", () => {
     ["safe_write", false, "every_customer"],
     ["read", true, "verified_customers"],
     ["safe_write", true, "verified_customers"],
-    ["needs_approval", false, "no_one"],
-    ["needs_approval", true, "no_one"],
+    ["needs_approval", false, "every_customer"],
+    ["needs_approval", true, "verified_customers"],
   ] as const)(
     "offers a %s tool that needs a verified identity (%s) to %s",
     (riskLevel, requiresVerifiedIdentity, customers) => {

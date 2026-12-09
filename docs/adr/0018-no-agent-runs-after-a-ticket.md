@@ -1,6 +1,6 @@
 # ADR-018: No agent runs in a conversation that has a ticket
 
-- **Status:** Accepted
+- **Status:** Accepted. ADR-025 keeps this rule for Approvals.
 - **Date:** 2026-12-09
 
 ## Context

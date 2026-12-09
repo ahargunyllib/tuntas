@@ -171,6 +171,7 @@ describe(deliverOutbox, () => {
           ticketNumber: "TCK-1001",
           status: "in_progress",
           ownerName: "Budi",
+          approvalPending: false,
         },
       ],
       []

@@ -37,6 +37,11 @@ export const handoffToolCallSchema = z.object({
   result: z.string(),
 });
 
+export const proposedActionSchema = z.object({
+  tool: z.string().min(1),
+  input: z.record(z.string(), jsonPrimitiveSchema),
+});
+
 export const handoffSummarySchema = aiHandoffSummarySchema.extend({
   toolCalls: z.array(handoffToolCallSchema).default([]),
 });
@@ -56,6 +61,7 @@ const openTicketCommandSchema = z.object({
   urgency: ticketUrgencySchema,
   summary: handoffSummarySchema,
   previousTicketNumber: ticketNumberSchema.nullable().default(null),
+  proposedAction: proposedActionSchema.nullable().default(null),
 });
 
 const postToTicketCommandSchema = z.object({
@@ -74,6 +80,7 @@ const updateTicketCommandSchema = z.object({
   ticketNumber: ticketNumberSchema,
   status: ticketStatusSchema,
   ownerName: z.string().min(1).nullable(),
+  approvalPending: z.boolean().default(false),
 });
 
 export const outboxCommandSchema = z.discriminatedUnion("kind", [
