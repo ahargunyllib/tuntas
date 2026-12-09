@@ -11,7 +11,8 @@ import type { RequestLogger } from "evlog";
 import type { Executor, Transaction } from "../../shared/database.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
-import type { AgentModel } from "../agent-runs/model.ts";
+import { noUsage } from "../agent-runs/model.ts";
+import type { AgentModel, ModelUsage } from "../agent-runs/model.ts";
 import {
   buildKnowledgeCheckPrompt,
   findKnowledgeWarnings,
@@ -108,6 +109,11 @@ const recordFailure = async (
   return "retrying";
 };
 
+const checkRecord = (
+  { model, inputTokens, outputTokens, costUsd }: ModelUsage,
+  error: string | null
+): CheckRecord => ({ model, inputTokens, outputTokens, costUsd, error });
+
 const execute = async (
   deps: KnowledgeCheckDeps,
   check: SelectKnowledgeCheck,
@@ -168,13 +174,10 @@ const execute = async (
         await recordFailure(
           tx,
           check,
-          {
-            model: deps.model.modelId,
-            inputTokens: null,
-            outputTokens: null,
-            costUsd: null,
-            error: `${answer.error._tag}: ${answer.error.message}`,
-          },
+          checkRecord(
+            answer.error.usage ?? noUsage(deps.model.modelId),
+            `${answer.error._tag}: ${answer.error.message}`
+          ),
           deps.settings.retryDelaysMs
         )
     );
@@ -184,10 +187,12 @@ const execute = async (
 
   const raised = await deps.db.transaction(async (tx) => {
     const count = await storeWarnings(tx, check, found);
-    await finishCheck(tx, check.id, "succeeded", {
-      ...answer.value.usage,
-      error: null,
-    });
+    await finishCheck(
+      tx,
+      check.id,
+      "succeeded",
+      checkRecord(answer.value.usage, null)
+    );
 
     return count;
   });

@@ -45,14 +45,17 @@ const runScenario = async (
   const durationMs = Math.round(performance.now() - startedAt);
 
   if (answer.isErr()) {
+    const usage =
+      answer.error._tag === "BusinessNotFound" ? null : answer.error.usage;
+
     return {
       passed: false,
       decision: null,
       message: null,
       failures: [`${answer.error._tag}: ${answer.error.message}`],
-      costUsd: null,
-      inputTokens: null,
-      outputTokens: null,
+      costUsd: usage?.costUsd ?? null,
+      inputTokens: usage?.inputTokens ?? null,
+      outputTokens: usage?.outputTokens ?? null,
       durationMs,
     };
   }

@@ -1,6 +1,7 @@
 import { createId } from "@tuntas/db";
-import { MockLanguageModelV4 } from "ai/test";
+import { tool } from "ai";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 
 import { decide } from "../src/modules/agent-runs/model.ts";
 import { buildPrompt } from "../src/modules/agent-runs/prompt.ts";
@@ -8,10 +9,12 @@ import { labelKnowledge } from "../src/modules/knowledge/policy.ts";
 import {
   ESCALATION,
   failingModel,
+  FAKE_COST_USD,
   FAKE_USAGE,
-  generated,
   hangingModel,
   modelAnswering,
+  modelAnsweringInvalidly,
+  modelCallingToolThen,
   REPLY,
 } from "./fake-model.ts";
 import type { FakeModel } from "./fake-model.ts";
@@ -90,15 +93,7 @@ describe(buildPrompt, () => {
 
 describe(decide, () => {
   it("reads a reply with the model, tokens, and OpenRouter cost", async () => {
-    const model = new MockLanguageModelV4({
-      modelId: "fake/decider",
-      doGenerate: {
-        ...generated(JSON.stringify(REPLY)),
-        providerMetadata: { openrouter: { usage: { cost: 0.000042 } } },
-      },
-    });
-
-    const answer = await decideWith(model);
+    const answer = await decideWith(modelAnswering(REPLY));
 
     expect(answer.unwrap()).toStrictEqual({
       decision: {
@@ -106,7 +101,34 @@ describe(decide, () => {
         message: REPLY.message,
         sources: REPLY.sources,
       },
-      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: 0.000042 },
+      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
+    });
+  });
+
+  it("adds up the tokens and cost of every step that called a tool", async () => {
+    const model = modelCallingToolThen("lookup", {}, REPLY);
+
+    const answer = await decide(
+      model,
+      prompt,
+      {
+        lookup: tool({
+          inputSchema: z.object({}),
+          execute: () => "found",
+        }),
+      },
+      new AbortController().signal,
+      TIMEOUT_MS
+    );
+
+    expect(answer.unwrap().usage).toStrictEqual({
+      model: "fake/tool-user",
+      inputTokens: FAKE_USAGE.inputTokens * 2,
+      outputTokens: FAKE_USAGE.outputTokens * 2,
+      reasoningTokens: FAKE_USAGE.reasoningTokens * 2,
+      cacheReadTokens: FAKE_USAGE.cacheReadTokens * 2,
+      cacheWriteTokens: FAKE_USAGE.cacheWriteTokens * 2,
+      costUsd: FAKE_COST_USD * 2,
     });
   });
 
@@ -116,22 +138,24 @@ describe(decide, () => {
     expect(answer.unwrap().decision).toStrictEqual(ESCALATION);
   });
 
-  it("refuses an escalation without a Handoff summary", async () => {
+  it("refuses an escalation without a Handoff summary, and keeps what the call cost", async () => {
     const answer = await decideWith(
       modelAnswering({ ...ESCALATION, handoff: null })
     );
 
-    expect(answer.isErr() && answer.error._tag).toBe("InvalidDecision");
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "InvalidDecision",
+      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
+    });
   });
 
-  it("refuses output that isn't a decision", async () => {
-    const model = new MockLanguageModelV4({
-      doGenerate: generated("Pesanan dikirim besok."),
+  it("refuses output that isn't a decision, and keeps what the call cost", async () => {
+    const answer = await decideWith(modelAnsweringInvalidly());
+
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "InvalidDecision",
+      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
     });
-
-    const answer = await decideWith(model);
-
-    expect(answer.isErr() && answer.error._tag).toBe("InvalidDecision");
   });
 
   it("reports a provider failure", async () => {
@@ -140,15 +164,17 @@ describe(decide, () => {
     expect(answer.isErr() && answer.error).toMatchObject({
       _tag: "ModelCallFailed",
       message: "provider is down",
+      usage: null,
     });
   });
 
-  it("stops a model call that outlives the timeout", async () => {
+  it("aborts a model call that outlives the timeout, with no usage", async () => {
     const answer = await decideWith(hangingModel(), 50);
 
     expect(answer.isErr() && answer.error).toMatchObject({
       _tag: "RunTimedOut",
-      message: "No decision within 50 ms",
+      message: "Aborted after 50 ms without a decision",
+      usage: null,
     });
   });
 });

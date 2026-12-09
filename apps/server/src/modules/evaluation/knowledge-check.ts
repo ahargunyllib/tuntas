@@ -69,7 +69,7 @@ export const evaluateKnowledgeCheck = async (
       businessName: business.name,
       passed: false,
       failures: [`${answer.error._tag}: ${answer.error.message}`],
-      costUsd: null,
+      costUsd: answer.error.usage?.costUsd ?? null,
       durationMs,
     };
   }

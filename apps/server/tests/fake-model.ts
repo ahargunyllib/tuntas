@@ -9,7 +9,15 @@ type GenerateResult = Awaited<ReturnType<FakeModel["doGenerate"]>>;
 
 type ModelDecision = z.input<typeof modelDecisionSchema>;
 
-export const FAKE_USAGE = { inputTokens: 812, outputTokens: 64 };
+export const FAKE_USAGE = {
+  inputTokens: 812,
+  outputTokens: 64,
+  reasoningTokens: 24,
+  cacheReadTokens: 512,
+  cacheWriteTokens: 100,
+};
+
+export const FAKE_COST_USD = 0.000042;
 
 export const generated = (text: string): GenerateResult => ({
   content: [{ type: "text", text }],
@@ -17,23 +25,37 @@ export const generated = (text: string): GenerateResult => ({
   usage: {
     inputTokens: {
       total: FAKE_USAGE.inputTokens,
-      noCache: FAKE_USAGE.inputTokens,
-      cacheRead: undefined,
-      cacheWrite: undefined,
+      noCache:
+        FAKE_USAGE.inputTokens -
+        FAKE_USAGE.cacheReadTokens -
+        FAKE_USAGE.cacheWriteTokens,
+      cacheRead: FAKE_USAGE.cacheReadTokens,
+      cacheWrite: FAKE_USAGE.cacheWriteTokens,
     },
     outputTokens: {
       total: FAKE_USAGE.outputTokens,
-      text: FAKE_USAGE.outputTokens,
-      reasoning: undefined,
+      text: FAKE_USAGE.outputTokens - FAKE_USAGE.reasoningTokens,
+      reasoning: FAKE_USAGE.reasoningTokens,
     },
   },
   warnings: [],
 });
 
+export const billed = (result: GenerateResult): GenerateResult => ({
+  ...result,
+  providerMetadata: { openrouter: { usage: { cost: FAKE_COST_USD } } },
+});
+
+export const modelAnsweringInvalidly = () =>
+  new MockLanguageModelV4({
+    modelId: "fake/decider",
+    doGenerate: billed(generated("Pesanan dikirim besok.")),
+  });
+
 export const modelAnswering = (decision: ModelDecision) =>
   new MockLanguageModelV4({
     modelId: "fake/decider",
-    doGenerate: generated(JSON.stringify(decision)),
+    doGenerate: billed(generated(JSON.stringify(decision))),
   });
 
 export const modelAnsweringAfter = (
@@ -132,9 +154,11 @@ export const modelCallingToolThen = (
       calls += 1;
 
       return await Promise.resolve(
-        calls === 1
-          ? toolCallStep(toolName, input)
-          : generated(JSON.stringify(decision))
+        billed(
+          calls === 1
+            ? toolCallStep(toolName, input)
+            : generated(JSON.stringify(decision))
+        )
       );
     },
   });

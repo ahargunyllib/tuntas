@@ -37,9 +37,12 @@ import {
   ESCALATION,
   failingModel,
   failingModelAfter,
+  FAKE_COST_USD,
+  FAKE_USAGE,
   hangingModel,
   modelAnswering,
   modelAnsweringAfter,
+  modelAnsweringInvalidly,
   REPLY,
 } from "./fake-model.ts";
 import { testToolAccess } from "./tool-access.ts";
@@ -173,10 +176,11 @@ const outboxRelay = {
 const run = async (
   conversationId: ConversationId,
   model: FakeModel,
-  signal = new AbortController().signal
+  signal = new AbortController().signal,
+  runSettings = settings
 ) =>
   await runConversation(
-    { db, model, outboxRelay, tools, settings },
+    { db, model, outboxRelay, tools, settings: runSettings },
     conversationId,
     signal
   );
@@ -265,8 +269,8 @@ describe(runConversation, () => {
         decision: "reply",
         attempts: 1,
         model: "fake/decider",
-        inputTokens: 812,
-        outputTokens: 64,
+        ...FAKE_USAGE,
+        costUsd: FAKE_COST_USD,
         error: null,
       },
     ]);
@@ -719,6 +723,81 @@ describe(runConversation, () => {
     ]);
   });
 
+  it("records what a failed attempt cost, and adds every attempt's cost to the run", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    const model = modelAnsweringInvalidly();
+
+    await expect(run(conversation.id, model)).resolves.toBe("retrying");
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      {
+        status: "pending",
+        attempts: 1,
+        model: "fake/decider",
+        ...FAKE_USAGE,
+        costUsd: FAKE_COST_USD,
+        error:
+          "InvalidDecision: No object generated: could not parse the response.",
+      },
+    ]);
+
+    await expect(run(conversation.id, model)).resolves.toBe("retrying");
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      {
+        attempts: 2,
+        inputTokens: FAKE_USAGE.inputTokens * 2,
+        outputTokens: FAKE_USAGE.outputTokens * 2,
+        reasoningTokens: FAKE_USAGE.reasoningTokens * 2,
+        cacheReadTokens: FAKE_USAGE.cacheReadTokens * 2,
+        cacheWriteTokens: FAKE_USAGE.cacheWriteTokens * 2,
+        costUsd: FAKE_COST_USD * 2,
+      },
+    ]);
+    expect(events).toMatchObject([
+      {
+        agentRun: { attempt: 1, outcome: "retrying", costUsd: FAKE_COST_USD },
+        ai: { costUsd: FAKE_COST_USD },
+      },
+      {
+        agentRun: { attempt: 2, outcome: "retrying", costUsd: FAKE_COST_USD },
+        ai: { costUsd: FAKE_COST_USD },
+      },
+    ]);
+  });
+
+  it("records no cost for an attempt the timeout aborted, and says it was aborted", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    await expect(
+      run(conversation.id, hangingModel(), new AbortController().signal, {
+        ...settings,
+        runTimeoutMs: 50,
+      })
+    ).resolves.toBe("retrying");
+    await expect(runsOf(conversation.id)).resolves.toMatchObject([
+      {
+        status: "pending",
+        attempts: 1,
+        model: "fake/slow",
+        inputTokens: null,
+        outputTokens: null,
+        reasoningTokens: null,
+        cacheReadTokens: null,
+        cacheWriteTokens: null,
+        costUsd: null,
+        error: "RunTimedOut: Aborted after 50 ms without a decision",
+      },
+    ]);
+    expect(events[0]).toMatchObject({
+      agentRun: { outcome: "retrying", error: "RunTimedOut" },
+    });
+    expect(events[0].agentRun).not.toHaveProperty("costUsd");
+  });
+
   it("sends the Business's own texts when the AI fails", async () => {
     const customerTexts = {
       delayNotice: "Sorry, the answer needs a little more time.",
@@ -898,7 +977,7 @@ describe(runConversation, () => {
         outcome: "replied",
         sources: 1,
       },
-      ai: { inputTokens: 812, outputTokens: 64 },
+      ai: { inputTokens: 812, outputTokens: 64, costUsd: FAKE_COST_USD },
     });
     expect(JSON.stringify(events[0])).not.toContain("dikirim");
   });
