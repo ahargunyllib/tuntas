@@ -167,6 +167,7 @@ const selectTickets = (db: Executor) =>
     .select({
       ...ticketColumns,
       handoffSummary: ticketsTable.handoffSummary,
+      escalationCategory: ticketsTable.escalationCategory,
       previousNumber: previousTickets.number,
     })
     .from(ticketsTable)

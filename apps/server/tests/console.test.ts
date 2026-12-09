@@ -406,6 +406,7 @@ describe("console", () => {
       number: 1001,
       status: "closed",
       urgency: "high",
+      escalationCategory: "missing_knowledge",
     });
 
     await expect(
@@ -419,6 +420,7 @@ describe("console", () => {
       openedAt: ticket.createdAt.toISOString(),
       conversationId: conversation.id,
       previousTicketNumber: null,
+      escalationCategory: "missing_knowledge",
       handoffSummary: HANDOFF,
       internalNotes: [],
     });

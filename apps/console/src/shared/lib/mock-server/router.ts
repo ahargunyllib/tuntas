@@ -657,6 +657,7 @@ export const createMockRouter = () => {
             .map(
               ({
                 handoffSummary: _handoffSummary,
+                escalationCategory: _escalationCategory,
                 internalNotes: _internalNotes,
                 previousTicketNumber: _previousTicketNumber,
                 ...ticket

@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 
+import { EscalationCategoryBadge } from "./escalation-category-badge";
 import { InternalNotes } from "./internal-notes";
 import { TicketStatusBadge } from "./ticket-status-badge";
 import { ToolCalls } from "./tool-calls";
@@ -145,6 +146,9 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
           </SummarySection>
         )}
         <SummarySection title="Why the AI escalated">
+          {ticket.escalationCategory === null ? null : (
+            <EscalationCategoryBadge category={ticket.escalationCategory} />
+          )}
           <p>{ticket.handoffSummary.escalationReason}</p>
         </SummarySection>
         {ticket.handoffSummary.urgencyReason.trim() === "" ? null : (
