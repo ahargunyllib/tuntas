@@ -16,5 +16,9 @@
       // Run by the db:migrate script through vpx.
       "entry": ["src/bin/migrate.ts"],
     },
+    "packages/simulation": {
+      // Run by the db:seed script through vpx.
+      "entry": ["src/bin/seed.ts"],
+    },
   },
 }

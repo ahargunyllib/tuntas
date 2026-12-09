@@ -36,6 +36,7 @@ A Vite+ monorepo with one app per process ([ADR-003](docs/adr/0003-one-app-per-p
 | `apps/telegram-bot` | Customer channel adapter |
 | `packages/contracts` | `@tuntas/contracts`, the RPC contract between the server and its clients |
 | `packages/db` | `@tuntas/db`, the PostgreSQL schema, migrations, and client (Drizzle) |
+| `packages/simulation` | `@tuntas/simulation`, the three Simulated Businesses, their Knowledge documents, and their Test scenarios |
 | `infra` | Ansible that provisions the production VPS ([ADR-013](docs/adr/0013-single-vps-with-ansible-and-compose.md)) |
 
 Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
@@ -44,6 +45,7 @@ Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
 vp install        # install dependencies and the pre-commit hook
 vp run db:up      # start PostgreSQL (compose.yaml); tests need it too
 vp run db:migrate # apply migrations to the local database
+vp run db:seed    # add or update the three Simulated Businesses (local databases only)
 vp run db:keys    # create the business if there is none, and print new channel connection keys
 vp run dev        # run every app in watch mode (the console proxies /rpc to the server on :3000)
 vp run ready      # format, lint, unused code, types, and tests (same as CI)

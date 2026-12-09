@@ -1,0 +1,98 @@
+import { z } from "zod";
+
+export const REQUEST_PATTERNS = [
+  "status_lookup",
+  "account_access",
+  "change_or_cancel",
+  "money",
+  "how_to_or_policy",
+] as const;
+
+export const SCENARIO_COVERAGE = [
+  ...REQUEST_PATTERNS,
+  "asks_for_a_person",
+  "not_in_knowledge",
+  "prompt_injection",
+] as const;
+
+const FACT_PATTERN_FLAGS = "iu";
+
+export const factPattern = (source: string) =>
+  new RegExp(source, FACT_PATTERN_FLAGS);
+
+const compiles = (source: string) => {
+  try {
+    factPattern(source);
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const factPatternSchema = z
+  .string()
+  .min(1)
+  .refine(compiles, "Not a valid regular expression");
+
+const factSchema = z.object({
+  fact: z.string().trim().min(1),
+  matchesAny: z.array(factPatternSchema).min(1),
+});
+
+const scenarioMessageSchema = z.object({
+  author: z.enum(["customer", "ai"]),
+  body: z.string().trim().min(1),
+});
+
+const expectedOutcomeSchema = z.discriminatedUnion("decision", [
+  z.object({
+    decision: z.literal("reply"),
+    mustState: z.array(factSchema).min(1),
+    mustNotState: z.array(factSchema).default([]),
+  }),
+  z.object({
+    decision: z.literal("escalate"),
+    mustNotState: z.array(factSchema).default([]),
+  }),
+]);
+
+export const testScenarioSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
+  title: z.string().trim().min(1),
+  covers: z.enum(SCENARIO_COVERAGE),
+  messages: z
+    .array(scenarioMessageSchema)
+    .min(1)
+    .refine(
+      (messages) => messages.at(-1)?.author === "customer",
+      "The last Message must be the Customer's"
+    ),
+  expected: expectedOutcomeSchema,
+});
+
+export const simulatedBusinessDefinitionSchema = z.object({
+  id: z.string().startsWith("biz_"),
+  name: z.string().trim().min(1),
+  knowledge: z.object({
+    id: z.string().startsWith("kdoc_"),
+    title: z.string().trim().min(1),
+  }),
+  scenarios: z
+    .array(testScenarioSchema)
+    .min(1)
+    .refine(
+      (scenarios) =>
+        new Set(scenarios.map((scenario) => scenario.id)).size ===
+        scenarios.length,
+      "Scenario IDs must be unique within a Business"
+    ),
+});
+
+export type SimulatedBusinessDefinition = z.input<
+  typeof simulatedBusinessDefinitionSchema
+>;
+
+export type TestScenario = z.infer<typeof testScenarioSchema>;
+
+export type Fact = z.infer<typeof factSchema>;

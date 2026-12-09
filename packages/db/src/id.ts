@@ -69,3 +69,12 @@ const nanoid = customAlphabet(ALPHANUMERIC, 21);
 
 export const createId = <Kind extends IdKind>(kind: Kind): IdOf<Kind> =>
   z.parse(idSchemas[kind], `${ID_PREFIXES[kind]}_${nanoid()}`);
+
+export const parseId = <Kind extends IdKind>(
+  kind: Kind,
+  value: string
+): IdOf<Kind> =>
+  z.parse(
+    idSchemas[kind],
+    z.string().startsWith(`${ID_PREFIXES[kind]}_`).parse(value)
+  );
