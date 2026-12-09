@@ -23,10 +23,10 @@
 
 ## Alternatives considered
 
-- **A separate OpenRouter key for evaluations** with its own limit: protects the Agent runs, but it's a key to manage. Worth it if evaluations keep reaching the shared limit.
+- **A separate OpenRouter key for evaluations** with its own limit: protects the Agent runs, but it's another key to manage for a side project. The key stays shared, and the scenario filter and the cost limit keep evaluations inside it.
 - **Asking for confirmation with a cost estimate** before running: one more step on every run, and the limit already stops a run that grows too large.
 - **Fewer runs per scenario by default:** cheaper, but hides flaky scenarios (ADR-020).
 
 ## Not decided here
 
-Prompt caching for Agent runs, which would lower the cost of every run, in production and in evaluations.
+Prompt caching for Agent runs, which would lower the cost of every run, in production and in evaluations (#169).
