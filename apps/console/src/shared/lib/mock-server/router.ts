@@ -1,6 +1,6 @@
 import { implement, ORPCError } from "@orpc/server";
 import { contract } from "@tuntas/contracts";
-import type { Ticket } from "@tuntas/contracts";
+import type { ConversationSummary, Ticket } from "@tuntas/contracts";
 
 import {
   seedConversations,
@@ -17,6 +17,18 @@ const isQueued = (ticket: Ticket) =>
 const byQueueOrder = (left: Ticket, right: Ticket) =>
   urgencyOrder[left.urgency] - urgencyOrder[right.urgency] ||
   left.openedAt.localeCompare(right.openedAt);
+
+const newestFirst = (left: ConversationSummary, right: ConversationSummary) =>
+  right.lastMessageAt.localeCompare(left.lastMessageAt) ||
+  right.conversationId.localeCompare(left.conversationId);
+
+const comesAfter = (
+  summary: ConversationSummary,
+  cursor: Pick<ConversationSummary, "lastMessageAt" | "conversationId">
+) =>
+  summary.lastMessageAt < cursor.lastMessageAt ||
+  (summary.lastMessageAt === cursor.lastMessageAt &&
+    summary.conversationId < cursor.conversationId);
 
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
@@ -80,13 +92,30 @@ export const createMockRouter = () => {
         }),
       },
       conversations: {
-        list: os.console.conversations.list.handler(() =>
-          conversations
+        list: os.console.conversations.list.handler(({ input }) => {
+          const { cursor, pageSize } = input;
+
+          const remaining = conversations
             .map(({ messages: _messages, ...summary }) => summary)
-            .toSorted((left, right) =>
-              right.lastMessageAt.localeCompare(left.lastMessageAt)
-            )
-        ),
+            .toSorted(newestFirst)
+            .filter(
+              (summary) => cursor === null || comesAfter(summary, cursor)
+            );
+
+          const page = remaining.slice(0, pageSize);
+          const last = page.at(-1);
+
+          return {
+            conversations: page,
+            nextCursor:
+              remaining.length > pageSize && last !== undefined
+                ? {
+                    lastMessageAt: last.lastMessageAt,
+                    conversationId: last.conversationId,
+                  }
+                : null,
+          };
+        }),
         get: os.console.conversations.get.handler(({ input, errors }) => {
           const found = conversations.find(
             (candidate) => candidate.conversationId === input.conversationId

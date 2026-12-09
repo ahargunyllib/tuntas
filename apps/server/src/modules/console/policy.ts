@@ -1,5 +1,6 @@
 import type {
   ConversationMessage,
+  ConversationPage,
   ConversationSummary,
   CustomerTexts,
   InternalNote,
@@ -59,6 +60,25 @@ export const toConversationSummary = (
   ticketNumber:
     row.ticketNumber === null ? null : formatTicketNumber(row.ticketNumber),
 });
+
+export const toConversationPage = (
+  rows: ConversationSummaryRow[],
+  pageSize: number
+): ConversationPage => {
+  const page = rows.slice(0, pageSize);
+  const last = page.at(-1);
+
+  return {
+    conversations: page.map(toConversationSummary),
+    nextCursor:
+      rows.length > pageSize && last !== undefined
+        ? {
+            lastMessageAt: last.lastMessageAt.toISOString(),
+            conversationId: last.conversationId,
+          }
+        : null,
+  };
+};
 
 export const toConversationMessage = (row: MessageRow): ConversationMessage => {
   const fields = {

@@ -42,6 +42,16 @@ const conversationSummarySchema = z.object({
   ticketNumber: ticketNumberSchema.nullable(),
 });
 
+const conversationCursorSchema = z.object({
+  lastMessageAt: z.iso.datetime(),
+  conversationId: conversationIdSchema,
+});
+
+const conversationPageSchema = z.object({
+  conversations: z.array(conversationSummarySchema),
+  nextCursor: conversationCursorSchema.nullable(),
+});
+
 const messageFields = {
   messageId: messageIdSchema,
   body: z.string().min(1),
@@ -110,7 +120,14 @@ export const consoleProcedures = {
       .output(customerTextsSchema),
   },
   conversations: {
-    list: consoleProcedure.output(z.array(conversationSummarySchema)),
+    list: consoleProcedure
+      .input(
+        z.object({
+          cursor: conversationCursorSchema.nullable().default(null),
+          pageSize: z.int().min(1).max(100).default(50),
+        })
+      )
+      .output(conversationPageSchema),
     get: consoleProcedure
       .errors({ CONVERSATION_NOT_FOUND: { status: 404 } })
       .input(z.object({ conversationId: conversationIdSchema }))
@@ -130,6 +147,8 @@ export type KnowledgeDocument = z.infer<typeof knowledgeDocumentSchema>;
 export type CustomerTexts = z.infer<typeof customerTextsSchema>;
 
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
+
+export type ConversationPage = z.infer<typeof conversationPageSchema>;
 
 export type Conversation = z.infer<typeof conversationSchema>;
 

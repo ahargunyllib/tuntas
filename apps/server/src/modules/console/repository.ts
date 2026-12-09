@@ -21,8 +21,6 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor } from "../../shared/database.ts";
 import { QUEUED_TICKET_STATUSES } from "./policy.ts";
 
-const CONVERSATION_LIST_LIMIT = 200;
-
 export const findKnowledgeDocument = async (
   db: Executor,
   businessId: BusinessId
@@ -101,9 +99,21 @@ export type ConversationSummaryRow = Awaited<
   ReturnType<typeof listConversationSummaries>
 >[number];
 
+export interface ConversationCursor {
+  lastMessageAt: Date;
+  conversationId: ConversationId;
+}
+
+const before = (cursor: ConversationCursor | null) =>
+  cursor === null
+    ? undefined
+    : sql`(${conversationsTable.lastMessageAt}, ${conversationsTable.id}) < (${cursor.lastMessageAt}, ${cursor.conversationId})`;
+
 export const listConversationSummaries = async (
   db: Executor,
-  businessId: BusinessId
+  businessId: BusinessId,
+  cursor: ConversationCursor | null,
+  limit: number
 ) =>
   await db
     .select(summaryColumns)
@@ -112,12 +122,12 @@ export const listConversationSummaries = async (
       customersTable,
       eq(customersTable.id, conversationsTable.customerId)
     )
-    .where(eq(conversationsTable.businessId, businessId))
+    .where(and(eq(conversationsTable.businessId, businessId), before(cursor)))
     .orderBy(
       desc(conversationsTable.lastMessageAt),
       desc(conversationsTable.id)
     )
-    .limit(CONVERSATION_LIST_LIMIT);
+    .limit(limit);
 
 export const findConversationSummary = async (
   db: Executor,

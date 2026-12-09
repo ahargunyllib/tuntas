@@ -3,7 +3,7 @@ import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { consoleBusiness } from "./business.ts";
 import {
   emptyKnowledgeDocument,
-  toConversationSummary,
+  toConversationPage,
   toCustomerTexts,
   toKnowledgeDocument,
   toQueuedTicket,
@@ -84,15 +84,30 @@ export const consoleRouter = {
   conversations: {
     list: consoleOs.conversations.list
       .use(consoleBusiness)
-      .handler(async ({ context }) => {
-        const summaries = await listConversationSummaries(
+      .handler(async ({ context, input }) => {
+        const rows = await listConversationSummaries(
           context.db,
-          context.business.id
+          context.business.id,
+          input.cursor === null
+            ? null
+            : {
+                lastMessageAt: new Date(input.cursor.lastMessageAt),
+                conversationId: input.cursor.conversationId,
+              },
+          input.pageSize + 1
         );
 
-        context.log.set({ conversations: { count: summaries.length } });
+        const page = toConversationPage(rows, input.pageSize);
 
-        return summaries.map(toConversationSummary);
+        context.log.set({
+          conversations: {
+            count: page.conversations.length,
+            paged: input.cursor !== null,
+            hasMore: page.nextCursor !== null,
+          },
+        });
+
+        return page;
       }),
     get: consoleOs.conversations.get
       .use(consoleBusiness)

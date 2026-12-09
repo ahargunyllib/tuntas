@@ -8,7 +8,7 @@ const createClient = () => createRouterClient(createMockRouter());
 describe(createMockRouter, () => {
   it("serves seeded conversations and tickets that satisfy the contract", async () => {
     const client = createClient();
-    const conversations = await client.console.conversations.list();
+    const { conversations } = await client.console.conversations.list({});
 
     expect(conversations.length).toBeGreaterThan(0);
 
