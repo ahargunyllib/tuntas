@@ -251,4 +251,23 @@ describe("mock APIs of the Simulated Businesses", () => {
       [403, 200, 404]
     );
   });
+
+  it("answers an invoice only for the account it belongs to", async () => {
+    const app = createMockApiApp([tagihinMockApi]);
+    const invoice = { nomor_invoice: "INV-0042" };
+    const tagihin = { authorization: `Bearer ${tagihinMockApi.token}` };
+
+    const owner = await call(app, "/tagihin/lihat_invoice", invoice, {
+      ...tagihin,
+      "tuntas-customer-ref": "tg-acc-0017",
+    });
+
+    const anotherAccount = await call(app, "/tagihin/lihat_invoice", invoice, {
+      ...tagihin,
+      "tuntas-customer-ref": "tg-acc-0018",
+    });
+
+    expect([owner.status, anotherAccount.status]).toStrictEqual([200, 404]);
+    expect(anotherAccount.body).not.toContain("Maju Jaya");
+  });
 });

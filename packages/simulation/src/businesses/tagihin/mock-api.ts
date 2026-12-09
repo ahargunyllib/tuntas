@@ -110,9 +110,10 @@ export const tagihinMockApi: MockApi = {
           "Melihat status, klien, total, dan catatan pengiriman sebuah invoice milik pelanggan.",
         input: z.object({ nomor_invoice: invoiceNumber }),
         riskLevel: "read",
-        respond: ({ nomor_invoice }) => {
+        respond: ({ nomor_invoice }, customerRef) => {
           const invoice = INVOICES.find(
-            ({ number }) => number === nomor_invoice
+            ({ number, accountRef }) =>
+              number === nomor_invoice && accountRef === customerRef
           );
 
           if (invoice === undefined) {

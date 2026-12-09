@@ -60,7 +60,8 @@ Fixes the scenario runs and production pointed to, before more features build on
 - #133 Record what every Agent run attempt costs, in the run record and the wide event
 - #126 Tell the AI when to answer and when to escalate a request it can answer
 - #160 The AI replies "I'll check" without calling the tool
-- #107, deferred out of phase 4, is triaged again now that #133 records cost per run.
+- #163 The Tagihin mock API returns invoices of another account
+- #107 stays deferred: knowledge is about a tenth of a run's cost. Its comment names when to open it again.
 
 ## 7. Knowledge gaps
 
