@@ -7,6 +7,7 @@ import {
   seedCustomerTexts,
   seedKnowledgeDocument,
   seedTickets,
+  seedIdentityEndpoint,
   seedTools,
 } from "./seed.ts";
 
@@ -31,9 +32,17 @@ const comesAfter = (
   (summary.lastMessageAt === cursor.lastMessageAt &&
     summary.conversationId < cursor.conversationId);
 
-const isOfferedToAi = (
+const offeredTo = (
   tool: Pick<Tool, "riskLevel" | "requiresVerifiedIdentity">
-) => tool.riskLevel !== "needs_approval" && !tool.requiresVerifiedIdentity;
+): Tool["offeredTo"] => {
+  if (tool.riskLevel === "needs_approval") {
+    return "no_one";
+  }
+
+  return tool.requiresVerifiedIdentity
+    ? "verified_customers"
+    : "every_customer";
+};
 
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
@@ -45,6 +54,7 @@ export const createMockRouter = () => {
   const conversations = seedConversations();
   const tickets = seedTickets();
   let tools = seedTools();
+  let identityEndpoint = seedIdentityEndpoint();
   const os = implement(contract);
 
   return os.router({
@@ -154,7 +164,7 @@ export const createMockRouter = () => {
             ...fields,
             toolId: toolIdSchema.parse(`tool_mock${crypto.randomUUID()}`),
             credentialHeaderNames: secretHeaders.map(({ name }) => name),
-            offeredToAi: isOfferedToAi(input),
+            offeredTo: offeredTo(input),
             createdAt: new Date().toISOString(),
           };
 
@@ -168,6 +178,30 @@ export const createMockRouter = () => {
           }
 
           tools = tools.filter((tool) => tool.toolId !== input.toolId);
+        }),
+      },
+      identityEndpoint: {
+        get: os.console.identityEndpoint.get.handler(() => identityEndpoint),
+        replace: os.console.identityEndpoint.replace.handler(
+          ({ input, errors }) => {
+            if (!input.endpoint.startsWith("https://")) {
+              throw errors.ENDPOINT_NOT_ALLOWED({
+                message: "A tool endpoint must use https",
+              });
+            }
+
+            identityEndpoint = {
+              endpoint: input.endpoint,
+              credentialHeaderNames: input.secretHeaders.map(
+                ({ name }) => name
+              ),
+            };
+
+            return identityEndpoint;
+          }
+        ),
+        remove: os.console.identityEndpoint.remove.handler(() => {
+          identityEndpoint = null;
         }),
       },
       tickets: {

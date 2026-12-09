@@ -162,7 +162,7 @@ const toolSchema = z.object({
   riskLevel: z.enum(TOOL_RISK_LEVELS),
   requiresVerifiedIdentity: z.boolean(),
   credentialHeaderNames: z.array(z.string()),
-  offeredToAi: z.boolean(),
+  offeredTo: z.enum(["every_customer", "verified_customers", "no_one"]),
   createdAt: z.iso.datetime(),
 });
 
@@ -173,6 +173,16 @@ const newToolSchema = z.object({
   endpoint: z.url({ protocol: /^https?$/u }),
   riskLevel: z.enum(TOOL_RISK_LEVELS),
   requiresVerifiedIdentity: z.boolean().default(false),
+  secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
+});
+
+const identityEndpointSchema = z.object({
+  endpoint: z.url(),
+  credentialHeaderNames: z.array(z.string()),
+});
+
+const newIdentityEndpointSchema = z.object({
+  endpoint: z.url({ protocol: /^https?$/u }),
   secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
 });
 
@@ -219,6 +229,17 @@ export const consoleProcedures = {
       .errors({ TOOL_NOT_FOUND: { status: 404 } })
       .input(z.object({ toolId: toolIdSchema })),
   },
+  identityEndpoint: {
+    get: consoleProcedure.output(identityEndpointSchema.nullable()),
+    replace: consoleProcedure
+      .errors({
+        ENDPOINT_NOT_ALLOWED: { status: 400 },
+        CREDENTIALS_UNAVAILABLE: { status: 503 },
+      })
+      .input(newIdentityEndpointSchema)
+      .output(identityEndpointSchema),
+    remove: consoleProcedure,
+  },
   tickets: {
     queue: consoleProcedure.output(z.array(queuedTicketSchema)),
     get: consoleProcedure
@@ -251,3 +272,7 @@ export type Tool = z.infer<typeof toolSchema>;
 export type ToolInputSchema = z.infer<typeof toolInputSchemaSchema>;
 
 export type NewTool = z.input<typeof newToolSchema>;
+
+export type IdentityEndpoint = z.infer<typeof identityEndpointSchema>;
+
+export type NewIdentityEndpoint = z.input<typeof newIdentityEndpointSchema>;

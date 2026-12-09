@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   checkEndpoint,
   idempotencyKey,
-  isOfferedToAi,
+  offeredTo,
   isPublicAddress,
   toolInputValidator,
 } from "../src/modules/tools/policy.ts";
@@ -70,15 +70,17 @@ describe("tool policy", () => {
   });
 
   it.each([
-    ["read", false, true],
-    ["safe_write", false, true],
-    ["read", true, false],
-    ["needs_approval", false, false],
+    ["read", false, "every_customer"],
+    ["safe_write", false, "every_customer"],
+    ["read", true, "verified_customers"],
+    ["safe_write", true, "verified_customers"],
+    ["needs_approval", false, "no_one"],
+    ["needs_approval", true, "no_one"],
   ] as const)(
-    "offers a %s tool that needs a verified identity (%s) to the AI: %s",
-    (riskLevel, requiresVerifiedIdentity, offered) => {
-      expect(isOfferedToAi({ riskLevel, requiresVerifiedIdentity })).toBe(
-        offered
+    "offers a %s tool that needs a verified identity (%s) to %s",
+    (riskLevel, requiresVerifiedIdentity, customers) => {
+      expect(offeredTo({ riskLevel, requiresVerifiedIdentity })).toBe(
+        customers
       );
     }
   );

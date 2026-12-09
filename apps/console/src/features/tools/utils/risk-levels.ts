@@ -30,9 +30,32 @@ export const riskLevels: {
 export const riskLevelTitle = (riskLevel: RiskLevel) =>
   riskLevels.find((level) => level.value === riskLevel)?.title ?? riskLevel;
 
-export const notOfferedReason = (
-  tool: Pick<Tool, "riskLevel" | "requiresVerifiedIdentity">
-) =>
-  tool.riskLevel === "needs_approval"
-    ? "It needs an Operator's approval, which isn't available yet."
-    : "It needs a verified Customer identity, which isn't available yet.";
+export const offeredToLabels: Record<
+  Tool["offeredTo"],
+  {
+    title: string;
+    note: string | null;
+    variant: "resolved" | "active" | "muted";
+    registered: string;
+  }
+> = {
+  every_customer: {
+    title: "Calls it on its own",
+    note: null,
+    variant: "resolved",
+    registered: "The AI can call it from the next Agent run.",
+  },
+  verified_customers: {
+    title: "Verified Customers only",
+    note: "The AI calls it after the Customer links their account.",
+    variant: "active",
+    registered:
+      "The AI can call it for Customers who linked their account through your identity endpoint.",
+  },
+  no_one: {
+    title: "Not offered",
+    note: "It needs an Operator's approval, which isn't available yet.",
+    variant: "muted",
+    registered: "The AI won't call it yet.",
+  },
+};

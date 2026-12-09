@@ -34,6 +34,20 @@ export const updateIdentityEndpoint = async (
     .where(eq(businessesTable.id, businessId));
 };
 
+export const clearIdentityEndpoint = async (
+  db: Executor,
+  businessId: BusinessId
+) => {
+  await db
+    .update(businessesTable)
+    .set({
+      identityEndpoint: null,
+      identityCredentials: null,
+      identityCredentialHeaderNames: [],
+    })
+    .where(eq(businessesTable.id, businessId));
+};
+
 export const findRedeemedToken = async (
   db: Executor,
   businessId: BusinessId,

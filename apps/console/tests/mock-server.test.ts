@@ -91,7 +91,7 @@ describe(createMockRouter, () => {
 
     expect(tool).toMatchObject({
       credentialHeaderNames: ["Authorization"],
-      offeredToAi: true,
+      offeredTo: "every_customer",
     });
     expect(JSON.stringify(await client.console.tools.list())).not.toContain(
       "Bearer secret"
@@ -117,5 +117,35 @@ describe(createMockRouter, () => {
         riskLevel: "read",
       })
     ).rejects.toMatchObject({ code: "TOOL_NAME_TAKEN", status: 409 });
+  });
+
+  it("replaces and removes the identity endpoint without echoing secret values", async () => {
+    const client = createClient();
+
+    const saved = await client.console.identityEndpoint.replace({
+      endpoint: "https://api.example.com/tuntas/identity",
+      secretHeaders: [{ name: "X-Api-Key", value: "sk-identity-1" }],
+    });
+
+    expect(saved).toStrictEqual({
+      endpoint: "https://api.example.com/tuntas/identity",
+      credentialHeaderNames: ["X-Api-Key"],
+    });
+    await expect(client.console.identityEndpoint.get()).resolves.toStrictEqual(
+      saved
+    );
+    expect(JSON.stringify(saved)).not.toContain("sk-identity-1");
+
+    await client.console.identityEndpoint.remove();
+
+    await expect(client.console.identityEndpoint.get()).resolves.toBeNull();
+  });
+
+  it("answers ENDPOINT_NOT_ALLOWED for an identity endpoint that isn't https", async () => {
+    await expect(
+      createClient().console.identityEndpoint.replace({
+        endpoint: "http://api.example.com/tuntas/identity",
+      })
+    ).rejects.toMatchObject({ code: "ENDPOINT_NOT_ALLOWED", status: 400 });
   });
 });

@@ -4,7 +4,7 @@ import { DataTable } from "@/shared/components/data-table";
 import type { DataTableColumnDef } from "@/shared/components/data-table";
 import { Badge } from "@/shared/components/ui/badge";
 
-import { notOfferedReason, riskLevelTitle } from "../utils/risk-levels";
+import { offeredToLabels, riskLevelTitle } from "../utils/risk-levels";
 import { DeleteToolButton } from "./delete-tool-button";
 
 const riskBadgeVariant = {
@@ -42,19 +42,20 @@ const columnsFor = (
     ),
   },
   {
-    accessorKey: "offeredToAi",
+    accessorKey: "offeredTo",
     header: "AI",
-    cell: ({ row }) =>
-      row.original.offeredToAi ? (
-        <Badge variant="resolved">Calls it on its own</Badge>
-      ) : (
+    cell: ({ row }) => {
+      const label = offeredToLabels[row.original.offeredTo];
+
+      return (
         <div className="flex max-w-56 flex-col gap-1 whitespace-normal">
-          <Badge variant="muted">Not offered</Badge>
-          <span className="text-muted-foreground text-xs">
-            {notOfferedReason(row.original)}
-          </span>
+          <Badge variant={label.variant}>{label.title}</Badge>
+          {label.note === null ? null : (
+            <span className="text-muted-foreground text-xs">{label.note}</span>
+          )}
         </div>
-      ),
+      );
+    },
   },
   {
     accessorKey: "credentialHeaderNames",

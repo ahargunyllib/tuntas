@@ -19,6 +19,7 @@ import { Route as ConsoleConversationsIdRouteImport } from './routes/_console/co
 import { Route as ConsoleTicketsIndexRouteImport } from './routes/_console/tickets/index'
 import { Route as ConsoleTicketsNumberRouteImport } from './routes/_console/tickets/$number'
 import { Route as ConsoleToolsIndexRouteImport } from './routes/_console/tools/index'
+import { Route as ConsoleToolsIdentityRouteImport } from './routes/_console/tools/identity'
 import { Route as ConsoleToolsNewRouteImport } from './routes/_console/tools/new'
 
 const ConsoleRoute = ConsoleRouteImport.update({
@@ -71,6 +72,11 @@ const ConsoleToolsIndexRoute = ConsoleToolsIndexRouteImport.update({
   path: '/tools/',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleToolsIdentityRoute = ConsoleToolsIdentityRouteImport.update({
+  id: '/tools/identity',
+  path: '/tools/identity',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleToolsNewRoute = ConsoleToolsNewRouteImport.update({
   id: '/tools/new',
   path: '/tools/new',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/knowledge': typeof ConsoleKnowledgeRoute
   '/conversations/$id': typeof ConsoleConversationsIdRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/tools/identity': typeof ConsoleToolsIdentityRoute
   '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations/': typeof ConsoleConversationsIndexRoute
   '/tickets/': typeof ConsoleTicketsIndexRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/': typeof ConsoleIndexRoute
   '/conversations/$id': typeof ConsoleConversationsIdRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/tools/identity': typeof ConsoleToolsIdentityRoute
   '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations': typeof ConsoleConversationsIndexRoute
   '/tickets': typeof ConsoleTicketsIndexRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/_console/': typeof ConsoleIndexRoute
   '/_console/conversations/$id': typeof ConsoleConversationsIdRoute
   '/_console/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/_console/tools/identity': typeof ConsoleToolsIdentityRoute
   '/_console/tools/new': typeof ConsoleToolsNewRoute
   '/_console/conversations/': typeof ConsoleConversationsIndexRoute
   '/_console/tickets/': typeof ConsoleTicketsIndexRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/conversations/$id'
     | '/tickets/$number'
+    | '/tools/identity'
     | '/tools/new'
     | '/conversations/'
     | '/tickets/'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/conversations/$id'
     | '/tickets/$number'
+    | '/tools/identity'
     | '/tools/new'
     | '/conversations'
     | '/tickets'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/_console/'
     | '/_console/conversations/$id'
     | '/_console/tickets/$number'
+    | '/_console/tools/identity'
     | '/_console/tools/new'
     | '/_console/conversations/'
     | '/_console/tickets/'
@@ -232,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleToolsIndexRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/tools/identity': {
+      id: '/_console/tools/identity'
+      path: '/tools/identity'
+      fullPath: '/tools/identity'
+      preLoaderRoute: typeof ConsoleToolsIdentityRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/tools/new': {
       id: '/_console/tools/new'
       path: '/tools/new'
@@ -248,6 +267,7 @@ interface ConsoleRouteChildren {
   ConsoleIndexRoute: typeof ConsoleIndexRoute
   ConsoleConversationsIdRoute: typeof ConsoleConversationsIdRoute
   ConsoleTicketsNumberRoute: typeof ConsoleTicketsNumberRoute
+  ConsoleToolsIdentityRoute: typeof ConsoleToolsIdentityRoute
   ConsoleToolsNewRoute: typeof ConsoleToolsNewRoute
   ConsoleConversationsIndexRoute: typeof ConsoleConversationsIndexRoute
   ConsoleTicketsIndexRoute: typeof ConsoleTicketsIndexRoute
@@ -260,6 +280,7 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleIndexRoute: ConsoleIndexRoute,
   ConsoleConversationsIdRoute: ConsoleConversationsIdRoute,
   ConsoleTicketsNumberRoute: ConsoleTicketsNumberRoute,
+  ConsoleToolsIdentityRoute: ConsoleToolsIdentityRoute,
   ConsoleToolsNewRoute: ConsoleToolsNewRoute,
   ConsoleConversationsIndexRoute: ConsoleConversationsIndexRoute,
   ConsoleTicketsIndexRoute: ConsoleTicketsIndexRoute,
