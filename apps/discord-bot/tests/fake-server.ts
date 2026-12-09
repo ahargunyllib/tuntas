@@ -125,6 +125,11 @@ export const createFakeServer = ({
       status: os.signIn.status.handler(notImplemented),
     },
     console: {
+      tools: {
+        list: os.console.tools.list.handler(notImplemented),
+        create: os.console.tools.create.handler(notImplemented),
+        delete: os.console.tools.delete.handler(notImplemented),
+      },
       knowledge: {
         get: os.console.knowledge.get.handler(notImplemented),
         replace: os.console.knowledge.replace.handler(notImplemented),

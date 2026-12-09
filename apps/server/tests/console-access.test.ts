@@ -1,6 +1,10 @@
 import { ORPCError } from "@orpc/client";
 import { traverseContractProcedures } from "@orpc/server";
-import { contract, conversationIdSchema } from "@tuntas/contracts";
+import {
+  contract,
+  conversationIdSchema,
+  toolIdSchema,
+} from "@tuntas/contracts";
 import type { ServerClient } from "@tuntas/contracts";
 import { businessesTable } from "@tuntas/db";
 import { initLogger } from "evlog";
@@ -47,6 +51,23 @@ const consoleCalls = (client: ServerClient) => ({
   "conversations.get": async () => {
     await client.console.conversations.get({
       conversationId: conversationIdSchema.parse("cnv_missing"),
+    });
+  },
+  "tools.list": async () => {
+    await client.console.tools.list();
+  },
+  "tools.create": async () => {
+    await client.console.tools.create({
+      name: "get_order_status",
+      description: "Looks up an order",
+      inputSchema: { type: "object", properties: {}, required: [] },
+      endpoint: "https://tools.example.com/orders",
+      riskLevel: "read",
+    });
+  },
+  "tools.delete": async () => {
+    await client.console.tools.delete({
+      toolId: toolIdSchema.parse("tool_missing"),
     });
   },
   "tickets.queue": async () => {

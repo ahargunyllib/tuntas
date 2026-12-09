@@ -23,6 +23,8 @@ import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { consoleSignInFrom } from "./modules/sign-in/auth.ts";
 import { signInEnvVariables } from "./modules/sign-in/settings.ts";
 import { startNoReplyWorker } from "./modules/tickets/service.ts";
+import type { ToolAccess } from "./modules/tools/service.ts";
+import { toolAccessFrom, toolEnvVariables } from "./modules/tools/settings.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
 
@@ -42,6 +44,7 @@ interface AgentRunSetup {
   modelId: string;
   db: DB;
   outboxRelay: OutboxRelay;
+  tools: ToolAccess;
   resources: AsyncDisposableStack;
   shutdown: AbortSignal;
 }
@@ -61,6 +64,7 @@ const startAgentRuns = async (setup: AgentRunSetup) => {
       db: setup.db,
       model: createOpenRouterModel(setup.apiKey, setup.modelId),
       outboxRelay: setup.outboxRelay,
+      tools: setup.tools,
       settings: {
         quietMs: AGENT_RUN_QUIET_MS,
         runTimeoutMs: AGENT_RUN_TIMEOUT_MS,
@@ -92,6 +96,7 @@ const startServer = async () => {
         .transform((key) => (key === "" ? undefined : key)),
       AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
       ...signInEnvVariables,
+      ...toolEnvVariables,
     })
     .parse(process.env);
 
@@ -106,6 +111,17 @@ const startServer = async () => {
 
   const db = createDB(pool);
   const outboxRelay = createOutboxRelay(backgroundWork.signal);
+  const tools = toolAccessFrom(env);
+  resources.use(tools.http);
+
+  if (tools.credentials === null) {
+    const log = createRequestLogger({ operation: "tools" });
+
+    log.warn(
+      "Tool credentials are disabled: TOOL_CREDENTIALS_KEY is not set, so tools with credentials can't be registered or called"
+    );
+    log.emit();
+  }
 
   resources.use(
     startIdleCloseWorker(
@@ -129,6 +145,7 @@ const startServer = async () => {
     modelId: env.AI_MODEL,
     db,
     outboxRelay,
+    tools,
     resources,
     shutdown: backgroundWork.signal,
   });
@@ -150,6 +167,7 @@ const startServer = async () => {
       wakeAgentRuns,
       findConsoleBusiness: findSeededBusiness,
       consoleSignIn,
+      tools,
     }).fetch
   );
 

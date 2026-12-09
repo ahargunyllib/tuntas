@@ -1,6 +1,6 @@
 # ADR-008: Agent runs driven by database state
 
-- **Status:** Accepted. The rule for which conversations need a run is superseded by ADR-018.
+- **Status:** Accepted. The rule for which conversations need a run is superseded by ADR-018. Tool calls inside a run are added by ADR-021.
 - **Date:** 2026-12-08
 
 ## Context

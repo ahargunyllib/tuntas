@@ -24,7 +24,7 @@ import { createHarness, createTicket } from "./harness.ts";
 
 initLogger({ silent: true, drain: () => {} });
 
-const { db, outboxRelay, clientFor, close } = createHarness();
+const { db, outboxRelay, tools, clientFor, close } = createHarness();
 
 const HOURS_AGO = (hours: number) =>
   new Date(Date.now() - hours * 60 * 60 * 1000);
@@ -101,6 +101,7 @@ const setUpConversation = async (lastMessageAt: Date) => {
           aiChecked: [],
           escalationReason: "Refunds need a person",
           suggestedNextSteps: [],
+          toolCalls: [],
         },
       })
       .returning();
@@ -234,6 +235,7 @@ describe("closing a Conversation", () => {
           db,
           model: modelAnswering(REPLY),
           outboxRelay,
+          tools,
           settings: { quietMs: 0, runTimeoutMs: 5000, retryDelaysMs: [0, 0] },
         },
         conversations[1].id,

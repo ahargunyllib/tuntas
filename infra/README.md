@@ -60,6 +60,7 @@ Edit secrets with `ansible-vault edit --vault-password-file .vault-password vars
 | --- | --- | --- |
 | `postgres_password` | `POSTGRES_PASSWORD` | The deploy fails. |
 | `openrouter_api_key` | `OPENROUTER_API_KEY` | The server runs without Agent runs. |
+| `tool_credentials_key` | `TOOL_CREDENTIALS_KEY` | Tools can't have credentials (ADR-022). Changing it loses the stored ones. |
 | `telegram_bot_token`, `telegram_channel_connection_key` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_CONNECTION_KEY` | The Telegram bot stays idle. |
 | `discord_bot_token`, `discord_queue_channel_id`, `discord_channel_connection_key` | `DISCORD_BOT_TOKEN`, `DISCORD_QUEUE_CHANNEL_ID`, `DISCORD_CHANNEL_CONNECTION_KEY` | The Discord bot stays idle. |
 | `better_auth_secret`, `google_client_id`, `google_client_secret`, `console_allowed_emails` | `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CONSOLE_ALLOWED_EMAILS` | Nobody can sign in to the console, and it shows why. |

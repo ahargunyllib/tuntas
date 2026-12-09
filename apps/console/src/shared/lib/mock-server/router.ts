@@ -128,6 +128,11 @@ export const createMockRouter = () => {
           return found;
         }),
       },
+      tools: {
+        list: os.console.tools.list.handler(() => []),
+        create: os.console.tools.create.handler(notImplemented),
+        delete: os.console.tools.delete.handler(notImplemented),
+      },
       tickets: {
         queue: os.console.tickets.queue.handler(() =>
           tickets

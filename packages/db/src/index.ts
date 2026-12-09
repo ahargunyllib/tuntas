@@ -19,6 +19,8 @@ export type {
   OperatorId,
   OutboxCommandId,
   TicketId,
+  ToolCallId,
+  ToolId,
 } from "./id.ts";
 
 export { MIGRATIONS_FOLDER, runMigrations } from "./migrate.ts";

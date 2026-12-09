@@ -19,4 +19,6 @@ export * from "./operators.ts";
 
 export * from "./tickets.ts";
 
+export * from "./tools.ts";
+
 export { CHANNELS, CUSTOMER_CHANNELS, OPERATOR_CHANNELS } from "./table.ts";

@@ -1,0 +1,164 @@
+import { businessesTable, toolsTable } from "@tuntas/db";
+import { eq } from "drizzle-orm";
+import { initLogger } from "evlog";
+import { afterAll, describe, expect, it } from "vite-plus/test";
+
+import { createToolHttpClient } from "../src/modules/tools/http.ts";
+import { registerTool } from "../src/modules/tools/service.ts";
+import type { NewTool } from "../src/modules/tools/service.ts";
+import { createHarness } from "./harness.ts";
+
+initLogger({ silent: true, drain: () => {} });
+
+const { db, tools, consoleClientFor, close } = createHarness();
+
+const ORDER_TOOL = {
+  name: "get_order_status",
+  description: "Looks up an order's shipping status",
+  inputSchema: {
+    type: "object",
+    properties: { orderNumber: { type: "string" } },
+    required: ["orderNumber"],
+  },
+  endpoint: "https://api.example.com/orders",
+  riskLevel: "read",
+  requiresVerifiedIdentity: false,
+  secretHeaders: [{ name: "Authorization", value: "Bearer secret-123" }],
+} satisfies NewTool;
+
+const createBusiness = async () => {
+  const [business] = await db
+    .insert(businessesTable)
+    .values({ name: "Rumah Rapi" })
+    .returning();
+
+  return { business, client: await consoleClientFor(business.id) };
+};
+
+describe("the console's tools", () => {
+  afterAll(async () => {
+    await close();
+  });
+
+  it("registers a tool and lists it without its secret values", async () => {
+    const { business, client } = await createBusiness();
+
+    const created = await client.console.tools.create(ORDER_TOOL);
+
+    expect(created).toMatchObject({
+      name: "get_order_status",
+      riskLevel: "read",
+      credentialHeaderNames: ["Authorization"],
+      offeredToAi: true,
+    });
+
+    const listed = await client.console.tools.list();
+
+    expect(listed).toStrictEqual([created]);
+    expect(JSON.stringify(listed)).not.toContain("secret-123");
+
+    const [stored] = await db
+      .select()
+      .from(toolsTable)
+      .where(eq(toolsTable.businessId, business.id));
+
+    expect(JSON.stringify(stored)).not.toContain("secret-123");
+    expect(stored?.credentials?.ciphertext).toBeTruthy();
+  });
+
+  it("marks a tool that needs approval as not offered to the AI", async () => {
+    const { client } = await createBusiness();
+
+    await expect(
+      client.console.tools.create({
+        ...ORDER_TOOL,
+        name: "refund_order",
+        riskLevel: "needs_approval",
+      })
+    ).resolves.toMatchObject({ offeredToAi: false });
+  });
+
+  it("refuses a second tool with the same name in one Business", async () => {
+    const { client } = await createBusiness();
+    const other = await createBusiness();
+
+    await client.console.tools.create(ORDER_TOOL);
+
+    await expect(client.console.tools.create(ORDER_TOOL)).rejects.toMatchObject(
+      { code: "TOOL_NAME_TAKEN" }
+    );
+    await expect(
+      other.client.console.tools.create(ORDER_TOOL)
+    ).resolves.toMatchObject({ name: ORDER_TOOL.name });
+  });
+
+  it("refuses a header Tuntas sets itself", async () => {
+    const { client } = await createBusiness();
+
+    await expect(
+      client.console.tools.create({
+        ...ORDER_TOOL,
+        secretHeaders: [{ name: "Idempotency-Key", value: "x" }],
+      })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("deletes a tool only in its own Business", async () => {
+    const { client } = await createBusiness();
+    const other = await createBusiness();
+
+    const { toolId } = await client.console.tools.create(ORDER_TOOL);
+
+    await expect(
+      other.client.console.tools.delete({ toolId })
+    ).rejects.toMatchObject({ code: "TOOL_NOT_FOUND" });
+
+    await client.console.tools.delete({ toolId });
+
+    await expect(client.console.tools.list()).resolves.toStrictEqual([]);
+    await expect(client.console.tools.delete({ toolId })).rejects.toMatchObject(
+      { code: "TOOL_NOT_FOUND" }
+    );
+  });
+
+  it.each([
+    "http://api.example.com/orders",
+    "https://127.0.0.1/orders",
+    "https://localhost/orders",
+  ])(
+    "refuses the non-public endpoint %s when private endpoints are not allowed",
+    async (endpoint) => {
+      const { business } = await createBusiness();
+      await using http = createToolHttpClient(false);
+
+      const registered = await registerTool(
+        db,
+        { credentials: null, http },
+        business.id,
+        { ...ORDER_TOOL, endpoint, secretHeaders: [] }
+      );
+
+      expect(registered.isErr() && registered.error._tag).toBe(
+        "ToolEndpointNotAllowed"
+      );
+    }
+  );
+
+  it("refuses credentials when no credentials key is set", async () => {
+    const { business } = await createBusiness();
+    const access = { ...tools, credentials: null };
+
+    const refused = await registerTool(db, access, business.id, ORDER_TOOL);
+
+    expect(refused.isErr() && refused.error._tag).toBe(
+      "ToolCredentialsUnavailable"
+    );
+
+    const withoutSecrets = await registerTool(db, access, business.id, {
+      ...ORDER_TOOL,
+      secretHeaders: [],
+    });
+
+    expect(withoutSecrets.isOk()).toBeTruthy();
+  });
+});

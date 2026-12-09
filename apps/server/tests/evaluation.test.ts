@@ -8,9 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { evaluateScenarios } from "../src/modules/evaluation/service.ts";
 import { modelAnswering } from "./fake-model.ts";
+import { testToolAccess } from "./tool-access.ts";
 
 const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
 const db = createDB(pool);
+const tools = testToolAccess();
 
 const tagihin = SIMULATED_BUSINESSES.find(({ name }) => name === "Tagihin");
 
@@ -28,6 +30,7 @@ describe("scenario evaluation", () => {
 
   afterAll(async () => {
     await pool.end();
+    await tools.http[Symbol.asyncDispose]();
   });
 
   it("decides each scenario from the seeded Knowledge document and checks the decision and facts of every run", async () => {
@@ -38,7 +41,7 @@ describe("scenario evaluation", () => {
     const model = modelAnswering(PRICE_REPLY);
 
     const evaluated = await evaluateScenarios(
-      { db, model },
+      { db, model, tools },
       [tagihin],
       { repeat: 2, concurrency: 3 },
       AbortSignal.timeout(10_000)
@@ -82,7 +85,7 @@ describe("scenario evaluation", () => {
     const model = modelAnswering(PRICE_REPLY);
 
     const evaluated = await evaluateScenarios(
-      { db, model },
+      { db, model, tools },
       [unseeded],
       { repeat: 1, concurrency: 1 },
       AbortSignal.timeout(10_000)

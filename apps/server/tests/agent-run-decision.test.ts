@@ -18,6 +18,7 @@ const TIMEOUT_MS = 5000;
 
 const prompt = buildPrompt({
   businessName: "Toko Contoh",
+  hasTools: false,
   knowledge: {
     title: "Kebijakan toko",
     body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
@@ -30,7 +31,7 @@ const prompt = buildPrompt({
 });
 
 const decideWith = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
-  await decide(model, prompt, new AbortController().signal, timeoutMs);
+  await decide(model, prompt, {}, new AbortController().signal, timeoutMs);
 
 describe(buildPrompt, () => {
   it("puts the whole Knowledge document in the instructions and keeps the Messages in order", () => {

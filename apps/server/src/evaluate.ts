@@ -16,6 +16,7 @@ import { compareReports } from "./modules/evaluation/policy.ts";
 import { evaluationReportSchema } from "./modules/evaluation/report.ts";
 import type { EvaluationReport } from "./modules/evaluation/report.ts";
 import { evaluateScenarios } from "./modules/evaluation/service.ts";
+import { toolAccessFrom, toolEnvVariables } from "./modules/tools/settings.ts";
 
 const REPORTS_FOLDER = path.resolve(
   import.meta.dirname,
@@ -30,6 +31,7 @@ const parsedEnv = z
         "OPENROUTER_API_KEY is required: the evaluation calls the real model",
     }),
     AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
+    ...toolEnvVariables,
   })
   .safeParse(process.env);
 
@@ -118,6 +120,8 @@ if (businesses.length === 0) {
 const previous =
   options.compare === undefined ? undefined : await loadReport(options.compare);
 
+const tools = toolAccessFrom(env);
+
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
   max: options.concurrency,
@@ -134,6 +138,7 @@ try {
     {
       db: createDB(pool),
       model: createOpenRouterModel(env.OPENROUTER_API_KEY, env.AI_MODEL),
+      tools,
     },
     businesses,
     { repeat: options.repeat, concurrency: options.concurrency },
@@ -164,4 +169,5 @@ try {
   }
 } finally {
   await pool.end();
+  await tools.http[Symbol.asyncDispose]();
 }

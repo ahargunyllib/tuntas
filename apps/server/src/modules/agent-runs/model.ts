@@ -1,9 +1,10 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { generateText, NoObjectGeneratedError, Output } from "ai";
-import type { LanguageModel } from "ai";
+import { generateText, isStepCount, NoObjectGeneratedError, Output } from "ai";
+import type { LanguageModel, ToolSet } from "ai";
 import { Result } from "better-result";
 import { z } from "zod";
 
+import { MAX_TOOL_STEPS } from "../tools/policy.ts";
 import { InvalidDecision, ModelCallFailed, RunTimedOut } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
 import { agentDecisionSchema, modelDecisionSchema } from "./policy.ts";
@@ -43,6 +44,18 @@ export const createOpenRouterModel = (
     provider: { require_parameters: true },
   });
 
+const totalCost = (steps: { providerMetadata: unknown }[]) => {
+  const costs = steps.map(
+    ({ providerMetadata }) =>
+      openRouterMetadataSchema.safeParse(providerMetadata).data?.openrouter
+        .usage.cost
+  );
+
+  return costs.every((cost) => cost === undefined)
+    ? null
+    : costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0);
+};
+
 const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
 
 const toDecideError = (
@@ -66,6 +79,7 @@ const toDecideError = (
 export const decide = async (
   model: LanguageModel,
   prompt: AgentPrompt,
+  tools: ToolSet,
   signal: AbortSignal,
   timeoutMs: number
 ): Promise<Result<ModelAnswer, DecideError>> => {
@@ -78,6 +92,10 @@ export const decide = async (
         instructions: prompt.instructions,
         messages: prompt.messages,
         output: Output.object({ schema: modelDecisionSchema }),
+        tools,
+        stopWhen: isStepCount(MAX_TOOL_STEPS + 1),
+        prepareStep: ({ stepNumber }) =>
+          stepNumber >= MAX_TOOL_STEPS ? { toolChoice: "none" } : {},
         maxRetries: MODEL_CALL_RETRIES,
         abortSignal: AbortSignal.any([signal, timeout]),
         telemetry: {
@@ -94,9 +112,7 @@ export const decide = async (
       model: result.finalStep.response.modelId,
       inputTokens: result.usage.inputTokens ?? null,
       outputTokens: result.usage.outputTokens ?? null,
-      costUsd:
-        openRouterMetadataSchema.safeParse(result.finalStep.providerMetadata)
-          .data?.openrouter.usage.cost ?? null,
+      costUsd: totalCost(result.steps),
     };
 
     const decision = agentDecisionSchema.safeParse(result.output);

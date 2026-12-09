@@ -23,6 +23,7 @@ import {
 } from "../src/modules/sign-in/auth.ts";
 import { resolveSignInSettings } from "../src/modules/sign-in/settings.ts";
 import type { SignInEnv } from "../src/modules/sign-in/settings.ts";
+import { testToolAccess } from "./tool-access.ts";
 
 export const signInEnv = (allowedEmails: string[]): SignInEnv => ({
   BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters",
@@ -40,6 +41,7 @@ export const createHarness = () => {
   const shutdown = new AbortController();
   const outboxRelay = createOutboxRelay(shutdown.signal);
   const agentRunWakes = { count: 0 };
+  const tools = testToolAccess();
 
   const dependencies = {
     db,
@@ -49,6 +51,7 @@ export const createHarness = () => {
     },
     findConsoleBusiness: findSeededBusiness,
     consoleSignIn: consoleSignInFrom(db, {}),
+    tools,
   };
 
   const app = createApp(dependencies);
@@ -117,12 +120,14 @@ export const createHarness = () => {
   const close = async () => {
     shutdown.abort();
     await pool.end();
+    await tools.http[Symbol.asyncDispose]();
   };
 
   return {
     app,
     db,
     outboxRelay,
+    tools,
     agentRunWakes,
     clientFor,
     consoleClientFor,
@@ -173,6 +178,7 @@ export const createTicket = async (
         aiChecked: [],
         escalationReason: "Refunds need a person",
         suggestedNextSteps: [],
+        toolCalls: [],
       },
     })
     .returning();

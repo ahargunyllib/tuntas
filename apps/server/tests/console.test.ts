@@ -37,6 +37,7 @@ const HANDOFF = {
   aiChecked: [{ finding: "Refunds need a person", source: "Returns" }],
   escalationReason: "Refunds need a person",
   suggestedNextSteps: ["Ask for a photo"],
+  toolCalls: [],
 };
 
 const createBusiness = async () => {

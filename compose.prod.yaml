@@ -36,6 +36,7 @@ services:
     environment:
       DATABASE_URL: postgres://tuntas:${POSTGRES_PASSWORD:?}@postgres:5432/tuntas # ggignore: filled from .env
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      TOOL_CREDENTIALS_KEY: ${TOOL_CREDENTIALS_KEY:-}
       # Without all five, nobody can sign in to the console (ADR-019).
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}

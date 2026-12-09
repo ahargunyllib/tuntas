@@ -6,6 +6,7 @@ import { inArray } from "drizzle-orm";
 
 import type { AgentModel } from "../agent-runs/model.ts";
 import { decideAsBusiness } from "../agent-runs/service.ts";
+import type { ToolAccess } from "../tools/service.ts";
 import { SimulatedBusinessesNotSeeded } from "./errors.ts";
 import { checkDecision, scenarioResult, summarize } from "./policy.ts";
 import type { ScenarioUnderTest } from "./policy.ts";
@@ -19,10 +20,11 @@ export interface EvaluationOptions {
 export interface EvaluationDeps {
   db: DB;
   model: AgentModel;
+  tools: ToolAccess;
 }
 
 const runScenario = async (
-  { db, model }: EvaluationDeps,
+  { db, model, tools }: EvaluationDeps,
   { businessId, scenario }: ScenarioUnderTest,
   signal: AbortSignal
 ): Promise<ScenarioRun> => {
@@ -31,6 +33,7 @@ const runScenario = async (
   const answer = await decideAsBusiness(
     db,
     model,
+    tools,
     { businessId, messages: scenario.messages },
     signal
   );

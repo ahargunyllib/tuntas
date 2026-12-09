@@ -1,5 +1,7 @@
 import { os } from "../../orpc.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
+import { toToolView } from "../tools/policy.ts";
+import { listTools, registerTool, removeTool } from "../tools/service.ts";
 import { consoleBusiness } from "./business.ts";
 import {
   emptyKnowledgeDocument,
@@ -132,6 +134,66 @@ export const consoleRouter = {
         });
 
         return found.value;
+      }),
+  },
+  tools: {
+    list: consoleOs.tools.list
+      .use(consoleBusiness)
+      .handler(async ({ context }) => {
+        const tools = await listTools(context.db, context.business.id);
+
+        context.log.set({ tools: { count: tools.length } });
+
+        return tools.map(toToolView);
+      }),
+    create: consoleOs.tools.create
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const registered = await registerTool(
+          context.db,
+          context.tools,
+          context.business.id,
+          input
+        );
+
+        if (registered.isErr()) {
+          context.log.set({ tool: { refused: registered.error._tag } });
+
+          throw registered.error.match({
+            ToolNameTaken: () => errors.TOOL_NAME_TAKEN(),
+            ToolEndpointNotAllowed: (error) =>
+              errors.TOOL_ENDPOINT_NOT_ALLOWED({ message: error.message }),
+            ToolCredentialsUnavailable: () =>
+              errors.TOOL_CREDENTIALS_UNAVAILABLE(),
+          });
+        }
+
+        context.log.set({
+          tool: {
+            id: registered.value.id,
+            riskLevel: registered.value.riskLevel,
+            secretHeaders: registered.value.credentialHeaderNames.length,
+          },
+        });
+
+        return toToolView(registered.value);
+      }),
+    delete: consoleOs.tools.delete
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const removed = await removeTool(
+          context.db,
+          context.business.id,
+          input.toolId
+        );
+
+        if (removed.isErr()) {
+          throw removed.error.match({
+            ToolNotFound: () => errors.TOOL_NOT_FOUND(),
+          });
+        }
+
+        context.log.set({ tool: { id: removed.value, deleted: true } });
       }),
   },
   tickets: {

@@ -27,6 +27,7 @@ describe(renderTicketCard, () => {
           })),
           escalationReason: long,
           suggestedNextSteps: [long, long],
+          toolCalls: [],
         },
       })
     );
@@ -55,6 +56,7 @@ describe(renderTicketCard, () => {
           aiChecked: [],
           escalationReason: "",
           suggestedNextSteps: [],
+          toolCalls: [],
         },
       })
     );

@@ -58,6 +58,12 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
 
+**Tool**: An HTTP endpoint a **Business** registers so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function
+
+**Risk level**: What a **Tool** may do without a person: read, safe write (a low-risk, reversible write on the **Customer**'s own data), or needs approval. The AI calls read and safe-write Tools on its own; a needs-approval Tool waits for an **Approval**.
+
+**Tool call**: One request an **Agent run** makes to a **Tool**, with its input, outcome, and result. The **Handoff summary** lists the Tool calls of the run that escalated.
+
 **Event**: An append-only record of something that happened, such as `conversation.escalated` or `ticket.claimed`. Metrics are computed from Events. _Avoid_: Log, wide event
 
 ## Simulation

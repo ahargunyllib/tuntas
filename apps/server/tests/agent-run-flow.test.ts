@@ -10,7 +10,8 @@ import { createHarness } from "./harness.ts";
 
 initLogger({ silent: true, drain: () => {} });
 
-const { db, outboxRelay, agentRunWakes, clientFor, close } = createHarness();
+const { db, outboxRelay, tools, agentRunWakes, clientFor, close } =
+  createHarness();
 
 const settings = { quietMs: 0, runTimeoutMs: 5000, retryDelaysMs: [0, 0] };
 
@@ -55,7 +56,7 @@ describe("a Customer Message answered by an Agent run", () => {
 
     await expect(
       runConversation(
-        { db, model: modelAnswering(REPLY), outboxRelay, settings },
+        { db, model: modelAnswering(REPLY), outboxRelay, tools, settings },
         conversation.id,
         new AbortController().signal
       )

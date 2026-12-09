@@ -8,9 +8,16 @@ import { operatorChannel } from "./operator-channel.ts";
 import { outbox } from "./outbox.ts";
 import { signIn } from "./sign-in.ts";
 
-export { conversationIdSchema, messageIdSchema } from "./console.ts";
+export {
+  conversationIdSchema,
+  messageIdSchema,
+  TOOL_RISK_LEVELS,
+  toolIdSchema,
+  toolInputSchemaSchema,
+} from "./console.ts";
 
 export {
+  aiHandoffSummarySchema,
   handoffSummarySchema,
   outboxCommandSchema,
   ticketStatusSchema,
@@ -27,6 +34,8 @@ export type {
   KnowledgeDocument,
   QueuedTicket,
   Ticket,
+  Tool,
+  ToolInputSchema,
 } from "./console.ts";
 
 export type { OperatorMove } from "./operator-channel.ts";
