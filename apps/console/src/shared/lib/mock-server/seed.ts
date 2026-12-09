@@ -1,4 +1,8 @@
-import { conversationIdSchema, messageIdSchema } from "@tuntas/contracts";
+import {
+  conversationIdSchema,
+  messageIdSchema,
+  toolIdSchema,
+} from "@tuntas/contracts";
 import type {
   Conversation,
   ConversationMessage,
@@ -6,6 +10,7 @@ import type {
   InternalNote,
   KnowledgeDocument,
   Ticket,
+  Tool,
 } from "@tuntas/contracts";
 
 const seededAt = Date.now();
@@ -110,6 +115,62 @@ export const seedCustomerTexts = (): CustomerTexts => ({
   aiUnavailableHandover:
     "Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.",
 });
+
+const ORDER_NUMBER_INPUT: Tool["inputSchema"] = {
+  type: "object",
+  properties: {
+    orderNumber: { type: "string", description: "Like KN-20431" },
+  },
+  required: ["orderNumber"],
+};
+
+export const seedTools = (): Tool[] => [
+  {
+    toolId: toolIdSchema.parse("tool_seed00000000000000001"),
+    name: "get_order_status",
+    description:
+      "Looks up an order's payment, shipping status, courier, and tracking number.",
+    inputSchema: ORDER_NUMBER_INPUT,
+    endpoint: "https://api.kopinusantara.example/tuntas/order-status",
+    riskLevel: "read",
+    requiresVerifiedIdentity: false,
+    credentialHeaderNames: ["Authorization"],
+    offeredToAi: true,
+    createdAt: minutesAgo(60 * 24 * 3),
+  },
+  {
+    toolId: toolIdSchema.parse("tool_seed00000000000000002"),
+    name: "resend_invoice",
+    description: "Sends the order's invoice again to the email on file.",
+    inputSchema: ORDER_NUMBER_INPUT,
+    endpoint: "https://api.kopinusantara.example/tuntas/resend-invoice",
+    riskLevel: "safe_write",
+    requiresVerifiedIdentity: false,
+    credentialHeaderNames: ["Authorization"],
+    offeredToAi: true,
+    createdAt: minutesAgo(60 * 24 * 2),
+  },
+  {
+    toolId: toolIdSchema.parse("tool_seed00000000000000003"),
+    name: "refund_order",
+    description:
+      "Refunds a paid order to the Customer's original payment method.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        orderNumber: { type: "string", description: "Like KN-20431" },
+        reason: { type: "string", enum: ["damaged", "wrong_item", "late"] },
+      },
+      required: ["orderNumber", "reason"],
+    },
+    endpoint: "https://api.kopinusantara.example/tuntas/refund",
+    riskLevel: "needs_approval",
+    requiresVerifiedIdentity: true,
+    credentialHeaderNames: ["Authorization", "X-Shop-Id"],
+    offeredToAi: false,
+    createdAt: minutesAgo(60 * 24),
+  },
+];
 
 export const seedKnowledgeDocument = (): KnowledgeDocument => ({
   title: "Kopi Nusantara support guide",

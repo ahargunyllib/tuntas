@@ -72,4 +72,50 @@ describe(createMockRouter, () => {
       createClient().console.tickets.get({ ticketNumber: "TCK-9999" })
     ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND", status: 404 });
   });
+
+  it("registers, lists, and deletes tools without echoing secret values", async () => {
+    const client = createClient();
+
+    const tool = await client.console.tools.create({
+      name: "check_stock",
+      description: "Checks whether a product is in stock",
+      inputSchema: {
+        type: "object",
+        properties: { sku: { type: "string" } },
+        required: ["sku"],
+      },
+      endpoint: "https://api.example.com/stock",
+      riskLevel: "read",
+      secretHeaders: [{ name: "Authorization", value: "Bearer secret" }],
+    });
+
+    expect(tool).toMatchObject({
+      credentialHeaderNames: ["Authorization"],
+      offeredToAi: true,
+    });
+    expect(JSON.stringify(await client.console.tools.list())).not.toContain(
+      "Bearer secret"
+    );
+
+    await client.console.tools.delete({ toolId: tool.toolId });
+
+    await expect(
+      client.console.tools.delete({ toolId: tool.toolId })
+    ).rejects.toMatchObject({ code: "TOOL_NOT_FOUND" });
+  });
+
+  it("answers TOOL_NAME_TAKEN for a name the Business already uses", async () => {
+    const client = createClient();
+    const [existing] = await client.console.tools.list();
+
+    await expect(
+      client.console.tools.create({
+        name: existing?.name ?? "",
+        description: "Another one",
+        inputSchema: { type: "object", properties: {} },
+        endpoint: "https://api.example.com/x",
+        riskLevel: "read",
+      })
+    ).rejects.toMatchObject({ code: "TOOL_NAME_TAKEN", status: 409 });
+  });
 });

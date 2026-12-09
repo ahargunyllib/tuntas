@@ -32,6 +32,7 @@ export type {
   CustomerTexts,
   InternalNote,
   KnowledgeDocument,
+  NewTool,
   QueuedTicket,
   Ticket,
   Tool,

@@ -18,6 +18,8 @@ import { Route as ConsoleConversationsIndexRouteImport } from './routes/_console
 import { Route as ConsoleConversationsIdRouteImport } from './routes/_console/conversations/$id'
 import { Route as ConsoleTicketsIndexRouteImport } from './routes/_console/tickets/index'
 import { Route as ConsoleTicketsNumberRouteImport } from './routes/_console/tickets/$number'
+import { Route as ConsoleToolsIndexRouteImport } from './routes/_console/tools/index'
+import { Route as ConsoleToolsNewRouteImport } from './routes/_console/tools/new'
 
 const ConsoleRoute = ConsoleRouteImport.update({
   id: '/_console',
@@ -64,6 +66,16 @@ const ConsoleTicketsNumberRoute = ConsoleTicketsNumberRouteImport.update({
   path: '/tickets/$number',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleToolsIndexRoute = ConsoleToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleToolsNewRoute = ConsoleToolsNewRouteImport.update({
+  id: '/tools/new',
+  path: '/tools/new',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ConsoleIndexRoute
@@ -72,8 +84,10 @@ export interface FileRoutesByFullPath {
   '/knowledge': typeof ConsoleKnowledgeRoute
   '/conversations/$id': typeof ConsoleConversationsIdRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations/': typeof ConsoleConversationsIndexRoute
   '/tickets/': typeof ConsoleTicketsIndexRoute
+  '/tools/': typeof ConsoleToolsIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -82,8 +96,10 @@ export interface FileRoutesByTo {
   '/': typeof ConsoleIndexRoute
   '/conversations/$id': typeof ConsoleConversationsIdRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations': typeof ConsoleConversationsIndexRoute
   '/tickets': typeof ConsoleTicketsIndexRoute
+  '/tools': typeof ConsoleToolsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -94,8 +110,10 @@ export interface FileRoutesById {
   '/_console/': typeof ConsoleIndexRoute
   '/_console/conversations/$id': typeof ConsoleConversationsIdRoute
   '/_console/tickets/$number': typeof ConsoleTicketsNumberRoute
+  '/_console/tools/new': typeof ConsoleToolsNewRoute
   '/_console/conversations/': typeof ConsoleConversationsIndexRoute
   '/_console/tickets/': typeof ConsoleTicketsIndexRoute
+  '/_console/tools/': typeof ConsoleToolsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -106,8 +124,10 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/conversations/$id'
     | '/tickets/$number'
+    | '/tools/new'
     | '/conversations/'
     | '/tickets/'
+    | '/tools/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -116,8 +136,10 @@ export interface FileRouteTypes {
     | '/'
     | '/conversations/$id'
     | '/tickets/$number'
+    | '/tools/new'
     | '/conversations'
     | '/tickets'
+    | '/tools'
   id:
     | '__root__'
     | '/_console'
@@ -127,8 +149,10 @@ export interface FileRouteTypes {
     | '/_console/'
     | '/_console/conversations/$id'
     | '/_console/tickets/$number'
+    | '/_console/tools/new'
     | '/_console/conversations/'
     | '/_console/tickets/'
+    | '/_console/tools/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,6 +225,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleTicketsNumberRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/tools/': {
+      id: '/_console/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ConsoleToolsIndexRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/tools/new': {
+      id: '/_console/tools/new'
+      path: '/tools/new'
+      fullPath: '/tools/new'
+      preLoaderRoute: typeof ConsoleToolsNewRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
   }
 }
 
@@ -210,8 +248,10 @@ interface ConsoleRouteChildren {
   ConsoleIndexRoute: typeof ConsoleIndexRoute
   ConsoleConversationsIdRoute: typeof ConsoleConversationsIdRoute
   ConsoleTicketsNumberRoute: typeof ConsoleTicketsNumberRoute
+  ConsoleToolsNewRoute: typeof ConsoleToolsNewRoute
   ConsoleConversationsIndexRoute: typeof ConsoleConversationsIndexRoute
   ConsoleTicketsIndexRoute: typeof ConsoleTicketsIndexRoute
+  ConsoleToolsIndexRoute: typeof ConsoleToolsIndexRoute
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
@@ -220,8 +260,10 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleIndexRoute: ConsoleIndexRoute,
   ConsoleConversationsIdRoute: ConsoleConversationsIdRoute,
   ConsoleTicketsNumberRoute: ConsoleTicketsNumberRoute,
+  ConsoleToolsNewRoute: ConsoleToolsNewRoute,
   ConsoleConversationsIndexRoute: ConsoleConversationsIndexRoute,
   ConsoleTicketsIndexRoute: ConsoleTicketsIndexRoute,
+  ConsoleToolsIndexRoute: ConsoleToolsIndexRoute,
 }
 
 const ConsoleRouteWithChildren =
