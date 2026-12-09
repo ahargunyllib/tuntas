@@ -243,7 +243,10 @@ const movedTicket = (move: OperatorMove) => {
     case "wait_on_customer": {
       return {
         event: "ticket.waiting_on_customer",
-        changes: { status: "waiting_on_customer" },
+        changes: {
+          status: "waiting_on_customer",
+          waitingOnCustomerAt: sql`now()`,
+        },
       } as const;
     }
 

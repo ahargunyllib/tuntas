@@ -18,6 +18,7 @@ import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { consoleSignInFrom } from "./modules/sign-in/auth.ts";
 import { signInEnvVariables } from "./modules/sign-in/settings.ts";
+import { startNoReplyWorker } from "./modules/tickets/service.ts";
 import { shutDown } from "./shutdown.ts";
 import { flushTelemetry } from "./telemetry.ts";
 
@@ -32,6 +33,7 @@ const AGENT_RUN_LANES = 4;
 const AGENT_RUN_SWEEP_MS = 5000;
 const AGENT_RUN_WAKE_MARGIN_MS = 250;
 const IDLE_CLOSE_SWEEP_MS = 60_000;
+const NO_REPLY_SWEEP_MS = 60_000;
 
 interface AgentRunSetup {
   apiKey: string | undefined;
@@ -107,6 +109,15 @@ const startServer = async () => {
     startIdleCloseWorker(
       db,
       { sweepMs: IDLE_CLOSE_SWEEP_MS },
+      backgroundWork.signal
+    )
+  );
+
+  resources.use(
+    startNoReplyWorker(
+      db,
+      outboxRelay,
+      { sweepMs: NO_REPLY_SWEEP_MS },
       backgroundWork.signal
     )
   );

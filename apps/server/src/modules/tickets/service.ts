@@ -1,4 +1,9 @@
-import { eventsTable, operatorsTable, ticketsTable } from "@tuntas/db";
+import {
+  businessesTable,
+  eventsTable,
+  operatorsTable,
+  ticketsTable,
+} from "@tuntas/db";
 import type {
   BusinessId,
   ConversationId,
@@ -8,12 +13,15 @@ import type {
   TicketId,
 } from "@tuntas/db";
 import { Result } from "better-result";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { createRequestLogger } from "evlog";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import { startWorker } from "../../shared/worker.ts";
+import type { WorkerOptions } from "../../shared/worker.ts";
 import { closeConversation } from "../conversations/service.ts";
-import type { OutboxTarget } from "../outbox/relay.ts";
+import type { OutboxRelay, OutboxTarget } from "../outbox/relay.ts";
 import {
   enqueueOutboxCommand,
   enqueueOutboxCommands,
@@ -110,7 +118,11 @@ export const routeCustomerMessageToTicket = async (
 
   await tx
     .update(ticketsTable)
-    .set({ status: route.reopenAs, resolvedAt: null })
+    .set({
+      status: route.reopenAs,
+      waitingOnCustomerAt: null,
+      resolvedAt: null,
+    })
     .where(eq(ticketsTable.id, ticket.id));
   await tx.insert(eventsTable).values({
     businessId: ticket.businessId,
@@ -134,6 +146,46 @@ export interface ClosedTicket {
   conversationId: ConversationId;
   operatorTarget: OutboxTarget;
 }
+
+type LockedTicket = Pick<
+  SelectTicket,
+  "id" | "businessId" | "number" | "ownerId" | "conversationId"
+>;
+
+const closeLockedTicket = async (
+  tx: Transaction,
+  ticket: LockedTicket
+): Promise<ClosedTicket> => {
+  await tx
+    .update(ticketsTable)
+    .set({ status: "closed", closedAt: sql`now()` })
+    .where(eq(ticketsTable.id, ticket.id));
+  await tx.insert(eventsTable).values({
+    businessId: ticket.businessId,
+    type: "ticket.closed",
+    subjectId: ticket.id,
+    data: {},
+  });
+  await enqueueOutboxCommand(tx, operatorTarget(ticket.businessId), {
+    kind: "update_ticket",
+    ticketId: ticket.id,
+    ticketNumber: formatTicketNumber(ticket.number),
+    status: "closed",
+    ownerName: await ownerNameOf(tx, ticket.ownerId),
+  });
+  await closeConversation(
+    tx,
+    ticket.conversationId,
+    "escalated",
+    "ticket_closed"
+  );
+
+  return {
+    ticketId: ticket.id,
+    conversationId: ticket.conversationId,
+    operatorTarget: operatorTarget(ticket.businessId),
+  };
+};
 
 export const closeTicket = async (
   db: DB,
@@ -161,33 +213,129 @@ export const closeTicket = async (
       );
     }
 
-    await tx
-      .update(ticketsTable)
-      .set({ status: "closed", closedAt: sql`now()` })
-      .where(eq(ticketsTable.id, ticket.id));
-    await tx.insert(eventsTable).values({
-      businessId: ticket.businessId,
-      type: "ticket.closed",
-      subjectId: ticket.id,
-      data: {},
-    });
-    await enqueueOutboxCommand(tx, operatorTarget(ticket.businessId), {
-      kind: "update_ticket",
-      ticketId: ticket.id,
-      ticketNumber: formatTicketNumber(ticket.number),
-      status: "closed",
-      ownerName: await ownerNameOf(tx, ticket.ownerId),
-    });
-    await closeConversation(
-      tx,
-      ticket.conversationId,
-      "escalated",
-      "ticket_closed"
-    );
-
-    return Result.ok({
-      ticketId: ticket.id,
-      conversationId: ticket.conversationId,
-      operatorTarget: operatorTarget(ticket.businessId),
-    });
+    return Result.ok(await closeLockedTicket(tx, ticket));
   });
+
+const lockTicketWithoutReply = async (
+  tx: Transaction,
+  status: "waiting_on_customer" | "resolved"
+): Promise<LockedTicket | undefined> => {
+  const since =
+    status === "resolved"
+      ? ticketsTable.resolvedAt
+      : ticketsTable.waitingOnCustomerAt;
+
+  const [ticket] = await tx
+    .select({
+      id: ticketsTable.id,
+      businessId: ticketsTable.businessId,
+      number: ticketsTable.number,
+      ownerId: ticketsTable.ownerId,
+      conversationId: ticketsTable.conversationId,
+    })
+    .from(ticketsTable)
+    .innerJoin(businessesTable, eq(businessesTable.id, ticketsTable.businessId))
+    .where(
+      and(
+        eq(ticketsTable.status, status),
+        sql`${since} < now() - make_interval(days => ${businessesTable.ticketNoReplyDays})`
+      )
+    )
+    .orderBy(asc(since))
+    .limit(1)
+    .for("update", { of: ticketsTable, skipLocked: true });
+
+  return ticket;
+};
+
+const resolveLockedTicket = async (tx: Transaction, ticket: LockedTicket) => {
+  await tx
+    .update(ticketsTable)
+    .set({
+      status: "resolved",
+      resolvedAt: sql`now()`,
+      waitingOnCustomerAt: null,
+    })
+    .where(eq(ticketsTable.id, ticket.id));
+  await tx.insert(eventsTable).values({
+    businessId: ticket.businessId,
+    type: "ticket.resolved",
+    subjectId: ticket.id,
+    data: { reason: "no_customer_reply" },
+  });
+  await enqueueOutboxCommand(tx, operatorTarget(ticket.businessId), {
+    kind: "update_ticket",
+    ticketId: ticket.id,
+    ticketNumber: formatTicketNumber(ticket.number),
+    status: "resolved",
+    ownerName: await ownerNameOf(tx, ticket.ownerId),
+  });
+};
+
+export interface TicketWithoutReply {
+  ticketId: TicketId;
+  businessId: BusinessId;
+  became: "resolved" | "closed";
+}
+
+export const moveNextTicketWithoutReply = async (
+  db: DB
+): Promise<TicketWithoutReply | null> =>
+  await db.transaction(async (tx) => {
+    const waiting = await lockTicketWithoutReply(tx, "waiting_on_customer");
+
+    if (waiting !== undefined) {
+      await resolveLockedTicket(tx, waiting);
+
+      return {
+        ticketId: waiting.id,
+        businessId: waiting.businessId,
+        became: "resolved" as const,
+      };
+    }
+
+    const resolved = await lockTicketWithoutReply(tx, "resolved");
+
+    if (resolved === undefined) {
+      return null;
+    }
+
+    await closeLockedTicket(tx, resolved);
+
+    return {
+      ticketId: resolved.id,
+      businessId: resolved.businessId,
+      became: "closed" as const,
+    };
+  });
+
+const moveNextAndNotify = async (db: DB, outboxRelay: OutboxRelay) => {
+  const moved = await moveNextTicketWithoutReply(db);
+
+  if (moved === null) {
+    return false;
+  }
+
+  outboxRelay.notify(operatorTarget(moved.businessId));
+
+  const log = createRequestLogger({ operation: "ticket_no_reply" });
+  log.set({
+    business: { id: moved.businessId },
+    ticket: { id: moved.ticketId, became: moved.became },
+  });
+  log.emit();
+
+  return true;
+};
+
+export const startNoReplyWorker = (
+  db: DB,
+  outboxRelay: OutboxRelay,
+  options: Omit<WorkerOptions, "name" | "lanes" | "wakeDelayMs">,
+  shutdown: AbortSignal
+) =>
+  startWorker(
+    async () => await moveNextAndNotify(db, outboxRelay),
+    { ...options, name: "ticket_no_reply", lanes: 1, wakeDelayMs: 0 },
+    shutdown
+  );
