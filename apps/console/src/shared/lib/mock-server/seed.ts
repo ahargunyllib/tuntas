@@ -593,6 +593,8 @@ export const seedTickets = (): Ticket[] => [
     previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
+      urgencyReason:
+        "The customer was charged twice, but the order itself is fine.",
       customerWants: "A refund for a duplicate charge on order KN-20377.",
       aiChecked: [
         {
@@ -627,6 +629,7 @@ export const seedTickets = (): Ticket[] => [
       ),
     ],
     handoffSummary: {
+      urgencyReason: "The customer paid for a package that never arrived.",
       customerWants:
         "Their package, which tracking shows as delivered but never arrived.",
       aiChecked: [
@@ -663,6 +666,8 @@ export const seedTickets = (): Ticket[] => [
       internalNote(150, "Fajar", "Noted. I'll offer a replacement first."),
     ],
     handoffSummary: {
+      urgencyReason:
+        "The customer wants a fix, but nothing about it is time-sensitive.",
       customerWants:
         "A replacement or refund for a 1 kg bag that arrived torn, with beans spilled.",
       aiChecked: [
@@ -696,6 +701,8 @@ export const seedTickets = (): Ticket[] => [
     previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
+      urgencyReason:
+        "The customer says the café opens tomorrow and they have no beans left.",
       customerWants:
         "A refund for an opened bag of Toraja beans that tastes stale.",
       aiChecked: [
@@ -739,6 +746,7 @@ export const seedTickets = (): Ticket[] => [
     previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
+      urgencyReason: "A return of unopened bags can wait a few days.",
       customerWants:
         "To return 12 unopened bags of Gayo ordered by mistake for their café.",
       aiChecked: [
@@ -772,6 +780,7 @@ export const seedTickets = (): Ticket[] => [
     previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
+      urgencyReason: "A note on a gift order that has not shipped yet.",
       customerWants: "A handwritten card added to a gift order.",
       aiChecked: [
         {

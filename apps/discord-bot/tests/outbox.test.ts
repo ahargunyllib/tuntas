@@ -77,6 +77,10 @@ describe(runOutbox, () => {
             fields: [
               { name: "Urgency", value: "High", inline: true },
               {
+                name: "Why this urgency",
+                value: "The customer can't use what they paid for.",
+              },
+              {
                 name: "What the AI checked",
                 value: "• Order 7781 was delivered yesterday (orders)",
               },

@@ -9,7 +9,12 @@ export const AGENT_RUN_TIMEOUT_MS = 60_000;
 export const AI_UNAVAILABLE_REASON = "AI unavailable";
 
 const escalationHandoffSchema = aiHandoffSummarySchema.extend({
-  urgency: ticketUrgencySchema,
+  urgency: ticketUrgencySchema.describe(
+    "high when the customer is losing money or access right now, or something is due today; low when nothing is time-sensitive; normal otherwise"
+  ),
+  urgencyReason: z
+    .string()
+    .describe("One short sentence on why you chose this urgency"),
 });
 
 export const modelDecisionSchema = z.object({
@@ -84,6 +89,7 @@ export const aiUnavailableHandoff = (
   aiChecked: [],
   escalationReason: AI_UNAVAILABLE_REASON,
   suggestedNextSteps: [],
+  urgencyReason: "",
   toolCalls,
 });
 

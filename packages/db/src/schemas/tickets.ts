@@ -40,6 +40,7 @@ export interface HandoffSummary {
   aiChecked: { finding: string; source: string }[];
   escalationReason: string;
   suggestedNextSteps: string[];
+  urgencyReason: string;
   toolCalls: HandoffToolCall[];
 }
 

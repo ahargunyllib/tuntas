@@ -44,7 +44,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Approval**: A **Ticket** that asks its **Owner** to approve or reject one call to a needs-approval **Tool** that the AI proposed. Approving makes the call once; rejecting never makes it. _Avoid_: Approval request, sign-off
 
-**Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, the **Tool calls** it made, why it escalated, and suggested next steps. _Avoid_: Transcript
+**Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, the **Tool calls** it made, why it escalated, why it chose the Ticket's urgency, and suggested next steps. _Avoid_: Transcript
 
 **Queue**: The **Tickets** that need a person: Open and In progress, ordered by urgency, then oldest first. _Avoid_: Inbox
 

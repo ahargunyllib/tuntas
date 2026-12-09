@@ -28,6 +28,7 @@ describe(renderTicketCard, () => {
           })),
           escalationReason: long,
           suggestedNextSteps: [long, long],
+          urgencyReason: long,
           toolCalls: Array.from({ length: 5 }, () => ({
             tool: "get_order_status",
             input: { orderNumber: long },
@@ -62,6 +63,7 @@ describe(renderTicketCard, () => {
           aiChecked: [],
           escalationReason: "",
           suggestedNextSteps: [],
+          urgencyReason: " ",
           toolCalls: [],
         },
       })
@@ -85,6 +87,7 @@ describe(renderTicketCard, () => {
           aiChecked: [],
           escalationReason: "The order system is down",
           suggestedNextSteps: [],
+          urgencyReason: "",
           toolCalls: [
             {
               tool: "get_order_status",
@@ -126,6 +129,19 @@ describe(renderTicketCard, () => {
       field:
         '`refund_order` (orderNumber: "RR-20431")\nNot called yet. The owner approves or rejects it.',
     });
+  });
+
+  it("explains the urgency below it", () => {
+    const card = renderTicketCard(openTicket("cmd_open"));
+
+    const [embed] = card.message.embeds;
+    expect(embed?.fields?.slice(0, 2)).toStrictEqual([
+      { name: "Urgency", value: "High", inline: true },
+      {
+        name: "Why this urgency",
+        value: "The customer can't use what they paid for.",
+      },
+    ]);
   });
 
   it("names the Customer's previous Ticket next to the urgency", () => {

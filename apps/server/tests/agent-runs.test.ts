@@ -368,6 +368,7 @@ describe(runConversation, () => {
             aiChecked: [],
             escalationReason: "Refunds need a person",
             suggestedNextSteps: [],
+            urgencyReason: "",
             toolCalls: [],
           },
         })
@@ -763,6 +764,7 @@ describe(runConversation, () => {
       aiChecked: [],
       escalationReason: "AI unavailable",
       suggestedNextSteps: [],
+      urgencyReason: "",
       toolCalls: [],
     });
     await expect(runsOf(conversation.id)).resolves.toMatchObject([

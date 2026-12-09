@@ -99,6 +99,7 @@ export const ESCALATION = {
     escalationReason: "Refunds need an operator",
     suggestedNextSteps: ["Ask for a photo of the damage"],
     urgency: "high",
+    urgencyReason: "The customer paid for a blender they can't use",
   },
 } satisfies ModelDecision;
 
