@@ -224,8 +224,17 @@ const internalNoteSchema = z.object({
   writtenAt: z.iso.datetime(),
 });
 
+const escalationCategorySchema = z.enum([
+  "missing_knowledge",
+  "needs_action",
+  "asked_for_person",
+  "suspicious_request",
+  "ai_unavailable",
+]);
+
 const ticketSchema = queuedTicketSchema.extend({
   previousTicketNumber: ticketNumberSchema.nullable(),
+  escalationCategory: escalationCategorySchema.nullable(),
   handoffSummary: handoffSummarySchema,
   internalNotes: z.array(internalNoteSchema),
 });

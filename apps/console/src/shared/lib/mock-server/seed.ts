@@ -595,6 +595,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(60 * 52 - 1),
     conversationId: conversationIdSchema.parse("cnv_Nb2vC5xZl8KjH1gFd4SaP"),
     previousTicketNumber: null,
+    escalationCategory: "needs_action",
     internalNotes: [],
     handoffSummary: {
       urgencyReason:
@@ -625,6 +626,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(60 * 28 - 1),
     conversationId: conversationIdSchema.parse("cnv_Mk6jH9gFd2SaP5oIu8YtR"),
     previousTicketNumber: null,
+    escalationCategory: "needs_action",
     internalNotes: [
       internalNote(
         60 * 27,
@@ -661,6 +663,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(188),
     conversationId: conversationIdSchema.parse("cnv_Ty6uI1oPq3RsE8wAz0XcV"),
     previousTicketNumber: null,
+    escalationCategory: "needs_action",
     internalNotes: [
       internalNote(
         170,
@@ -703,6 +706,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(46),
     conversationId: conversationIdSchema.parse("cnv_Ws8eT3uYb6NcQ0jLm5fGh"),
     previousTicketNumber: null,
+    escalationCategory: "needs_action",
     internalNotes: [],
     handoffSummary: {
       urgencyReason:
@@ -748,6 +752,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(118),
     conversationId: conversationIdSchema.parse("cnv_Lm0nB5vCx7ZaS2dFg4HjK"),
     previousTicketNumber: null,
+    escalationCategory: "needs_action",
     internalNotes: [],
     handoffSummary: {
       urgencyReason: "A return of unopened bags can wait a few days.",
@@ -782,6 +787,7 @@ export const seedTickets = (): Ticket[] => [
     openedAt: minutesAgo(29),
     conversationId: conversationIdSchema.parse("cnv_Qe9rT2yUi5OpA7sDf1GhJ"),
     previousTicketNumber: null,
+    escalationCategory: "missing_knowledge",
     internalNotes: [],
     handoffSummary: {
       urgencyReason: "A note on a gift order that has not shipped yet.",
