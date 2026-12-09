@@ -1,4 +1,5 @@
 import { index, uniqueIndex } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type {
   BusinessId,
@@ -56,6 +57,10 @@ export const ticketsTable = pgTable(
       .references(() => operatorsTable.id),
     urgency: t.text({ enum: TICKET_URGENCIES }).notNull().default("normal"),
     handoffSummary: t.jsonb().$type<HandoffSummary>().notNull(),
+    previousTicketId: t
+      .text()
+      .$type<TicketId>()
+      .references((): AnyPgColumn => ticketsTable.id),
     claimedAt: timestamptz(),
     waitingOnCustomerAt: timestamptz(),
     resolvedAt: timestamptz(),

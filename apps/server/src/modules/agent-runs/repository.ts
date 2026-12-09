@@ -15,7 +15,7 @@ import type {
   SelectMessage,
   TICKET_URGENCIES,
 } from "@tuntas/db";
-import { and, asc, eq, gt, lte, max, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, max, sql } from "drizzle-orm";
 
 import type { Transaction } from "../../shared/database.ts";
 import type { OutboxTarget } from "../outbox/relay.ts";
@@ -265,6 +265,22 @@ export const openTicket = async (
     .where(eq(businessesTable.id, conversation.businessId))
     .returning({ lastTicketNumber: businessesTable.lastTicketNumber });
 
+  const [previous] = await tx
+    .select({ id: ticketsTable.id, number: ticketsTable.number })
+    .from(ticketsTable)
+    .innerJoin(
+      conversationsTable,
+      eq(conversationsTable.id, ticketsTable.conversationId)
+    )
+    .where(
+      and(
+        eq(conversationsTable.customerId, conversation.customerId),
+        eq(ticketsTable.status, "closed")
+      )
+    )
+    .orderBy(desc(ticketsTable.closedAt))
+    .limit(1);
+
   const [ticket] = await tx
     .insert(ticketsTable)
     .values({
@@ -273,10 +289,11 @@ export const openTicket = async (
       number: business.lastTicketNumber,
       urgency,
       handoffSummary,
+      previousTicketId: previous?.id,
     })
     .returning();
 
-  return ticket;
+  return { ticket, previousTicketNumber: previous?.number ?? null };
 };
 
 export type RunRecord = Pick<

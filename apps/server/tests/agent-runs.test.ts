@@ -296,6 +296,7 @@ describe(runConversation, () => {
           customerName: "Rina",
           urgency: "high",
           summary,
+          previousTicketNumber: null,
         },
       },
       {
@@ -310,6 +311,85 @@ describe(runConversation, () => {
     expect(notified).toStrictEqual([
       { businessId: business.id, channel: "telegram" },
       { businessId: business.id, channel: "discord" },
+    ]);
+  });
+
+  it("links a new Ticket to the Customer's last Closed Ticket, not another Customer's", async () => {
+    const { business, customer, conversation } = await seedConversation([
+      customerAsked("Blendernya rusak lagi."),
+    ]);
+
+    const [otherCustomer] = await db
+      .insert(customersTable)
+      .values({
+        businessId: business.id,
+        channel: "telegram",
+        externalUserId: crypto.randomUUID(),
+        displayName: "Budi",
+      })
+      .returning();
+
+    const closedTicket = async (
+      customerId: typeof customer.id,
+      number: number,
+      closedAt: Date
+    ) => {
+      const [earlier] = await db
+        .insert(conversationsTable)
+        .values({
+          businessId: business.id,
+          customerId,
+          channel: "telegram",
+          externalChatId: `chat-${crypto.randomUUID()}`,
+          status: "closed",
+        })
+        .returning();
+
+      const [ticket] = await db
+        .insert(ticketsTable)
+        .values({
+          businessId: business.id,
+          conversationId: earlier.id,
+          number,
+          status: "closed",
+          closedAt,
+          handoffSummary: {
+            customerWants: "A refund",
+            aiChecked: [],
+            escalationReason: "Refunds need a person",
+            suggestedNextSteps: [],
+          },
+        })
+        .returning();
+
+      return ticket;
+    };
+
+    await closedTicket(customer.id, 1001, SECONDS_AGO(3600));
+    const last = await closedTicket(customer.id, 1002, SECONDS_AGO(600));
+    await closedTicket(otherCustomer.id, 1003, SECONDS_AGO(60));
+    await db
+      .update(businessesTable)
+      .set({ lastTicketNumber: 1003 })
+      .where(eq(businessesTable.id, business.id));
+
+    await run(conversation.id, modelAnswering(ESCALATION));
+
+    const [ticket] = await db
+      .select()
+      .from(ticketsTable)
+      .where(eq(ticketsTable.conversationId, conversation.id));
+
+    expect(ticket).toMatchObject({ number: 1004, previousTicketId: last.id });
+    await expect(commandsOf(business.id)).resolves.toMatchObject([
+      {
+        command: {
+          kind: "open_ticket",
+          ticketNumber: "TCK-1004",
+          previousTicketNumber: "TCK-1002",
+        },
+      },
+      { command: { kind: "send_message" } },
     ]);
   });
 

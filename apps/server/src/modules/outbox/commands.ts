@@ -24,6 +24,7 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     customerName: z.string().min(1),
     urgency: ticketUrgencySchema,
     summary: handoffSummarySchema,
+    previousTicketNumber: z.string().min(1).nullable().default(null),
   }),
   z.object({
     kind: z.literal("post_to_ticket"),

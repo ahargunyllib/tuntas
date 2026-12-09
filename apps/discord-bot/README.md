@@ -4,7 +4,7 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 
 ## What it does
 
-- **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, and a Claim button. The bot acks the command with the thread ID.
+- **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, the Customer's previous Ticket number when there is one, and a Claim button. The bot acks the command with the thread ID.
 - **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner, with the buttons that status allows:
 
   | Status                                | Buttons                            |

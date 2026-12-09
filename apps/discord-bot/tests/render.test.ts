@@ -68,6 +68,18 @@ describe(renderTicketCard, () => {
       "—",
     ]);
   });
+
+  it("names the Customer's previous Ticket next to the urgency", () => {
+    const card = renderTicketCard(
+      openTicket("cmd_open", { previousTicketNumber: "TCK-1007" })
+    );
+
+    const [embed] = card.message.embeds;
+    expect(embed?.fields?.slice(0, 2)).toStrictEqual([
+      { name: "Urgency", value: "High", inline: true },
+      { name: "Previous ticket", value: "TCK-1007", inline: true },
+    ]);
+  });
 });
 
 const buttonsOn = (
