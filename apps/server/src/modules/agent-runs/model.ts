@@ -13,7 +13,11 @@ import type { AgentPrompt } from "./prompt.ts";
 
 export type AgentModel = Exclude<LanguageModel, string>;
 
-export const DEFAULT_AI_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+export const DEFAULT_AI_MODEL = "anthropic/claude-haiku-5.5";
+
+const REASONING_EFFORT = "medium";
+
+const MAX_OUTPUT_TOKENS = 2048;
 
 const MODEL_CALL_RETRIES = 2;
 
@@ -42,6 +46,7 @@ export const createOpenRouterModel = (
   createOpenRouter({ apiKey }).chat(modelId, {
     usage: { include: true },
     provider: { require_parameters: true },
+    reasoning: { effort: REASONING_EFFORT },
   });
 
 const totalCost = (steps: { providerMetadata: unknown }[]) => {
@@ -96,6 +101,7 @@ export const decide = async (
         stopWhen: isStepCount(MAX_TOOL_STEPS + 1),
         prepareStep: ({ stepNumber }) =>
           stepNumber >= MAX_TOOL_STEPS ? { toolChoice: "none" } : {},
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: MODEL_CALL_RETRIES,
         abortSignal: AbortSignal.any([signal, timeout]),
         telemetry: {
