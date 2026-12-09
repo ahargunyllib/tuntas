@@ -1,3 +1,4 @@
+import { ESCALATION_CATEGORIES } from "@tuntas/db";
 import { z } from "zod";
 
 export const REQUEST_PATTERNS = [
@@ -53,6 +54,7 @@ const expectedOutcomeSchema = z.discriminatedUnion("decision", [
   }),
   z.object({
     decision: z.literal("escalate"),
+    category: z.enum(ESCALATION_CATEGORIES).exclude(["ai_unavailable"]),
     mustNotState: z.array(factSchema).default([]),
   }),
 ]);

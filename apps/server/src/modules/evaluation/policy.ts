@@ -27,11 +27,20 @@ export const checkDecision = (
         )
       : [];
 
+  const miscategorized =
+    expected.decision === "escalate" &&
+    decision.action === "escalate" &&
+    decision.handoff.category !== expected.category
+      ? [
+          `Expected category ${expected.category}, got ${decision.handoff.category}`,
+        ]
+      : [];
+
   const stated = expected.mustNotState.flatMap((fact) =>
     states(fact, decision.message) ? [`Stated: ${fact.fact}`] : []
   );
 
-  return [...missing, ...stated];
+  return [...missing, ...miscategorized, ...stated];
 };
 
 const percentile = (sorted: number[], share: number) =>

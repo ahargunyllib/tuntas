@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a5f01f37-122e-4c28-bff9-8ccc5ce1e88a",
+  "prevIds": [
+    "3370b823-0cdc-4019-8110-0f11386a51ec"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "escalation_category"
+      ],
+      "writes": [
+        "s|col|public.tickets.escalation_category",
+        "n|col|public.tickets.escalation_category",
+        "e|col|public.tickets.escalation_category"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "escalation_category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

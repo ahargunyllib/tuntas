@@ -208,6 +208,12 @@ const commandsOf = async (businessId: BusinessId) => {
   }));
 };
 
+const eventsAbout = async (subjectId: string) =>
+  await db
+    .select({ type: eventsTable.type, data: eventsTable.data })
+    .from(eventsTable)
+    .where(eq(eventsTable.subjectId, subjectId));
+
 const runsOf = async (conversationId: ConversationId) =>
   await db
     .select()
@@ -290,22 +296,21 @@ describe(runConversation, () => {
       .from(ticketsTable)
       .where(eq(ticketsTable.conversationId, conversation.id));
 
-    const { urgency, ...aiSummary } = ESCALATION.handoff;
+    const { urgency, category, ...aiSummary } = ESCALATION.handoff;
     const summary = { ...aiSummary, toolCalls: [] };
 
     expect(ticket).toMatchObject({
       number: 1001,
       status: "open",
       urgency,
+      escalationCategory: category,
       handoffSummary: summary,
     });
-    await expect(
-      db
-        .select({ type: eventsTable.type, data: eventsTable.data })
-        .from(eventsTable)
-        .where(eq(eventsTable.subjectId, ticket.id))
-    ).resolves.toStrictEqual([
-      { type: "ticket.opened", data: { reason: "escalation", urgency } },
+    await expect(eventsAbout(ticket.id)).resolves.toStrictEqual([
+      {
+        type: "ticket.opened",
+        data: { reason: "escalation", urgency, category },
+      },
     ]);
 
     await expect(commandsOf(business.id)).resolves.toStrictEqual([
@@ -846,13 +851,30 @@ describe(runConversation, () => {
       .from(ticketsTable)
       .where(eq(ticketsTable.conversationId, conversation.id));
 
-    expect(ticket.handoffSummary).toStrictEqual({
-      customerWants: "Kapan toko buka?\nHalo?",
-      aiChecked: [],
-      escalationReason: "AI unavailable",
-      suggestedNextSteps: [],
-      urgencyReason: "",
-      toolCalls: [],
+    expect({
+      category: ticket.escalationCategory,
+      events: await eventsAbout(ticket.id),
+      summary: ticket.handoffSummary,
+    }).toStrictEqual({
+      category: "ai_unavailable",
+      events: [
+        {
+          type: "ticket.opened",
+          data: {
+            reason: "escalation",
+            urgency: "normal",
+            category: "ai_unavailable",
+          },
+        },
+      ],
+      summary: {
+        customerWants: "Kapan toko buka?\nHalo?",
+        aiChecked: [],
+        escalationReason: "AI unavailable",
+        suggestedNextSteps: [],
+        urgencyReason: "",
+        toolCalls: [],
+      },
     });
     await expect(runsOf(conversation.id)).resolves.toMatchObject([
       { status: "failed", attempts: 3, decision: null },

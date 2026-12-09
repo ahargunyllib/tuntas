@@ -160,6 +160,7 @@ export const ESCALATION = {
       { finding: "Returns are accepted within 7 days", source: "Pengembalian" },
     ],
     escalationReason: "Refunds need an operator",
+    category: "needs_action",
     suggestedNextSteps: ["Ask for a photo of the damage"],
     urgency: "high",
     urgencyReason: "The customer paid for a blender they can't use",

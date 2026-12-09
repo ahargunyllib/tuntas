@@ -51,6 +51,7 @@ const runScenario = async (
     return {
       passed: false,
       decision: null,
+      category: null,
       message: null,
       failures: [`${answer.error._tag}: ${answer.error.message}`],
       costUsd: usage?.costUsd ?? null,
@@ -66,6 +67,7 @@ const runScenario = async (
   return {
     passed: failures.length === 0,
     decision: decision.action,
+    category: decision.action === "escalate" ? decision.handoff.category : null,
     message: decision.message,
     failures,
     costUsd: usage.costUsd,

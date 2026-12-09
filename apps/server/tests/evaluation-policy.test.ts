@@ -43,9 +43,27 @@ const reply = (message: string): AgentDecision => ({
   sources: [{ ref: "D1", section: "Pengiriman" }],
 });
 
+const escalation = (
+  category: "missing_knowledge" | "needs_action"
+): AgentDecision => ({
+  action: "escalate",
+  message: "Tim kami akan membantu.",
+  sources: [],
+  handoff: {
+    customerWants: "A bulk discount",
+    aiChecked: [],
+    escalationReason: "The knowledge has no bulk prices",
+    category,
+    suggestedNextSteps: [],
+    urgencyReason: "",
+    urgency: "normal",
+  },
+});
+
 const run = (passed: boolean): ScenarioRun => ({
   passed,
   decision: "reply",
+  category: null,
   message: "",
   failures: passed ? [] : ["Missing: something"],
   costUsd: 0.0001,
@@ -102,12 +120,29 @@ describe("evaluation policy", () => {
           customerWants: "Shipping time",
           aiChecked: [],
           escalationReason: "Unsure",
+          category: "missing_knowledge",
           suggestedNextSteps: [],
           urgencyReason: "",
           urgency: "normal",
         },
       })
     ).toStrictEqual(["Expected reply, got escalate"]);
+  });
+
+  it("fails an escalation in another category than the scenario expects", () => {
+    const expected: TestScenario["expected"] = {
+      decision: "escalate",
+      category: "missing_knowledge",
+      mustNotState: [],
+    };
+
+    expect([
+      checkDecision(expected, escalation("missing_knowledge")),
+      checkDecision(expected, escalation("needs_action")),
+    ]).toStrictEqual([
+      [],
+      ["Expected category missing_knowledge, got needs_action"],
+    ]);
   });
 
   it("passes a scenario only when every one of its runs passes", () => {

@@ -28,6 +28,14 @@ export const TICKET_STATUSES = [
 
 export const TICKET_URGENCIES = ["low", "normal", "high"] as const;
 
+export const ESCALATION_CATEGORIES = [
+  "missing_knowledge",
+  "needs_action",
+  "asked_for_person",
+  "suspicious_request",
+  "ai_unavailable",
+] as const;
+
 export interface HandoffToolCall {
   tool: string;
   input: Record<string, string | number | boolean | null>;
@@ -66,6 +74,7 @@ export const ticketsTable = pgTable(
       .references(() => operatorsTable.id),
     urgency: t.text({ enum: TICKET_URGENCIES }).notNull().default("normal"),
     handoffSummary: t.jsonb().$type<HandoffSummary>().notNull(),
+    escalationCategory: t.text({ enum: ESCALATION_CATEGORIES }),
     previousTicketId: t
       .text()
       .$type<TicketId>()
