@@ -147,6 +147,11 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
         <SummarySection title="Why the AI escalated">
           <p>{ticket.handoffSummary.escalationReason}</p>
         </SummarySection>
+        {ticket.handoffSummary.urgencyReason.trim() === "" ? null : (
+          <SummarySection title="Why this urgency">
+            <p>{ticket.handoffSummary.urgencyReason}</p>
+          </SummarySection>
+        )}
         <SummarySection title="Suggested next steps">
           <ol className="flex list-decimal flex-col gap-1 pl-5">
             {ticket.handoffSummary.suggestedNextSteps.map((step) => (

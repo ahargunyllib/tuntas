@@ -79,6 +79,7 @@ const THREAD_NAME_LIMIT = 100;
 const EMBED_TITLE_LIMIT = 256;
 const SUMMARY_DESCRIPTION_LIMIT = 1500;
 const TOOL_CALLS_FIELD_LIMIT = 800;
+const URGENCY_REASON_LIMIT = 200;
 const TOOL_CALL_RESULT_LIMIT = 150;
 const EMBED_FIELD_LIMIT = 1024;
 const EMBED_AUTHOR_LIMIT = 256;
@@ -282,6 +283,17 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
                     name: "Previous ticket",
                     value: command.previousTicketNumber,
                     inline: true,
+                  },
+                ]),
+            ...(summary.urgencyReason.trim() === ""
+              ? []
+              : [
+                  {
+                    name: "Why this urgency",
+                    value: truncate(
+                      summary.urgencyReason,
+                      URGENCY_REASON_LIMIT
+                    ),
                   },
                 ]),
             ...(command.proposedAction === null

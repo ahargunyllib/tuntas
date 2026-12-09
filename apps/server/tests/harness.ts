@@ -178,6 +178,7 @@ export const createTicket = async (
         aiChecked: [],
         escalationReason: "Refunds need a person",
         suggestedNextSteps: [],
+        urgencyReason: "",
         toolCalls: [],
       },
     })

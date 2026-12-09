@@ -43,6 +43,7 @@ export const proposedActionSchema = z.object({
 });
 
 export const handoffSummarySchema = aiHandoffSummarySchema.extend({
+  urgencyReason: z.string().default(""),
   toolCalls: z.array(handoffToolCallSchema).default([]),
 });
 

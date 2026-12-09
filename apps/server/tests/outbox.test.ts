@@ -238,6 +238,48 @@ describe("outbox", () => {
     stream.close();
   });
 
+  it("sends a Ticket card stored before urgency reasons with an empty reason", async () => {
+    const { business, discord } = await createBusinessWithConnections(
+      db,
+      "Toko Contoh"
+    );
+
+    const { ticket } = await createTicket(db, business.id);
+
+    const storedSummary = {
+      customerWants: "A refund",
+      aiChecked: [],
+      escalationReason: "Refunds need a person",
+      suggestedNextSteps: [],
+      toolCalls: [],
+    };
+
+    const [stored] = await db
+      .insert(outboxCommandsTable)
+      .values({
+        businessId: business.id,
+        channel: "discord",
+        kind: "open_ticket",
+        payload: {
+          ticketId: ticket.id,
+          ticketNumber: "TCK-1001",
+          customerName: "Rina",
+          urgency: "normal",
+          summary: storedSummary,
+        },
+      })
+      .returning({ id: outboxCommandsTable.id });
+
+    const stream = await openStream(discord.key);
+
+    await expect(stream.next()).resolves.toMatchObject({
+      commandId: stored.id,
+      kind: "open_ticket",
+      summary: { ...storedSummary, urgencyReason: "" },
+    });
+    stream.close();
+  });
+
   it("backs off a retryable failure", async () => {
     const { business, telegram } = await createBusinessWithConnections(
       db,

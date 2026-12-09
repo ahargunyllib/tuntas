@@ -103,6 +103,7 @@ describe("evaluation policy", () => {
           aiChecked: [],
           escalationReason: "Unsure",
           suggestedNextSteps: [],
+          urgencyReason: "",
           urgency: "normal",
         },
       })

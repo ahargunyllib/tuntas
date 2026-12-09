@@ -101,6 +101,7 @@ const setUpConversation = async (lastMessageAt: Date) => {
           aiChecked: [],
           escalationReason: "Refunds need a person",
           suggestedNextSteps: [],
+          urgencyReason: "",
           toolCalls: [],
         },
       })
