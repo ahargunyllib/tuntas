@@ -58,6 +58,7 @@ export const CONNECTION_KEY = "connection-key-for-tests";
 export interface FakeServerOptions {
   commands?: OutboxCommand[];
   refusedStreams?: number;
+  keepsStreamOpen?: boolean;
   connectionRefused?: boolean;
   claimTicket?: ClaimHandler | undefined;
   moveTicket?: MoveHandler | undefined;
@@ -71,6 +72,7 @@ export interface FakeServerOptions {
 export const createFakeServer = ({
   commands = [],
   refusedStreams = 0,
+  keepsStreamOpen = false,
   connectionRefused = false,
   claimTicket = notImplemented,
   moveTicket = notImplemented,
@@ -168,8 +170,12 @@ export const createFakeServer = ({
           }
         }
 
-        if (signal !== undefined) {
-          await once(signal, "abort");
+        const disconnected = keepsStreamOpen
+          ? new AbortController().signal
+          : signal;
+
+        if (disconnected !== undefined) {
+          await once(disconnected, "abort");
         }
       }),
       ack: os.outbox.ack.handler(({ input }) => {
