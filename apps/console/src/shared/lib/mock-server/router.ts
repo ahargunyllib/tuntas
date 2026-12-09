@@ -1,5 +1,10 @@
 import { implement, ORPCError } from "@orpc/server";
-import { contract, mcpServerIdSchema, toolIdSchema } from "@tuntas/contracts";
+import {
+  contract,
+  knowledgeDocumentIdSchema,
+  mcpServerIdSchema,
+  toolIdSchema,
+} from "@tuntas/contracts";
 import type {
   ConversationSummary,
   McpServer,
@@ -11,12 +16,15 @@ import type {
 import {
   seedConversations,
   seedCustomerTexts,
-  seedKnowledgeDocument,
+  seedKnowledgeDocuments,
   seedTickets,
   seedIdentityEndpoint,
   seedMcpServers,
   seedTools,
+  toMockKnowledgeDocument,
 } from "./seed.ts";
+
+const KNOWLEDGE_LIMIT = 100_000;
 
 const urgencyOrder = { high: 0, normal: 1, low: 2 } as const;
 
@@ -75,13 +83,21 @@ const notImplemented = () => {
 };
 
 export const createMockRouter = () => {
-  let knowledgeDocument = seedKnowledgeDocument();
+  let knowledgeDocuments = seedKnowledgeDocuments();
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
   const tickets = seedTickets();
   let tools = seedTools();
   let identityEndpoint = seedIdentityEndpoint();
   let mcpServers = seedMcpServers();
+
+  const findKnowledgeDocument = (knowledgeDocumentId: string) =>
+    knowledgeDocuments.find(
+      (document) => document.knowledgeDocumentId === knowledgeDocumentId
+    );
+
+  const knowledgeCharacters = () =>
+    knowledgeDocuments.reduce((sum, { characters }) => sum + characters, 0);
 
   const findMcpServer = (mcpServerId: string) =>
     mcpServers.find((server) => server.mcpServerId === mcpServerId);
@@ -129,15 +145,84 @@ export const createMockRouter = () => {
     },
     console: {
       knowledge: {
-        get: os.console.knowledge.get.handler(() => knowledgeDocument),
-        replace: os.console.knowledge.replace.handler(({ input }) => {
-          knowledgeDocument = {
-            ...knowledgeDocument,
+        list: os.console.knowledge.list.handler(() => ({
+          documents: knowledgeDocuments.map(
+            ({ body: _body, ...summary }) => summary
+          ),
+          characters: knowledgeCharacters(),
+          limit: KNOWLEDGE_LIMIT,
+        })),
+        get: os.console.knowledge.get.handler(({ input, errors }) => {
+          const document = findKnowledgeDocument(input.knowledgeDocumentId);
+
+          if (document === undefined) {
+            throw errors.KNOWLEDGE_DOCUMENT_NOT_FOUND();
+          }
+
+          return document;
+        }),
+        create: os.console.knowledge.create.handler(({ input, errors }) => {
+          const characters = knowledgeCharacters() + input.body.length;
+
+          if (characters > KNOWLEDGE_LIMIT) {
+            throw errors.KNOWLEDGE_LIMIT_REACHED({
+              data: { limit: KNOWLEDGE_LIMIT, characters },
+            });
+          }
+
+          const created = toMockKnowledgeDocument({
+            ...input,
+            knowledgeDocumentId: knowledgeDocumentIdSchema.parse(
+              `kdoc_mock${crypto.randomUUID()}`
+            ),
+            origin: "manual",
+            updatedAt: new Date().toISOString(),
+          });
+
+          knowledgeDocuments = [...knowledgeDocuments, created];
+
+          return created;
+        }),
+        update: os.console.knowledge.update.handler(({ input, errors }) => {
+          const current = findKnowledgeDocument(input.knowledgeDocumentId);
+
+          if (current === undefined) {
+            throw errors.KNOWLEDGE_DOCUMENT_NOT_FOUND();
+          }
+
+          const characters =
+            knowledgeCharacters() - current.characters + input.body.length;
+
+          if (characters > KNOWLEDGE_LIMIT) {
+            throw errors.KNOWLEDGE_LIMIT_REACHED({
+              data: { limit: KNOWLEDGE_LIMIT, characters },
+            });
+          }
+
+          const updated = toMockKnowledgeDocument({
+            ...current,
+            title: input.title,
             body: input.body,
             updatedAt: new Date().toISOString(),
-          };
+          });
 
-          return knowledgeDocument;
+          knowledgeDocuments = knowledgeDocuments.map((document) =>
+            document.knowledgeDocumentId === updated.knowledgeDocumentId
+              ? updated
+              : document
+          );
+
+          return updated;
+        }),
+        remove: os.console.knowledge.remove.handler(({ input, errors }) => {
+          if (findKnowledgeDocument(input.knowledgeDocumentId) === undefined) {
+            throw errors.KNOWLEDGE_DOCUMENT_NOT_FOUND();
+          }
+
+          knowledgeDocuments = knowledgeDocuments.filter(
+            ({ knowledgeDocumentId }) =>
+              knowledgeDocumentId !== input.knowledgeDocumentId
+          );
         }),
       },
       customerTexts: {

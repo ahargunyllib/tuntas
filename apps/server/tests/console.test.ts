@@ -5,8 +5,8 @@ import {
   customersTable,
   DEFAULT_AI_UNAVAILABLE_HANDOVER,
   DEFAULT_DELAY_NOTICE,
+  createId,
   internalNotesTable,
-  knowledgeDocumentsTable,
   messagesTable,
   operatorsTable,
   ticketsTable,
@@ -31,6 +31,13 @@ const { db, consoleClientFor, close } = createHarness();
 const MINUTE = 60_000;
 const startedAt = Date.now() - 60 * MINUTE;
 const minute = (offset: number) => new Date(startedAt + offset * MINUTE);
+
+const SHIPPING_SOURCE = {
+  kind: "knowledge_document",
+  knowledgeDocumentId: createId("knowledgeDocument"),
+  title: "Shipping",
+  section: "Couriers",
+} as const;
 
 const HANDOFF = {
   customerWants: "A refund for a damaged blender",
@@ -145,34 +152,6 @@ const createOperator = async (businessId: BusinessId, displayName: string) => {
 describe("console", () => {
   afterAll(async () => {
     await close();
-  });
-
-  it("serves an empty Knowledge document until the Business admin saves one, then replaces its text", async () => {
-    const { business, client } = await createBusiness();
-
-    await expect(client.console.knowledge.get()).resolves.toStrictEqual({
-      title: "Toko Contoh support guide",
-      body: "",
-      updatedAt: business.createdAt.toISOString(),
-    });
-
-    await client.console.knowledge.replace({ body: "## Returns\n30 days." });
-
-    const saved = await client.console.knowledge.replace({
-      body: "## Returns\n14 days.",
-    });
-
-    expect(saved).toMatchObject({
-      title: "Toko Contoh support guide",
-      body: "## Returns\n14 days.",
-    });
-    await expect(client.console.knowledge.get()).resolves.toStrictEqual(saved);
-    await expect(
-      db
-        .select({ body: knowledgeDocumentsTable.body })
-        .from(knowledgeDocumentsTable)
-        .where(eq(knowledgeDocumentsTable.businessId, business.id))
-    ).resolves.toStrictEqual([{ body: "## Returns\n14 days." }]);
   });
 
   it("serves the default Customer texts until the Business admin replaces them", async () => {
@@ -324,7 +303,7 @@ describe("console", () => {
         ...run,
         status: "succeeded",
         decision: "reply",
-        sources: ["Shipping", "Returns"],
+        sources: [SHIPPING_SOURCE],
         messageId: replied.id,
       },
       { ...run, status: "failed", decision: null, messageId: handedOver.id },
@@ -347,7 +326,7 @@ describe("console", () => {
         {
           ...sent(replied),
           author: "ai",
-          agentRun: { decision: "reply", sources: ["Shipping", "Returns"] },
+          agentRun: { decision: "reply", sources: [SHIPPING_SOURCE] },
         },
         { ...sent(delayed), author: "system" },
         {

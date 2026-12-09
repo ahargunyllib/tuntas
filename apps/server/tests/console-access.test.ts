@@ -3,6 +3,7 @@ import { traverseContractProcedures } from "@orpc/server";
 import {
   contract,
   conversationIdSchema,
+  knowledgeDocumentIdSchema,
   mcpServerIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
@@ -30,12 +31,34 @@ const {
 
 const CUSTOMER_TEXT = "Thanks for waiting. Someone will reply soon.";
 
+const MISSING_DOCUMENT = knowledgeDocumentIdSchema.parse("kdoc_missing");
+
 const consoleCalls = (client: ServerClient) => ({
-  "knowledge.get": async () => {
-    await client.console.knowledge.get();
+  "knowledge.list": async () => {
+    await client.console.knowledge.list();
   },
-  "knowledge.replace": async () => {
-    await client.console.knowledge.replace({ body: "Returns: 30 days." });
+  "knowledge.get": async () => {
+    await client.console.knowledge.get({
+      knowledgeDocumentId: MISSING_DOCUMENT,
+    });
+  },
+  "knowledge.create": async () => {
+    await client.console.knowledge.create({
+      title: "Returns",
+      body: "Returns: 30 days.",
+    });
+  },
+  "knowledge.update": async () => {
+    await client.console.knowledge.update({
+      knowledgeDocumentId: MISSING_DOCUMENT,
+      title: "Returns",
+      body: "Returns: 30 days.",
+    });
+  },
+  "knowledge.remove": async () => {
+    await client.console.knowledge.remove({
+      knowledgeDocumentId: MISSING_DOCUMENT,
+    });
   },
   "customerTexts.get": async () => {
     await client.console.customerTexts.get();

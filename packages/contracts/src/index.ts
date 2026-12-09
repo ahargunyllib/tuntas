@@ -10,6 +10,7 @@ import { signIn } from "./sign-in.ts";
 
 export {
   conversationIdSchema,
+  knowledgeDocumentIdSchema,
   mcpServerIdSchema,
   messageIdSchema,
   TOOL_RISK_LEVELS,
@@ -27,6 +28,7 @@ export {
 } from "./outbox.ts";
 
 export type {
+  AgentRunSource,
   Conversation,
   ConversationMessage,
   ConversationPage,
@@ -34,7 +36,10 @@ export type {
   CustomerTexts,
   IdentityEndpoint,
   InternalNote,
+  Knowledge,
   KnowledgeDocument,
+  KnowledgeDocumentInput,
+  KnowledgeDocumentSummary,
   McpServer,
   McpSync,
   McpTool,

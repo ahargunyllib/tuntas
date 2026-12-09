@@ -1,8 +1,10 @@
+import { createId } from "@tuntas/db";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vite-plus/test";
 
 import { decide } from "../src/modules/agent-runs/model.ts";
 import { buildPrompt } from "../src/modules/agent-runs/prompt.ts";
+import { labelKnowledge } from "../src/modules/knowledge/policy.ts";
 import {
   ESCALATION,
   failingModel,
@@ -21,10 +23,18 @@ const prompt = buildPrompt({
   hasTools: false,
   awaitingVerification: [],
   proposable: [],
-  knowledge: {
-    title: "Kebijakan toko",
-    body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
-  },
+  knowledge: labelKnowledge([
+    {
+      id: createId("knowledgeDocument"),
+      title: "Kebijakan toko",
+      body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
+    },
+    {
+      id: createId("knowledgeDocument"),
+      title: "Jam buka",
+      body: "## Jam buka\nSenin sampai Jumat, 09.00 sampai 17.00.",
+    },
+  ]),
   messages: [
     { author: "customer", body: "Halo" },
     { author: "ai", body: "Halo, ada yang bisa dibantu?" },
@@ -36,9 +46,12 @@ const decideWith = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
   await decide(model, prompt, {}, new AbortController().signal, timeoutMs);
 
 describe(buildPrompt, () => {
-  it("puts the whole Knowledge document in the instructions and keeps the Messages in order", () => {
+  it("puts every Knowledge document in the instructions under its ref and keeps the Messages in order", () => {
     expect(prompt.instructions).toContain(
-      "## Pengiriman\nPesanan dikirim dalam 2 hari kerja."
+      '<document ref="D1" title="Kebijakan toko">\n## Pengiriman\nPesanan dikirim dalam 2 hari kerja.\n</document>'
+    );
+    expect(prompt.instructions).toContain(
+      '<document ref="D2" title="Jam buka">\n## Jam buka\nSenin sampai Jumat, 09.00 sampai 17.00.\n</document>'
     );
     expect(prompt.messages).toStrictEqual([
       { role: "user", content: "Halo" },
@@ -53,7 +66,7 @@ describe(buildPrompt, () => {
       hasTools: true,
       awaitingVerification: [],
       proposable: ["refund_order", "cancel_order"],
-      knowledge: undefined,
+      knowledge: labelKnowledge([]),
       messages: [],
     });
 

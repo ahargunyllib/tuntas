@@ -18,6 +18,9 @@ import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
 import { insertApproval } from "../approvals/repository.ts";
+import { resolveSources } from "../knowledge/policy.ts";
+import type { Knowledge } from "../knowledge/policy.ts";
+import { loadKnowledge } from "../knowledge/service.ts";
 import type { OutboxRelay } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
 import {
@@ -49,7 +52,6 @@ import {
   claimRun,
   customerMessagesSince,
   customerTarget,
-  findKnowledgeDocument,
   finishRun,
   loadRunContext,
   lockConversation,
@@ -60,7 +62,12 @@ import {
   scheduleRetry,
   sendToCustomer,
 } from "./repository.ts";
-import type { RunContext, RunRecord } from "./repository.ts";
+import type {
+  RunContext as ConversationContext,
+  RunRecord,
+} from "./repository.ts";
+
+type RunContext = ConversationContext & { knowledge: Knowledge };
 
 export interface AgentRunSettings {
   quietMs: number;
@@ -201,10 +208,15 @@ const recordAnswer = async (
   log: RequestLogger
 ): Promise<RunOutcome> => {
   const { decision } = answer;
+  const sources = resolveSources(context.knowledge, decision.sources);
   await recordToolCalls(tx, run, calls);
 
   log.set({
-    agentRun: { decision: decision.action, sources: decision.sources.length },
+    agentRun: {
+      decision: decision.action,
+      sources: sources.length,
+      unknownSources: decision.sources.length - sources.length,
+    },
   });
 
   switch (decision.action) {
@@ -222,7 +234,7 @@ const recordAnswer = async (
         {
           status: "succeeded",
           decision: "reply",
-          sources: decision.sources,
+          sources,
           messageId,
         },
         record
@@ -253,7 +265,7 @@ const recordAnswer = async (
         {
           status: "succeeded",
           decision: "escalate",
-          sources: decision.sources,
+          sources,
           messageId,
         },
         record
@@ -502,7 +514,9 @@ const run = async (
       agentRun.answeredThrough
     );
 
-    return { agentRun, context };
+    const knowledge = await loadKnowledge(tx, conversation.businessId);
+
+    return { agentRun, context: { ...context, knowledge } };
   });
 
   if (claimed === null) {
@@ -584,7 +598,7 @@ export const decideAsBusiness = async (
     );
   }
 
-  const knowledge = await findKnowledgeDocument(db, businessId);
+  const knowledge = await loadKnowledge(db, businessId);
 
   const { tools, calls, proposals, proposable, awaitingVerification } =
     await prepareRunTools(

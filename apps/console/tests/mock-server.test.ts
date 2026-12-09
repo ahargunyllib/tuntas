@@ -57,14 +57,36 @@ describe(createMockRouter, () => {
     ]);
   });
 
-  it("keeps the replaced knowledge document text for later reads", async () => {
+  it("adds, edits, and removes Knowledge documents for later reads", async () => {
     const client = createClient();
 
-    await client.console.knowledge.replace({ body: "  ## Returns\n\nNone.  " });
-
-    await expect(client.console.knowledge.get()).resolves.toMatchObject({
-      body: "## Returns\n\nNone.",
+    const created = await client.console.knowledge.create({
+      title: "Returns",
+      body: "  ## Returns\n\nNone.  ",
     });
+
+    await client.console.knowledge.update({
+      knowledgeDocumentId: created.knowledgeDocumentId,
+      title: "Returns",
+      body: "## Returns\n\n7 days.",
+    });
+
+    await expect(
+      client.console.knowledge.get({
+        knowledgeDocumentId: created.knowledgeDocumentId,
+      })
+    ).resolves.toMatchObject({
+      body: "## Returns\n\n7 days.",
+      sections: ["Returns"],
+    });
+
+    await client.console.knowledge.remove({
+      knowledgeDocumentId: created.knowledgeDocumentId,
+    });
+
+    const { documents } = await client.console.knowledge.list();
+
+    expect(documents.map(({ title }) => title)).not.toContain("Returns");
   });
 
   it("answers TICKET_NOT_FOUND for a ticket number it doesn't know", async () => {
