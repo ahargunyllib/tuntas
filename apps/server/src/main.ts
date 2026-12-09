@@ -27,7 +27,10 @@ import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { consoleSignInFrom } from "./modules/sign-in/auth.ts";
 import { signInEnvVariables } from "./modules/sign-in/settings.ts";
-import { startNoReplyWorker } from "./modules/tickets/service.ts";
+import {
+  startNoReplyWorker,
+  startUnclaimedReminderWorker,
+} from "./modules/tickets/service.ts";
 import type { ToolAccess } from "./modules/tools/service.ts";
 import { toolAccessFrom, toolEnvVariables } from "./modules/tools/settings.ts";
 import { shutDown } from "./shutdown.ts";
@@ -44,6 +47,7 @@ const AGENT_RUN_WAKE_MARGIN_MS = 250;
 const KNOWLEDGE_CHECK_SWEEP_MS = 10_000;
 const IDLE_CLOSE_SWEEP_MS = 60_000;
 const NO_REPLY_SWEEP_MS = 60_000;
+const UNCLAIMED_REMINDER_SWEEP_MS = 60_000;
 
 interface AgentRunSetup {
   apiKey: string | undefined;
@@ -161,6 +165,15 @@ const startServer = async () => {
       db,
       outboxRelay,
       { sweepMs: NO_REPLY_SWEEP_MS },
+      backgroundWork.signal
+    )
+  );
+
+  resources.use(
+    startUnclaimedReminderWorker(
+      db,
+      outboxRelay,
+      { sweepMs: UNCLAIMED_REMINDER_SWEEP_MS },
       backgroundWork.signal
     )
   );

@@ -258,7 +258,13 @@ const movedTicket = (move: OperatorMove) => {
     case "release": {
       return {
         event: "ticket.released",
-        changes: { status: "open", ownerId: null, claimedAt: null },
+        changes: {
+          status: "open",
+          ownerId: null,
+          claimedAt: null,
+          queuedAt: sql`now()`,
+          unclaimedReminderAt: null,
+        },
       } as const;
     }
 

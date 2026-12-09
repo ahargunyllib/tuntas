@@ -3,7 +3,12 @@ import { Result } from "better-result";
 import { DiscordRequestFailed } from "../src/queue-channel.ts";
 import type { QueueChannel } from "../src/queue-channel.ts";
 import { restyleTicketSummary } from "../src/render.ts";
-import type { CardContent, ThreadPost, TicketCard } from "../src/render.ts";
+import type {
+  CardContent,
+  QueuePost,
+  ThreadPost,
+  TicketCard,
+} from "../src/render.ts";
 
 interface FakeThread {
   card: TicketCard;
@@ -24,6 +29,7 @@ const missingThread = (threadId: string) =>
 export const createFakeQueueChannel = () => {
   const timeline: string[] = [];
   const threads = new Map<string, FakeThread>();
+  const queuePosts: QueuePost[] = [];
   let outage: DiscordRequestFailed | null = null;
 
   const queue: QueueChannel = {
@@ -66,6 +72,18 @@ export const createFakeQueueChannel = () => {
 
       return Result.ok();
     },
+    postInQueue: async (post) => {
+      await Promise.resolve();
+
+      if (outage !== null) {
+        return Result.err(outage);
+      }
+
+      queuePosts.push(post);
+      timeline.push("posted in the queue");
+
+      return Result.ok();
+    },
     changeTicketUrgency: async (threadId, change) => {
       await Promise.resolve();
       const thread = threads.get(threadId);
@@ -86,6 +104,7 @@ export const createFakeQueueChannel = () => {
   return {
     queue,
     threads,
+    queuePosts,
     timeline,
     failWith: (failure: DiscordRequestFailed) => {
       outage = failure;

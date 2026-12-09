@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1c0f9410-2d62-44be-8f23-5ffc0831756a",
+  "prevIds": [
+    "eaaaf619-df1b-44be-b068-28b0f5f3922d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "ticket_unclaimed_minutes"
+      ],
+      "writes": [
+        "s|col|public.businesses.ticket_unclaimed_minutes",
+        "n|col|public.businesses.ticket_unclaimed_minutes",
+        "e|col|public.businesses.ticket_unclaimed_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "queued_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.queued_at",
+        "n|col|public.tickets.queued_at",
+        "e|col|public.tickets.queued_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "unclaimed_reminder_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.unclaimed_reminder_at",
+        "n|col|public.tickets.unclaimed_reminder_at",
+        "e|col|public.tickets.unclaimed_reminder_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "ticket_unclaimed_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "30",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "queued_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "unclaimed_reminder_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

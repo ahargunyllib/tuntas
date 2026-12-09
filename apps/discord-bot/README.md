@@ -17,6 +17,7 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 - **Shows an urgency change.** For `change_ticket_urgency`, it recolors the Handoff summary, sets its Urgency field, and replaces the AI's reason with "Set by Ayu".
 
 - **Posts Customer and system messages** in the thread for `post_to_ticket`.
+- **Reminds Operators about unclaimed Tickets.** For `remind_unclaimed_ticket`, it posts in the queue channel itself, not the thread, so every Operator sees it: "**TCK-1042** has waited 30 minutes without an owner", with a link to the thread and no mentions.
 - **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours.", "TCK-1042 is already claimed by Ayu.", or, for a Ticket that can't be claimed, "TCK-1042 is Closed, so it can't be claimed."
 - **Answers a Release, Wait on customer, or Resolve press** the same way, through `operatorChannel.moveTicket`: "TCK-1042 is now Resolved.", "TCK-1042 is back in the queue for anyone to claim.", "TCK-1042 belongs to Rina. Only its owner can change it.", or, when the Ticket already left In progress, "TCK-1042 is Resolved, so nothing changed."
 - **Answers an urgency pick** from any Operator, through `operatorChannel.setTicketUrgency`: "TCK-1042 is now High urgency.", "TCK-1042 is already High urgency.", or, for a Ticket outside the Queue, "TCK-1042 is Resolved, so its urgency can't change."

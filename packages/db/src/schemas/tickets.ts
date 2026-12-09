@@ -70,6 +70,8 @@ export const ticketsTable = pgTable(
       .text()
       .$type<TicketId>()
       .references((): AnyPgColumn => ticketsTable.id),
+    queuedAt: timestamptz().notNull().defaultNow(),
+    unclaimedReminderAt: timestamptz(),
     claimedAt: timestamptz(),
     waitingOnCustomerAt: timestamptz(),
     resolvedAt: timestamptz(),

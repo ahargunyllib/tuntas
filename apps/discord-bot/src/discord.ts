@@ -163,6 +163,18 @@ export const createQueueChannel = (
 
         return Result.ok();
       }),
+    postInQueue: async (post) =>
+      await Result.gen(async function* postInQueue() {
+        const channel = yield* Result.await(fetchQueueChannel());
+        yield* Result.await(
+          discordCall(
+            async () =>
+              await channel.send({ ...post, allowedMentions: NO_MENTIONS })
+          )
+        );
+
+        return Result.ok();
+      }),
     changeTicketUrgency: async (threadId, change) =>
       await Result.gen(async function* changeTicketUrgency() {
         const channel = yield* Result.await(fetchQueueChannel());

@@ -90,12 +90,21 @@ const changeTicketUrgencyCommandSchema = z.object({
   changedBy: z.string().min(1),
 });
 
+const remindUnclaimedTicketCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("remind_unclaimed_ticket"),
+  threadId: z.string().min(1),
+  ticketNumber: ticketNumberSchema,
+  waitedMinutes: z.int().positive(),
+});
+
 export const outboxCommandSchema = z.discriminatedUnion("kind", [
   sendMessageCommandSchema,
   openTicketCommandSchema,
   postToTicketCommandSchema,
   updateTicketCommandSchema,
   changeTicketUrgencyCommandSchema,
+  remindUnclaimedTicketCommandSchema,
 ]);
 
 export type OutboxCommand = z.infer<typeof outboxCommandSchema>;

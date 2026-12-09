@@ -7,6 +7,7 @@ import {
   moveOfButton,
   renderCardUpdate,
   renderTicketCard,
+  renderUnclaimedReminder,
   restyleTicketSummary,
   URGENCY_SELECT_ID,
   urgencyOfSelect,
@@ -273,5 +274,34 @@ describe("the urgency menu", () => {
       unknown: urgencyOfSelect.safeParse(["urgent"]).success,
       several: urgencyOfSelect.safeParse(["low", "high"]).success,
     }).toStrictEqual({ high: "high", unknown: false, several: false });
+  });
+});
+
+const reminderAfter = (waitedMinutes: number) =>
+  renderUnclaimedReminder({
+    commandId: "cmd_remind",
+    kind: "remind_unclaimed_ticket",
+    threadId: "1300000000000000000",
+    ticketNumber: "TCK-1042",
+    waitedMinutes,
+  }).content;
+
+describe(renderUnclaimedReminder, () => {
+  it("names the Ticket, how long it waited, and links its thread", () => {
+    expect(reminderAfter(30)).toBe(
+      "**TCK-1042** has waited 30 minutes without an owner: <#1300000000000000000>"
+    );
+  });
+
+  it("counts whole hours as hours", () => {
+    expect([
+      reminderAfter(60),
+      reminderAfter(120),
+      reminderAfter(90),
+    ]).toStrictEqual([
+      "**TCK-1042** has waited 1 hour without an owner: <#1300000000000000000>",
+      "**TCK-1042** has waited 2 hours without an owner: <#1300000000000000000>",
+      "**TCK-1042** has waited 90 minutes without an owner: <#1300000000000000000>",
+    ]);
   });
 });
