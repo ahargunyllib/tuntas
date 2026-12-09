@@ -99,33 +99,27 @@ export const CUSTOMER_REF_HEADER = "tuntas-customer-ref";
 
 type ToolRules = Pick<SelectTool, "riskLevel" | "requiresVerifiedIdentity">;
 
-const runsWithoutApproval = ({ riskLevel }: ToolRules) =>
-  riskLevel === "read" || riskLevel === "safe_write";
-
-export const offeredTo = (tool: ToolRules) => {
-  if (!runsWithoutApproval(tool)) {
-    return "no_one";
-  }
-
-  return tool.requiresVerifiedIdentity
-    ? "verified_customers"
-    : "every_customer";
-};
+export const offeredTo = (tool: ToolRules) =>
+  tool.requiresVerifiedIdentity ? "verified_customers" : "every_customer";
 
 export const isOfferedForCustomer = (
   tool: ToolRules,
   customerRef: string | null
-) =>
-  runsWithoutApproval(tool) &&
-  (!tool.requiresVerifiedIdentity || customerRef !== null);
+) => !tool.requiresVerifiedIdentity || customerRef !== null;
 
 export const awaitsVerification = (
   tool: ToolRules,
   customerRef: string | null
-) =>
-  runsWithoutApproval(tool) &&
-  tool.requiresVerifiedIdentity &&
-  customerRef === null;
+) => tool.requiresVerifiedIdentity && customerRef === null;
+
+export const waitsForApproval = (tool: ToolRules) =>
+  tool.riskLevel === "needs_approval";
+
+export const PROPOSED_RESULT =
+  "Not done yet: this action needs an operator's approval first. Escalate now. Tell the customer that a person from the team will review the request here, and explain in the handoff why the action is needed.";
+
+export const ALREADY_PROPOSED_RESULT =
+  "Not done: another action already waits for an operator's approval. Escalate now.";
 
 const jsonPrimitiveSchema = z.union([
   z.string(),

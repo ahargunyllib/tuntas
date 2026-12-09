@@ -30,3 +30,17 @@ export class TicketOwnedByAnotherOperator extends TaggedError(
   ownerName: string;
   message: string;
 }> {}
+
+export class ApprovalNotFound extends TaggedError("ApprovalNotFound")<{
+  ticketNumber: string;
+  message: string;
+}> {}
+
+export class ApprovalAlreadyDecided extends TaggedError(
+  "ApprovalAlreadyDecided"
+)<{
+  ticketNumber: string;
+  status: "approved" | "rejected";
+  deciderName: string;
+  message: string;
+}> {}

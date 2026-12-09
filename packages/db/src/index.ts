@@ -20,6 +20,7 @@ export type {
   OutboxCommandId,
   TicketId,
   ToolCallId,
+  ApprovalId,
   ToolId,
 } from "./id.ts";
 

@@ -20,6 +20,7 @@ import type { Executor, Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
+import { hasPendingApproval } from "../approvals/repository.ts";
 import { closeConversation } from "../conversations/service.ts";
 import type { OutboxRelay, OutboxTarget } from "../outbox/relay.ts";
 import {
@@ -136,6 +137,7 @@ export const routeCustomerMessageToTicket = async (
     ticketNumber: formatTicketNumber(ticket.number),
     status: route.reopenAs,
     ownerName: await ownerNameOf(tx, ticket.ownerId),
+    approvalPending: await hasPendingApproval(tx, ticket.id),
   });
 
   return { ticketId: ticket.id, route: "reopened", status: route.reopenAs };
@@ -172,6 +174,7 @@ const closeLockedTicket = async (
     ticketNumber: formatTicketNumber(ticket.number),
     status: "closed",
     ownerName: await ownerNameOf(tx, ticket.ownerId),
+    approvalPending: await hasPendingApproval(tx, ticket.id),
   });
   await closeConversation(
     tx,
@@ -269,6 +272,7 @@ const resolveLockedTicket = async (tx: Transaction, ticket: LockedTicket) => {
     ticketNumber: formatTicketNumber(ticket.number),
     status: "resolved",
     ownerName: await ownerNameOf(tx, ticket.ownerId),
+    approvalPending: await hasPendingApproval(tx, ticket.id),
   });
 };
 

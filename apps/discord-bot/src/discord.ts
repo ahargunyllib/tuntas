@@ -15,12 +15,13 @@ import { z } from "zod";
 
 import type { ButtonPress } from "./button-press.ts";
 import { answerClaim } from "./claim.ts";
+import { answerDecision } from "./decide.ts";
 import { failureMessage } from "./failure-message.ts";
 import { answerMove } from "./move.ts";
 import type { OperatorCallOptions } from "./operator-call.ts";
 import { DiscordRequestFailed } from "./queue-channel.ts";
 import type { QueueChannel } from "./queue-channel.ts";
-import { CLAIM_BUTTON_ID, moveOfButton } from "./render.ts";
+import { CLAIM_BUTTON_ID, decisionOfButton, moveOfButton } from "./render.ts";
 import { forwardThreadMessage } from "./thread-message.ts";
 import type { ThreadMessage } from "./thread-message.ts";
 
@@ -228,6 +229,19 @@ export const listenToOperators = (
 
     if (interaction.customId === CLAIM_BUTTON_ID) {
       void track(answerClaim(toButtonPress(interaction), options));
+
+      return;
+    }
+
+    const decision = decisionOfButton.safeParse(interaction.customId);
+
+    if (decision.success) {
+      void track(
+        answerDecision(
+          { ...toButtonPress(interaction), decision: decision.data },
+          options
+        )
+      );
 
       return;
     }

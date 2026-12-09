@@ -1,6 +1,8 @@
 // oxlint-disable no-barrel-file -- drizzle-kit and defineRelations need the whole schema in one module.
 export * from "./agent-runs.ts";
 
+export * from "./approvals.ts";
+
 export * from "./auth.ts";
 
 export * from "./businesses.ts";

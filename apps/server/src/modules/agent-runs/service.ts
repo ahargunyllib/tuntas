@@ -7,7 +7,7 @@ import type {
   SelectConversation,
   SelectMessage,
 } from "@tuntas/db";
-import { createId } from "@tuntas/db";
+import { createId, eventsTable } from "@tuntas/db";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import type { RequestLogger } from "evlog";
@@ -17,6 +17,7 @@ import type { Executor, Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
+import { insertApproval } from "../approvals/repository.ts";
 import type { OutboxRelay } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
 import {
@@ -28,8 +29,12 @@ import {
   recordToolCalls,
   toHandoffToolCalls,
 } from "../tools/service.ts";
-import type { RecordedToolCall, ToolAccess } from "../tools/service.ts";
-import { BusinessNotFound } from "./errors.ts";
+import type {
+  ProposedCall,
+  RecordedToolCall,
+  ToolAccess,
+} from "../tools/service.ts";
+import { BusinessNotFound, InvalidDecision } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
 import { decide } from "./model.ts";
 import type { AgentModel, ModelAnswer } from "./model.ts";
@@ -85,13 +90,29 @@ interface Escalation {
   urgency: Parameters<typeof openTicket>[2];
   summary: Parameters<typeof openTicket>[3];
   handover: string;
+  proposal: ProposedCall | null;
 }
+
+const requireEscalationForProposal = (
+  answer: Result<ModelAnswer, DecideError>,
+  proposals: readonly ProposedCall[]
+): Result<ModelAnswer, DecideError> =>
+  answer.andThen((value) =>
+    proposals.length > 0 && value.decision.action === "reply"
+      ? Result.err(
+          new InvalidDecision({
+            message:
+              "The AI proposed an action that needs approval, then replied instead of escalating",
+          })
+        )
+      : Result.ok(value)
+  );
 
 const escalate = async (
   tx: Transaction,
   run: SelectAgentRun,
   context: RunContext,
-  { urgency, summary, handover }: Escalation,
+  { urgency, summary, handover, proposal }: Escalation,
   log: RequestLogger
 ) => {
   const { conversation, customer } = context;
@@ -104,6 +125,27 @@ const escalate = async (
     summary
   );
 
+  if (proposal !== null) {
+    const approval = await insertApproval(tx, {
+      businessId: conversation.businessId,
+      ticketId: opened.id,
+      agentRunId: run.id,
+      toolId: proposal.toolId,
+      toolName: proposal.toolName,
+      input: proposal.input,
+      customerRef: customer.verifiedCustomerRef,
+    });
+
+    await tx.insert(eventsTable).values({
+      businessId: conversation.businessId,
+      type: "approval.requested",
+      subjectId: opened.id,
+      data: { approvalId: approval.id, tool: proposal.toolName },
+    });
+
+    log.set({ approval: { id: approval.id, tool: proposal.toolName } });
+  }
+
   await enqueueOutboxCommand(tx, operatorTarget(conversation.businessId), {
     kind: "open_ticket",
     ticketId: opened.id,
@@ -115,6 +157,10 @@ const escalate = async (
       previousTicketNumber === null
         ? null
         : formatTicketNumber(previousTicketNumber),
+    proposedAction:
+      proposal === null
+        ? null
+        : { tool: proposal.toolName, input: proposal.input },
   });
 
   const sentWhileEscalating = await customerMessagesSince(
@@ -150,6 +196,7 @@ const recordAnswer = async (
   context: RunContext,
   answer: ModelAnswer,
   calls: RecordedToolCall[],
+  proposal: ProposedCall | null,
   record: RunRecord,
   log: RequestLogger
 ): Promise<RunOutcome> => {
@@ -195,6 +242,7 @@ const recordAnswer = async (
           urgency,
           summary: { ...aiSummary, toolCalls: toHandoffToolCalls(calls) },
           handover: decision.message,
+          proposal,
         },
         log
       );
@@ -278,6 +326,7 @@ const recordFailure = async (
       urgency: "normal",
       summary: aiUnavailableHandoff(unanswered, toHandoffToolCalls(calls)),
       handover: context.business.aiUnavailableHandover,
+      proposal: null,
     },
     log
   );
@@ -301,20 +350,22 @@ const execute = async (
 ): Promise<RunOutcome> => {
   const startedAt = performance.now();
 
-  const { tools, calls, awaitingVerification } = await prepareRunTools(
-    deps.db,
-    deps.tools,
-    context.business.id,
-    run.id,
-    context.customer.verifiedCustomerRef
-  );
+  const { tools, calls, proposals, proposable, awaitingVerification } =
+    await prepareRunTools(
+      deps.db,
+      deps.tools,
+      context.business.id,
+      run.id,
+      context.customer.verifiedCustomerRef
+    );
 
-  const answer = await decide(
+  const decided = await decide(
     createAILogger(log).wrap(deps.model),
     buildPrompt({
       businessName: context.business.name,
       hasTools: Object.keys(tools).length > 0,
       awaitingVerification,
+      proposable,
       knowledge: context.knowledge,
       messages: context.messages,
     }),
@@ -327,6 +378,7 @@ const execute = async (
     return "interrupted";
   }
 
+  const answer = requireEscalationForProposal(decided, proposals);
   const durationMs = Math.round(performance.now() - startedAt);
 
   log.set({
@@ -334,6 +386,7 @@ const execute = async (
       durationMs,
       toolsOffered: Object.keys(tools).length,
       toolCalls: calls.length,
+      proposedActions: proposals.length,
       failedToolCalls: calls.filter(
         ({ response }) => response.outcome === "failed"
       ).length,
@@ -348,6 +401,7 @@ const execute = async (
           context,
           answer.value,
           calls,
+          proposals[0] ?? null,
           { ...answer.value.usage, durationMs, error: null },
           log
         )
@@ -513,7 +567,10 @@ export const decideAsBusiness = async (
   signal: AbortSignal
 ): Promise<
   Result<
-    ModelAnswer & { toolCalls: RecordedToolCall[] },
+    ModelAnswer & {
+      toolCalls: RecordedToolCall[];
+      proposedCall: ProposedCall | null;
+    },
     DecideError | BusinessNotFound
   >
 > => {
@@ -529,13 +586,14 @@ export const decideAsBusiness = async (
 
   const knowledge = await findKnowledgeDocument(db, businessId);
 
-  const { tools, calls, awaitingVerification } = await prepareRunTools(
-    db,
-    access,
-    businessId,
-    createId("agentRun"),
-    verifiedCustomerRef
-  );
+  const { tools, calls, proposals, proposable, awaitingVerification } =
+    await prepareRunTools(
+      db,
+      access,
+      businessId,
+      createId("agentRun"),
+      verifiedCustomerRef
+    );
 
   const answer = await decide(
     model,
@@ -543,6 +601,7 @@ export const decideAsBusiness = async (
       businessName: business.name,
       hasTools: Object.keys(tools).length > 0,
       awaitingVerification,
+      proposable,
       knowledge,
       messages,
     }),
@@ -551,5 +610,9 @@ export const decideAsBusiness = async (
     AGENT_RUN_TIMEOUT_MS
   );
 
-  return answer.map((value) => ({ ...value, toolCalls: calls }));
+  return requireEscalationForProposal(answer, proposals).map((value) => ({
+    ...value,
+    toolCalls: calls,
+    proposedCall: proposals[0] ?? null,
+  }));
 };

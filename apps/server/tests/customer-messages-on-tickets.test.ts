@@ -169,6 +169,7 @@ describe("a Customer Message in a Conversation with a Ticket", () => {
           ticketNumber: "TCK-1001",
           status: "in_progress",
           ownerName: "Ayu",
+          approvalPending: false,
         },
       ]);
       await expect(

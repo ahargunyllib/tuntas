@@ -1,6 +1,6 @@
 # ADR-024: Verify Customers by account linking
 
-- **Status:** Accepted
+- **Status:** Accepted. Needs-approval identity Tools are offered as proposals by ADR-025.
 - **Date:** 2026-12-09
 
 ## Context

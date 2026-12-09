@@ -42,7 +42,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Escalation**: The AI handing a **Conversation** to the **Operators** by opening a **Ticket** with a **Handoff summary**. _Avoid_: Transfer
 
-**Approval**: A **Ticket** that asks an **Operator** to approve an action the AI proposed.
+**Approval**: A **Ticket** that asks its **Owner** to approve or reject one call to a needs-approval **Tool** that the AI proposed. Approving makes the call once; rejecting never makes it. _Avoid_: Approval request, sign-off
 
 **Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, the **Tool calls** it made, why it escalated, and suggested next steps. _Avoid_: Transcript
 
@@ -66,7 +66,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Tool**: An HTTP endpoint a **Business** registers so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function
 
-**Risk level**: What a **Tool** may do without a person: read, safe write (a low-risk, reversible write on the **Customer**'s own data), or needs approval. The AI calls read and safe-write Tools on its own; a needs-approval Tool waits for an **Approval**.
+**Risk level**: What a **Tool** may do without a person: read, safe write (a low-risk, reversible write on the **Customer**'s own data), or needs approval. The AI calls read and safe-write Tools on its own; calling a needs-approval Tool only proposes the call, which opens an **Approval**.
 
 **Tool call**: One request an **Agent run** makes to a **Tool**, with its input, outcome, and result. The **Handoff summary** lists the Tool calls of the run that escalated.
 

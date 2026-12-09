@@ -24,14 +24,17 @@ import {
 import type { ToolEndpointNotAllowed, RegisterToolError } from "./errors.ts";
 import type { HttpToolResponse, ToolHttpClient } from "./http.ts";
 import {
+  ALREADY_PROPOSED_RESULT,
   checkEndpoint,
   cutText,
   awaitsVerification,
   idempotencyKey,
   isOfferedForCustomer,
   MAX_HANDOFF_RESULT_CHARACTERS,
+  PROPOSED_RESULT,
   toolInputValidator,
   toolInputValuesSchema,
+  waitsForApproval,
 } from "./policy.ts";
 import type { ToolInputValues } from "./policy.ts";
 import {
@@ -174,9 +177,8 @@ export interface RecordedToolCall {
   durationMs: number;
 }
 
-interface ToolCallContext {
-  access: ToolAccess;
-  agentRunId: AgentRunId;
+interface CallSettings {
+  idempotencyKey: string | null;
   customerRef: string | null;
 }
 
@@ -207,9 +209,10 @@ const secretHeadersOf = (
 };
 
 const callTool = async (
-  { access, agentRunId, customerRef }: ToolCallContext,
+  access: ToolAccess,
   tool: SelectTool,
   input: ToolInputValues,
+  { idempotencyKey: key, customerRef }: CallSettings,
   signal: AbortSignal
 ): Promise<HttpToolResponse> => {
   const headers = secretHeadersOf(tool, access.credentials);
@@ -223,20 +226,119 @@ const callTool = async (
       endpoint: tool.endpoint,
       input,
       secretHeaders: headers.value,
-      idempotencyKey:
-        tool.riskLevel === "safe_write"
-          ? idempotencyKey(agentRunId, tool, input)
-          : null,
+      idempotencyKey: key,
       customerRef: tool.requiresVerifiedIdentity ? customerRef : null,
     },
     signal
   );
 };
 
+export interface ApprovedCall {
+  approvalId: string;
+  input: ToolInputValues;
+  customerRef: string | null;
+}
+
+export interface ApprovedCallResult {
+  response: HttpToolResponse;
+  durationMs: number;
+}
+
+export const callApprovedTool = async (
+  access: ToolAccess,
+  tool: SelectTool | undefined,
+  { approvalId, input, customerRef }: ApprovedCall,
+  signal: AbortSignal
+): Promise<ApprovedCallResult> => {
+  const startedAt = performance.now();
+
+  const response =
+    tool === undefined
+      ? failed("The tool was deleted, so the call wasn't made")
+      : await callTool(
+          access,
+          tool,
+          input,
+          { idempotencyKey: approvalId, customerRef },
+          signal
+        );
+
+  return { response, durationMs: Math.round(performance.now() - startedAt) };
+};
+
 export interface ToolAwaitingVerification {
   name: string;
   description: string;
 }
+
+export interface ProposedCall {
+  toolId: ToolId;
+  toolName: string;
+  input: ToolInputValues;
+}
+
+const proposingTool = (tool: SelectTool, proposals: ProposedCall[]) =>
+  dynamicTool({
+    description: tool.description,
+    inputSchema: toolInputValidator(tool.inputSchema),
+    execute: (validInput) => {
+      if (proposals.length > 0) {
+        return { ok: false, httpStatus: null, body: ALREADY_PROPOSED_RESULT };
+      }
+
+      proposals.push({
+        toolId: tool.id,
+        toolName: tool.name,
+        input: toolInputValuesSchema.parse(validInput),
+      });
+
+      return { ok: false, httpStatus: null, body: PROPOSED_RESULT };
+    },
+  });
+
+const callingTool = (
+  access: ToolAccess,
+  tool: SelectTool,
+  agentRunId: AgentRunId,
+  customerRef: string | null,
+  calls: RecordedToolCall[]
+) =>
+  dynamicTool({
+    description: tool.description,
+    inputSchema: toolInputValidator(tool.inputSchema),
+    execute: async (validInput, { abortSignal }) => {
+      const startedAt = performance.now();
+      const input = toolInputValuesSchema.parse(validInput);
+
+      const response = await callTool(
+        access,
+        tool,
+        input,
+        {
+          idempotencyKey:
+            tool.riskLevel === "safe_write"
+              ? idempotencyKey(agentRunId, tool, input)
+              : null,
+          customerRef,
+        },
+        abortSignal ?? new AbortController().signal
+      );
+
+      calls.push({
+        toolId: tool.id,
+        toolName: tool.name,
+        input,
+        response,
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+
+      return {
+        ok: response.outcome === "succeeded",
+        httpStatus: response.httpStatus,
+        body: response.result,
+      };
+    },
+  });
 
 export const prepareRunTools = async (
   db: Executor,
@@ -259,43 +361,20 @@ export const prepareRunTools = async (
   );
 
   const calls: RecordedToolCall[] = [];
+  const proposals: ProposedCall[] = [];
 
   const tools: ToolSet = Object.fromEntries(
     offered.map((tool) => [
       tool.name,
-      dynamicTool({
-        description: tool.description,
-        inputSchema: toolInputValidator(tool.inputSchema),
-        execute: async (validInput, { abortSignal }) => {
-          const startedAt = performance.now();
-          const input = toolInputValuesSchema.parse(validInput);
-
-          const response = await callTool(
-            { access, agentRunId, customerRef },
-            tool,
-            input,
-            abortSignal ?? new AbortController().signal
-          );
-
-          calls.push({
-            toolId: tool.id,
-            toolName: tool.name,
-            input,
-            response,
-            durationMs: Math.round(performance.now() - startedAt),
-          });
-
-          return {
-            ok: response.outcome === "succeeded",
-            httpStatus: response.httpStatus,
-            body: response.result,
-          };
-        },
-      }),
+      waitsForApproval(tool)
+        ? proposingTool(tool, proposals)
+        : callingTool(access, tool, agentRunId, customerRef, calls),
     ])
   );
 
-  return { tools, calls, awaitingVerification };
+  const proposable = offered.filter(waitsForApproval).map(({ name }) => name);
+
+  return { tools, calls, proposals, proposable, awaitingVerification };
 };
 
 export const recordToolCalls = async (

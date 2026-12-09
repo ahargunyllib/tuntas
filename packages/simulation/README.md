@@ -10,7 +10,7 @@ The three Simulated Businesses of `docs/product.md` (Section 4): Rumah Rapi, Tag
 
 `vp run dev` (or `vp run mock-api` alone) serves every Mock API on `http://127.0.0.1:4010`, at `POST /<business>/<tool>`, with the Tool contract of [ADR-021](../../docs/adr/0021-tool-calls-inside-an-agent-run.md). Each Business has its own `Authorization: Bearer` token, and a safe write needs an `Idempotency-Key`. The data lives in memory and starts again from the fixed data when the process restarts.
 
-Each Business has a read Tool for data that isn't personal (product stock, service status, the doctors' schedule), and personal Tools: a read, a safe write, and a needs-approval write. A personal Tool answers only with the `Tuntas-Customer-Ref` header and only from that customer's data. The AI gets the personal reads and safe writes once the Customer is verified ([ADR-024](../../docs/adr/0024-verify-customers-by-account-linking.md)); needs-approval Tools wait for Approvals (#101).
+Each Business has a read Tool for data that isn't personal (product stock, service status, the doctors' schedule), and personal Tools: a read, a safe write, and a needs-approval write. A personal Tool answers only with the `Tuntas-Customer-Ref` header and only from that customer's data. The AI gets the personal reads and safe writes once the Customer is verified ([ADR-024](../../docs/adr/0024-verify-customers-by-account-linking.md)); calling a needs-approval Tool opens an Approval for an Operator ([ADR-025](../../docs/adr/0025-approvals-for-needs-approval-tools.md)).
 
 ### Linking a Telegram account
 

@@ -20,6 +20,7 @@ const prompt = buildPrompt({
   businessName: "Toko Contoh",
   hasTools: false,
   awaitingVerification: [],
+  proposable: [],
   knowledge: {
     title: "Kebijakan toko",
     body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
@@ -44,6 +45,21 @@ describe(buildPrompt, () => {
       { role: "assistant", content: "Halo, ada yang bisa dibantu?" },
       { role: "user", content: "Kapan pesanan saya dikirim?" },
     ]);
+  });
+
+  it("names the tools that only propose an action and asks to escalate after one", () => {
+    const { instructions } = buildPrompt({
+      businessName: "Toko Contoh",
+      hasTools: true,
+      awaitingVerification: [],
+      proposable: ["refund_order", "cancel_order"],
+      knowledge: undefined,
+      messages: [],
+    });
+
+    expect(instructions).toContain(
+      "- These tools don't act right away: refund_order, cancel_order. Calling one proposes the action to a person from the team, who approves or rejects it. Propose at most one action, then escalate. Never tell the customer the action is done."
+    );
   });
 });
 

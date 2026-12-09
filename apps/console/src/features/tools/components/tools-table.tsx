@@ -4,7 +4,7 @@ import { DataTable } from "@/shared/components/data-table";
 import type { DataTableColumnDef } from "@/shared/components/data-table";
 import { Badge } from "@/shared/components/ui/badge";
 
-import { offeredToLabels, riskLevelTitle } from "../utils/risk-levels";
+import { aiUseOf, riskLevelTitle } from "../utils/risk-levels";
 import { DeleteToolButton } from "./delete-tool-button";
 
 const riskBadgeVariant = {
@@ -45,7 +45,7 @@ const columnsFor = (
     accessorKey: "offeredTo",
     header: "AI",
     cell: ({ row }) => {
-      const label = offeredToLabels[row.original.offeredTo];
+      const label = aiUseOf(row.original);
 
       return (
         <div className="flex max-w-56 flex-col gap-1 whitespace-normal">

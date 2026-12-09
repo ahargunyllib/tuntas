@@ -16,6 +16,7 @@ const ID_PREFIXES = {
   knowledgeDocument: "kdoc",
   tool: "tool",
   toolCall: "tcall",
+  approval: "apv",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;
@@ -51,6 +52,8 @@ export type ToolId = IdOf<"tool">;
 
 export type ToolCallId = IdOf<"toolCall">;
 
+export type ApprovalId = IdOf<"approval">;
+
 type IdSchemas = { [Kind in IdKind]: z.core.$ZodType<IdOf<Kind>> };
 
 const idSchemas: IdSchemas = {
@@ -68,6 +71,7 @@ const idSchemas: IdSchemas = {
   knowledgeDocument: z.string().brand<"KnowledgeDocumentId">(),
   tool: z.string().brand<"ToolId">(),
   toolCall: z.string().brand<"ToolCallId">(),
+  approval: z.string().brand<"ApprovalId">(),
 };
 
 const ALPHANUMERIC =

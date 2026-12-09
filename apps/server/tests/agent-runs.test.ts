@@ -302,6 +302,7 @@ describe(runConversation, () => {
           urgency: "high",
           summary,
           previousTicketNumber: null,
+          proposedAction: null,
         },
       },
       {

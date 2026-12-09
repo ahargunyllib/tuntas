@@ -162,7 +162,7 @@ const toolSchema = z.object({
   riskLevel: z.enum(TOOL_RISK_LEVELS),
   requiresVerifiedIdentity: z.boolean(),
   credentialHeaderNames: z.array(z.string()),
-  offeredTo: z.enum(["every_customer", "verified_customers", "no_one"]),
+  offeredTo: z.enum(["every_customer", "verified_customers"]),
   createdAt: z.iso.datetime(),
 });
 

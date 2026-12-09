@@ -226,7 +226,7 @@ describe("an Agent run with the Business's tools", () => {
     );
   });
 
-  it("offers only read and safe-write tools that need no verified identity", async () => {
+  it("offers every tool that needs no verified identity to an unverified Customer", async () => {
     const { business, conversation } = await seedConversation();
     const endpoint = "http://127.0.0.1:9/unused";
 
@@ -247,7 +247,7 @@ describe("an Agent run with the Business's tools", () => {
     const model = modelCallingToolThen(
       "refund_order",
       { orderNumber: "RR-1" },
-      REPLY
+      ESCALATION
     );
 
     await runConversation(
@@ -258,7 +258,7 @@ describe("an Agent run with the Business's tools", () => {
 
     expect(
       model.doGenerateCalls[0]?.tools?.map((tool) => tool.name)
-    ).toStrictEqual(["get_order_status"]);
+    ).toStrictEqual(["get_order_status", "refund_order"]);
     await expect(toolCallsOf(business.id)).resolves.toStrictEqual([]);
   });
 

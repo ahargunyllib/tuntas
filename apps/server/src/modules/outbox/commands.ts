@@ -1,5 +1,6 @@
 import {
   handoffSummarySchema,
+  proposedActionSchema,
   ticketStatusSchema,
   ticketUrgencySchema,
 } from "@tuntas/contracts";
@@ -25,6 +26,7 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     urgency: ticketUrgencySchema,
     summary: handoffSummarySchema,
     previousTicketNumber: z.string().min(1).nullable().default(null),
+    proposedAction: proposedActionSchema.nullable().default(null),
   }),
   z.object({
     kind: z.literal("post_to_ticket"),
@@ -38,6 +40,7 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     ...ticketReference,
     status: ticketStatusSchema,
     ownerName: z.string().min(1).nullable(),
+    approvalPending: z.boolean().default(false),
   }),
 ]);
 

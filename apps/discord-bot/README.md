@@ -4,18 +4,20 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 
 ## What it does
 
-- **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, the Customer's previous Ticket number when there is one, and a Claim button. The bot acks the command with the thread ID.
+- **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, the Customer's previous Ticket number when there is one, the proposed action of an **Approval**, and a Claim button. The bot acks the command with the thread ID.
 - **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner, with the buttons that status allows:
 
-  | Status                                | Buttons                            |
-  | ------------------------------------- | ---------------------------------- |
-  | Open, no Owner                        | Claim                              |
-  | In progress                           | Release, Wait on customer, Resolve |
-  | Waiting on customer, Resolved, Closed | none                               |
+  | Status | Buttons |
+  | --- | --- |
+  | Open, no Owner | Claim |
+  | In progress, action awaiting approval | Approve, Reject, Release, Wait on customer, Resolve |
+  | In progress | Release, Wait on customer, Resolve |
+  | Waiting on customer, Resolved, Closed | none |
 
 - **Posts Customer and system messages** in the thread for `post_to_ticket`.
 - **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours.", "TCK-1042 is already claimed by Ayu.", or, for a Ticket that can't be claimed, "TCK-1042 is Closed, so it can't be claimed."
 - **Answers a Release, Wait on customer, or Resolve press** the same way, through `operatorChannel.moveTicket`: "TCK-1042 is now Resolved.", "TCK-1042 is back in the queue for anyone to claim.", "TCK-1042 belongs to Rina. Only its owner can change it.", or, when the Ticket already left In progress, "TCK-1042 is Resolved, so nothing changed."
+- **Answers an Approve or Reject press** through `operatorChannel.decideApproval`, with up to 20 seconds for the approved call: "Approved. refund_order ran for TCK-1042. Tell the customer the result.", "Rejected. refund_order wasn't called for TCK-1042. Tell the customer.", "TCK-1042 belongs to Rina. Only its owner approves or rejects its action.", or "Rina already approved the action on TCK-1042."
 - **Sends Operator messages to the server.** Each message in a ticket thread goes to `operatorChannel.postMessage`. The server decides who sees it, and the bot reacts to the message:
 
   | Reaction | Meaning                                            |
@@ -79,6 +81,7 @@ The bot writes one wide event per unit of work with evlog ([ADR-011](../../docs/
 | `outbox_delivery` | Each command, with its ID, kind, and outcome |
 | `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and `press.outcome` |
 | `ticket_release`, `ticket_wait_on_customer`, `ticket_resolve` | Each press of that button, with the same fields as `ticket_claim` |
+| `approval_approve`, `approval_reject` | Each Approve or Reject press, with the same fields as `ticket_claim` |
 | `thread_message` | Each Operator message in a ticket thread, with its IDs and where it went |
 | `startup` | Only when Discord isn't configured, with the missing variables |
 | `shutdown` | Shutdown, with the signal |

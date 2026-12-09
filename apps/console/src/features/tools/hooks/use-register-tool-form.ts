@@ -9,7 +9,7 @@ import { z } from "zod";
 import { toast } from "@/shared/components/ui/toast";
 import { orpc } from "@/shared/lib/orpc";
 
-import { offeredToLabels } from "../utils/risk-levels";
+import { aiUseOf } from "../utils/risk-levels";
 import {
   emptyToolForm,
   TOOL_FIELD_TYPES,
@@ -149,7 +149,7 @@ export const useRegisterToolForm = () => {
         toast.add({
           type: "success",
           title: `${tool.name} registered`,
-          description: offeredToLabels[tool.offeredTo].registered,
+          description: aiUseOf(tool).registered,
         });
         await navigate({ to: "/tools" });
       },

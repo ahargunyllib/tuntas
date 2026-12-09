@@ -95,6 +95,7 @@ describe(fitToChannel, () => {
       ticketNumber: "TCK-1001",
       status: "open" as const,
       ownerName: null,
+      approvalPending: false,
     };
 
     expect(fitToChannel("discord", command)).toStrictEqual([command]);

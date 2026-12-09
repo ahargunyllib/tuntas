@@ -1,4 +1,8 @@
-import type { OperatorMove, OutboxCommand } from "@tuntas/contracts";
+import type {
+  ApprovalDecision,
+  OperatorMove,
+  OutboxCommand,
+} from "@tuntas/contracts";
 import { ButtonStyle, ComponentType, escapeMarkdown } from "discord.js";
 import type {
   APIActionRowComponent,
@@ -18,6 +22,8 @@ type TicketStatus = UpdateTicket["status"];
 type TicketUrgency = OpenTicket["urgency"];
 
 type ToolCall = OpenTicket["summary"]["toolCalls"][number];
+
+type ProposedAction = NonNullable<OpenTicket["proposedAction"]>;
 
 export interface CardContent {
   content: string;
@@ -51,6 +57,22 @@ export const moveOfButton = z
   .startsWith(MOVE_BUTTON_PREFIX)
   .transform((customId) => customId.slice(MOVE_BUTTON_PREFIX.length))
   .pipe(z.enum(OPERATOR_MOVES));
+
+const APPROVAL_DECISIONS = {
+  approve: "approve",
+  reject: "reject",
+} as const satisfies { [Decision in ApprovalDecision]: Decision };
+
+const APPROVAL_BUTTON_PREFIX = "ticket:approval:";
+
+export const approvalButtonId = (decision: ApprovalDecision) =>
+  `${APPROVAL_BUTTON_PREFIX}${decision}`;
+
+export const decisionOfButton = z
+  .string()
+  .startsWith(APPROVAL_BUTTON_PREFIX)
+  .transform((customId) => customId.slice(APPROVAL_BUTTON_PREFIX.length))
+  .pipe(z.enum(APPROVAL_DECISIONS));
 
 const MESSAGE_CONTENT_LIMIT = 2000;
 const THREAD_NAME_LIMIT = 100;
@@ -101,17 +123,21 @@ const TOOL_CALL_OUTCOME_LABELS: Record<ToolCall["outcome"], string> = {
   failed: "Failed",
 };
 
-const renderToolCall = ({ tool, input, outcome, result }: ToolCall) => {
-  const inputText = Object.entries(input)
+const inputText = (input: ToolCall["input"]) =>
+  Object.entries(input)
     .map(([name, value]) => `${name}: ${JSON.stringify(value)}`)
     .join(", ");
 
+const renderProposedAction = ({ tool, input }: ProposedAction) =>
+  `\`${tool}\` (${escapeMarkdown(inputText(input))})\nNot called yet. The owner approves or rejects it.`;
+
+const renderToolCall = ({ tool, input, outcome, result }: ToolCall) => {
   const resultText = truncate(
     result.replaceAll(/\s+/gu, " "),
     TOOL_CALL_RESULT_LIMIT
   );
 
-  return `• \`${tool}\` (${escapeMarkdown(inputText)}) · ${TOOL_CALL_OUTCOME_LABELS[outcome]}\n  ${escapeMarkdown(resultText)}`;
+  return `• \`${tool}\` (${escapeMarkdown(inputText(input))}) · ${TOOL_CALL_OUTCOME_LABELS[outcome]}\n  ${escapeMarkdown(resultText)}`;
 };
 
 const fieldValue = (text: string) =>
@@ -153,27 +179,55 @@ const moveRow: APIActionRowComponent<APIButtonComponent> = {
   })),
 };
 
-const cardButtons = (status: TicketStatus, ownerName: string | null) => {
+const approvalRow: APIActionRowComponent<APIButtonComponent> = {
+  type: ComponentType.ActionRow,
+  components: [
+    {
+      type: ComponentType.Button,
+      custom_id: approvalButtonId("approve"),
+      style: ButtonStyle.Success,
+      label: "Approve",
+    },
+    {
+      type: ComponentType.Button,
+      custom_id: approvalButtonId("reject"),
+      style: ButtonStyle.Danger,
+      label: "Reject",
+    },
+  ],
+};
+
+interface CardState {
+  ticketNumber: string;
+  status: TicketStatus;
+  ownerName: string | null;
+  approvalPending: boolean;
+}
+
+const cardButtons = ({ status, ownerName, approvalPending }: CardState) => {
   if (status === "open" && ownerName === null) {
     return [claimRow];
   }
 
-  return status === "in_progress" ? [moveRow] : [];
+  if (status !== "in_progress") {
+    return [];
+  }
+
+  return approvalPending ? [approvalRow, moveRow] : [moveRow];
 };
 
-const renderCardContent = (
-  ticketNumber: string,
-  status: TicketStatus,
-  ownerName: string | null
-): CardContent => {
-  const owner = ownerName === null ? "Unclaimed" : `Owner: ${ownerName}`;
+const renderCardContent = (card: CardState): CardContent => {
+  const owner =
+    card.ownerName === null ? "Unclaimed" : `Owner: ${card.ownerName}`;
+
+  const approval = card.approvalPending ? " · Needs approval" : "";
 
   return {
     content: truncate(
-      `**${ticketNumber}** · ${STATUS_LABELS[status]} · ${owner}`,
+      `**${card.ticketNumber}** · ${STATUS_LABELS[card.status]} · ${owner}${approval}`,
       MESSAGE_CONTENT_LIMIT
     ),
-    components: cardButtons(status, ownerName),
+    components: cardButtons(card),
   };
 };
 
@@ -196,7 +250,12 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
       THREAD_NAME_LIMIT
     ),
     message: {
-      ...renderCardContent(command.ticketNumber, "open", null),
+      ...renderCardContent({
+        ticketNumber: command.ticketNumber,
+        status: "open",
+        ownerName: null,
+        approvalPending: command.proposedAction !== null,
+      }),
       embeds: [
         {
           title: truncate(
@@ -225,6 +284,16 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
                     inline: true,
                   },
                 ]),
+            ...(command.proposedAction === null
+              ? []
+              : [
+                  {
+                    name: "Proposed action",
+                    value: fieldValue(
+                      renderProposedAction(command.proposedAction)
+                    ),
+                  },
+                ]),
             { name: "What the AI checked", value: fieldValue(checked) },
             ...(toolCalls === ""
               ? []
@@ -247,7 +316,7 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
 };
 
 export const renderCardUpdate = (command: UpdateTicket): CardContent =>
-  renderCardContent(command.ticketNumber, command.status, command.ownerName);
+  renderCardContent(command);
 
 export const renderThreadPost = (command: PostToTicket): ThreadPost => ({
   embeds: [

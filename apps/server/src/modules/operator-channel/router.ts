@@ -1,6 +1,11 @@
 import { os } from "../../orpc.ts";
 import { operatorConnection } from "../channel-connections/middleware.ts";
-import { claimTicket, moveTicket, postOperatorMessage } from "./service.ts";
+import {
+  claimTicket,
+  decideApproval,
+  moveTicket,
+  postOperatorMessage,
+} from "./service.ts";
 
 export const operatorChannelRouter = {
   claimTicket: os.operatorChannel.claimTicket
@@ -72,6 +77,68 @@ export const operatorChannelRouter = {
       context.outboxRelay.notify(context.connection);
 
       return { ticketNumber: value.ticketNumber, status: value.status };
+    }),
+  decideApproval: os.operatorChannel.decideApproval
+    .use(operatorConnection)
+    .handler(async ({ context, input, errors }) => {
+      context.log.set({ approval: { decision: input.decision } });
+
+      const decided = await decideApproval(
+        context.db,
+        context.tools,
+        context.connection,
+        input.threadId,
+        input.operator,
+        input.decision
+      );
+
+      if (decided.isErr()) {
+        throw decided.error.match({
+          TicketNotFound: () => errors.TICKET_NOT_FOUND(),
+          ApprovalNotFound: ({ ticketNumber }) =>
+            errors.APPROVAL_NOT_FOUND({ data: { ticketNumber } }),
+          ApprovalAlreadyDecided: ({ ticketNumber, status, deciderName }) =>
+            errors.APPROVAL_ALREADY_DECIDED({
+              data: { ticketNumber, status, deciderName },
+            }),
+          TicketNotInProgress: ({ ticketNumber, status }) =>
+            errors.TICKET_NOT_IN_PROGRESS({ data: { ticketNumber, status } }),
+          TicketOwnedByAnotherOperator: ({ ticketNumber, ownerName }) =>
+            errors.TICKET_OWNED_BY_ANOTHER_OPERATOR({
+              data: { ticketNumber, ownerName },
+            }),
+        });
+      }
+
+      const { value } = decided;
+      context.log.set({
+        ticket: { id: value.ticketId },
+        operator: { id: value.operatorId },
+        approval: {
+          id: value.approvalId,
+          tool: value.tool,
+          status: value.status,
+        },
+      });
+
+      if (value.status === "approved") {
+        context.log.set({ approval: { callOutcome: value.callOutcome } });
+      }
+
+      context.outboxRelay.notify(context.connection);
+
+      return value.status === "approved"
+        ? {
+            ticketNumber: value.ticketNumber,
+            status: value.status,
+            tool: value.tool,
+            callOutcome: value.callOutcome,
+          }
+        : {
+            ticketNumber: value.ticketNumber,
+            status: value.status,
+            tool: value.tool,
+          };
     }),
   postMessage: os.operatorChannel.postMessage
     .use(operatorConnection)

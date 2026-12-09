@@ -26,5 +26,6 @@ export const openTicket = (
     toolCalls: [],
   },
   previousTicketNumber: null,
+  proposedAction: null,
   ...overrides,
 });

@@ -1,6 +1,6 @@
 # ADR-021: Tool calls inside an Agent run
 
-- **Status:** Accepted
+- **Status:** Accepted. Needs-approval Tools are offered as proposals by ADR-025.
 - **Date:** 2026-12-09
 
 ## Context
