@@ -34,7 +34,11 @@ const qaEntryFormSchema = z.object({
 
 const emptyEntry: QaEntryInput = { question: "", answer: "" };
 
-export const useQaEntryForm = (entry: QaEntry | null, onSaved: () => void) => {
+export const useQaEntryForm = (
+  entry: QaEntry | null,
+  onSaved: () => void,
+  prefill: QaEntryInput = emptyEntry
+) => {
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -59,7 +63,7 @@ export const useQaEntryForm = (entry: QaEntry | null, onSaved: () => void) => {
   const form = useForm({
     defaultValues:
       entry === null
-        ? emptyEntry
+        ? prefill
         : { question: entry.question, answer: entry.answer },
     validators: { onChange: qaEntryFormSchema },
     onSubmit: ({ value, formApi }) => {

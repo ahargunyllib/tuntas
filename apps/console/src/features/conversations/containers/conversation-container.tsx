@@ -1,6 +1,8 @@
 import { isDefinedError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { QaEntryInput } from "@tuntas/contracts";
+import type { ReactNode } from "react";
 
 import {
   LoadError,
@@ -12,11 +14,15 @@ import { orpc } from "@/shared/lib/orpc";
 
 import { ConversationHeader } from "../components/conversation-header";
 import { ConversationTranscript } from "../components/conversation-transcript";
+import { questionBefore } from "../utils/question-before";
+import { AiReplyRatingContainer } from "./ai-reply-rating-container";
 
 export const ConversationContainer = ({
   conversationId,
+  qaEntryActionFor,
 }: {
   conversationId: string;
+  qaEntryActionFor: (prefill: QaEntryInput) => ReactNode;
 }) => {
   const conversation = useQuery(
     orpc.console.conversations.get.queryOptions({ input: { conversationId } })
@@ -46,6 +52,17 @@ export const ConversationContainer = ({
     <>
       <ConversationHeader conversation={conversation.data} />
       <ConversationTranscript
+        aiReplyActionsFor={(message) => (
+          <AiReplyRatingContainer
+            conversationId={conversationId}
+            message={message}
+            qaEntryActionFor={qaEntryActionFor}
+            question={questionBefore(
+              conversation.data.messages,
+              message.messageId
+            )}
+          />
+        )}
         customerName={conversation.data.customerName}
         messages={conversation.data.messages}
       />
