@@ -17,6 +17,7 @@ import type {
   TicketId,
 } from "@tuntas/db";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { Executor } from "../../shared/database.ts";
 import { QUEUED_TICKET_STATUSES } from "./policy.ts";
@@ -180,9 +181,15 @@ const ticketColumns = {
   conversationId: ticketsTable.conversationId,
 };
 
+const previousTickets = alias(ticketsTable, "previous_tickets");
+
 const selectTickets = (db: Executor) =>
   db
-    .select({ ...ticketColumns, handoffSummary: ticketsTable.handoffSummary })
+    .select({
+      ...ticketColumns,
+      handoffSummary: ticketsTable.handoffSummary,
+      previousNumber: previousTickets.number,
+    })
     .from(ticketsTable)
     .innerJoin(
       conversationsTable,
@@ -192,7 +199,11 @@ const selectTickets = (db: Executor) =>
       customersTable,
       eq(customersTable.id, conversationsTable.customerId)
     )
-    .leftJoin(operatorsTable, eq(operatorsTable.id, ticketsTable.ownerId));
+    .leftJoin(operatorsTable, eq(operatorsTable.id, ticketsTable.ownerId))
+    .leftJoin(
+      previousTickets,
+      eq(previousTickets.id, ticketsTable.previousTicketId)
+    );
 
 export type TicketRow = NonNullable<Awaited<ReturnType<typeof findTicket>>>;
 

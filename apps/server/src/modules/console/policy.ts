@@ -103,6 +103,7 @@ export const toConversationMessage = (row: MessageRow): ConversationMessage => {
 export const toQueuedTicket = ({
   ticketId: _ticketId,
   handoffSummary: _handoffSummary,
+  previousNumber: _previousNumber,
   number,
   openedAt,
   ...row
@@ -122,6 +123,8 @@ export const toTicket = (
   internalNotes: InternalNoteRow[]
 ): Ticket => ({
   ...toQueuedTicket(row),
+  previousTicketNumber:
+    row.previousNumber === null ? null : formatTicketNumber(row.previousNumber),
   handoffSummary: row.handoffSummary,
   internalNotes: internalNotes.map(toInternalNote),
 });
