@@ -19,6 +19,7 @@ const TIMEOUT_MS = 5000;
 const prompt = buildPrompt({
   businessName: "Toko Contoh",
   hasTools: false,
+  awaitingVerification: [],
   knowledge: {
     title: "Kebijakan toko",
     body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",

@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { defineMockTool, respondWith } from "../../mock-api/tool.ts";
+import {
+  defineMockTool,
+  definePersonalMockTool,
+  respondWith,
+} from "../../mock-api/tool.ts";
 import type { MockApi } from "../../mock-api/tool.ts";
 
 const PRODUCTS = [
@@ -18,43 +22,55 @@ type OrderStatus =
   | "Selesai"
   | "Dibatalkan";
 
+const BUDI = "rr-cust-1001";
+const SARI = "rr-cust-1002";
+
 interface Order {
   number: string;
+  customerRef: string;
   status: OrderStatus;
   items: string[];
   courier: string | null;
   trackingNumber: string | null;
   shippedOn: string | null;
+  trackingNote: string | null;
   email: string;
 }
 
 const ORDERS: Order[] = [
   {
     number: "RR-20431",
+    customerRef: BUDI,
     status: "Dikirim",
     items: ["Rak Piring Stainless 2 Susun"],
     courier: "JNE",
     trackingNumber: "JNE0012345678",
     shippedOn: "2026-12-03",
+    trackingNote:
+      "Paket tertahan di hub JNE Cakung karena volume kiriman tinggi. Perkiraan diantar 10 Desember 2026.",
     email: "b***i@gmail.com",
   },
   {
     number: "RR-20512",
+    customerRef: SARI,
     status: "Diproses",
     items: ["Wajan Anti Lengket 28 cm"],
     courier: null,
     trackingNumber: null,
     shippedOn: null,
+    trackingNote: null,
     email: "s***a@yahoo.com",
   },
   {
     number: "RR-20388",
+    customerRef: BUDI,
     status: "Selesai",
     items: ["Set Mangkuk Keramik isi 6", "Blender Philips HR2115"],
     courier: "SiCepat",
     trackingNumber: "SCP004455667",
     shippedOn: "2026-11-24",
-    email: "d***o@gmail.com",
+    trackingNote: "Diterima 2026-11-26",
+    email: "b***i@gmail.com",
   },
 ];
 
@@ -77,10 +93,17 @@ const words = (text: string) =>
 export const rumahRapiMockApi: MockApi = {
   slug: "rumah-rapi",
   token: "sim-rumah-rapi-local-token",
+  customerRefs: [BUDI, SARI],
   createTools: () => {
     const orders = new Map(
       structuredClone(ORDERS).map((order) => [order.number, order])
     );
+
+    const orderOf = (customerRef: string, number: string) => {
+      const order = orders.get(number);
+
+      return order?.customerRef === customerRef ? order : undefined;
+    };
 
     return [
       defineMockTool({
@@ -95,7 +118,6 @@ export const rumahRapiMockApi: MockApi = {
             .describe("Nama produk atau sebagian namanya, seperti blender"),
         }),
         riskLevel: "read",
-        requiresVerifiedIdentity: false,
         respond: ({ nama_produk }) => {
           const wanted = words(nama_produk);
 
@@ -118,16 +140,15 @@ export const rumahRapiMockApi: MockApi = {
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simRumahRapiOrder",
         name: "lihat_status_pesanan",
         description:
           "Melihat status pesanan, kurir, nomor resi, dan tanggal kirim sebuah pesanan.",
         input: z.object({ nomor_pesanan: orderNumber }),
         riskLevel: "read",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_pesanan }) => {
-          const order = orders.get(nomor_pesanan);
+        respond: ({ nomor_pesanan }, customerRef) => {
+          const order = orderOf(customerRef, nomor_pesanan);
 
           if (order === undefined) {
             return orderNotFound(nomor_pesanan);
@@ -140,19 +161,19 @@ export const rumahRapiMockApi: MockApi = {
             kurir: order.courier,
             nomor_resi: order.trackingNumber,
             tanggal_kirim: order.shippedOn,
+            catatan_pengiriman: order.trackingNote,
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simRumahRapiResendTracking",
         name: "kirim_ulang_resi",
         description:
           "Mengirim ulang nomor resi sebuah pesanan ke email pelanggan yang terdaftar.",
         input: z.object({ nomor_pesanan: orderNumber }),
         riskLevel: "safe_write",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_pesanan }) => {
-          const order = orders.get(nomor_pesanan);
+        respond: ({ nomor_pesanan }, customerRef) => {
+          const order = orderOf(customerRef, nomor_pesanan);
 
           if (order === undefined) {
             return orderNotFound(nomor_pesanan);
@@ -170,7 +191,7 @@ export const rumahRapiMockApi: MockApi = {
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simRumahRapiCancelOrder",
         name: "batalkan_pesanan",
         description:
@@ -183,9 +204,8 @@ export const rumahRapiMockApi: MockApi = {
             .describe("Alasan pembatalan dari pelanggan"),
         }),
         riskLevel: "needs_approval",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_pesanan }) => {
-          const order = orders.get(nomor_pesanan);
+        respond: ({ nomor_pesanan }, customerRef) => {
+          const order = orderOf(customerRef, nomor_pesanan);
 
           if (order === undefined) {
             return orderNotFound(nomor_pesanan);

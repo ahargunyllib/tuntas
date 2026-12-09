@@ -22,6 +22,7 @@ Layanan pelanggan lewat chat buka Senin sampai Sabtu, pukul 08.00 sampai 20.00 W
 
 - Lupa kata sandi: tekan "Lupa kata sandi" di halaman masuk, lalu buka tautan yang dikirim ke email. Tautan berlaku 30 menit.
 - Mengganti email akun hanya bisa dilakukan oleh tim layanan pelanggan.
+- Untuk menanyakan pesanan Anda lewat chat ini, hubungkan dulu akun Telegram Anda: masuk ke rumahrapi.id, buka Akun > Hubungkan Telegram, lalu tekan tombol yang membuka chat ini. Tautannya berlaku 10 menit dan hanya bisa dipakai sekali.
 
 ## Pembatalan dan perubahan pesanan
 

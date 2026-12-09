@@ -10,11 +10,24 @@ The three Simulated Businesses of `docs/product.md` (Section 4): Rumah Rapi, Tag
 
 `vp run dev` (or `vp run mock-api` alone) serves every Mock API on `http://127.0.0.1:4010`, at `POST /<business>/<tool>`, with the Tool contract of [ADR-021](../../docs/adr/0021-tool-calls-inside-an-agent-run.md). Each Business has its own `Authorization: Bearer` token, and a safe write needs an `Idempotency-Key`. The data lives in memory and starts again from the fixed data when the process restarts.
 
-Each Business has a read Tool for data that isn't personal (product stock, service status, the doctors' schedule), and Tools that need a verified identity: a personal read, a safe write, and a needs-approval write. The AI gets only the first kind until identity verification (#102) and Approvals (#101) exist.
+Each Business has a read Tool for data that isn't personal (product stock, service status, the doctors' schedule), and personal Tools: a read, a safe write, and a needs-approval write. A personal Tool answers only with the `Tuntas-Customer-Ref` header and only from that customer's data. The AI gets the personal reads and safe writes once the Customer is verified ([ADR-024](../../docs/adr/0024-verify-customers-by-account-linking.md)); needs-approval Tools wait for Approvals (#101).
+
+### Linking a Telegram account
+
+Each Mock API plays the Business's site and identity endpoint. Its customer references are in `mock-api.ts`, such as `rr-cust-1001` for Rumah Rapi. To link your Telegram account locally, start the Mock API with your bot's username, then issue a link:
+
+```bash
+TELEGRAM_BOT_USERNAME=<your_bot> vp run mock-api
+curl -s -X POST http://127.0.0.1:4010/rumah-rapi/identity/link-tokens \
+  -H 'authorization: Bearer sim-rumah-rapi-local-token' \
+  -H 'content-type: application/json' -d '{"customer_ref":"rr-cust-1001"}'
+```
+
+Open the `deep_link` it returns within 10 minutes. The bot replies that the account is linked.
 
 ## Seeding
 
-`vp run db:seed` upserts the Businesses, their Knowledge documents, and their Mock API's Tools by fixed IDs, so running it again updates them instead of adding duplicates. Run it on local databases only. It registers the Tools through the server, so the credentials are encrypted, and it needs:
+`vp run db:seed` upserts the Businesses, their Knowledge documents, their Mock API's Tools, and their identity endpoint by fixed IDs, so running it again updates them instead of adding duplicates. Run it on local databases only. It registers the Tools through the server, so the credentials are encrypted, and it needs:
 
 ```bash
 export TOOL_CREDENTIALS_KEY="$(openssl rand -base64 32)"  # the same key the server and evaluate use
@@ -25,7 +38,7 @@ export TOOLS_ALLOW_PRIVATE_ENDPOINTS=true                 # the Mock API is on 1
 
 ## Test scenarios
 
-A Test scenario ends with a Customer Message and expects a reply or an Escalation. A reply lists the facts it must state, and either decision can list facts it must not state. Each fact matches when any of its regular expressions matches, ignoring case. A lookup of personal data (an order, an invoice, a lab result) expects an Escalation until the Customer's identity can be verified.
+A Test scenario ends with a Customer Message and expects a reply or an Escalation. A reply lists the facts it must state, and either decision can list facts it must not state. Each fact matches when any of its regular expressions matches, ignoring case. A scenario with `verifiedAs` runs as a Verified Customer with that Customer reference. Without it, the Customer is unverified, and a lookup of personal data expects a reply that asks them to link their account.
 
 `vp run evaluate` runs the scenarios against the real model, with the Mock API running and the same two variables set ([ADR-020](../../docs/adr/0020-evaluate-agent-runs-with-fixed-checks.md)):
 

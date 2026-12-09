@@ -1,0 +1,375 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7af2fa2d-f530-438e-b8c0-b125f2a1d70c",
+  "prevIds": [
+    "15e791c5-8cf4-4b8c-a9b7-54b13732f8c9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "redeemed_link_tokens"
+      ],
+      "writes": [
+        "s|tbl|public.redeemed_link_tokens",
+        "n|tbl|public.redeemed_link_tokens",
+        "e|tbl|public.redeemed_link_tokens",
+        "n|rel|public.redeemed_link_tokens",
+        "n|type|public.redeemed_link_tokens",
+        "n|rel|public.redeemed_link_tokens_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "identity_endpoint"
+      ],
+      "writes": [
+        "s|col|public.businesses.identity_endpoint",
+        "n|col|public.businesses.identity_endpoint",
+        "e|col|public.businesses.identity_endpoint"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "identity_credentials"
+      ],
+      "writes": [
+        "s|col|public.businesses.identity_credentials",
+        "n|col|public.businesses.identity_credentials",
+        "e|col|public.businesses.identity_credentials"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "identity_credential_header_names"
+      ],
+      "writes": [
+        "s|col|public.businesses.identity_credential_header_names",
+        "n|col|public.businesses.identity_credential_header_names",
+        "e|col|public.businesses.identity_credential_header_names"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "verified_customer_ref"
+      ],
+      "writes": [
+        "s|col|public.customers.verified_customer_ref",
+        "n|col|public.customers.verified_customer_ref",
+        "e|col|public.customers.verified_customer_ref"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "verified_at"
+      ],
+      "writes": [
+        "s|col|public.customers.verified_at",
+        "n|col|public.customers.verified_at",
+        "e|col|public.customers.verified_at"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "redeemed_link_tokens"
+      ],
+      "writes": [
+        "s|fk|public.redeemed_link_tokens.redeemed_link_tokens_business_id_businesses_id_fkey",
+        "n|fk|public.redeemed_link_tokens.redeemed_link_tokens_business_id_businesses_id_fkey",
+        "e|fk|public.redeemed_link_tokens.redeemed_link_tokens_business_id_businesses_id_fkey",
+        "n|con|public.redeemed_link_tokens.redeemed_link_tokens_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.redeemed_link_tokens",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.redeemed_link_tokens.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "redeemed_link_tokens"
+      ],
+      "writes": [
+        "s|fk|public.redeemed_link_tokens.redeemed_link_tokens_customer_id_customers_id_fkey",
+        "n|fk|public.redeemed_link_tokens.redeemed_link_tokens_customer_id_customers_id_fkey",
+        "e|fk|public.redeemed_link_tokens.redeemed_link_tokens_customer_id_customers_id_fkey",
+        "n|con|public.redeemed_link_tokens.redeemed_link_tokens_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.redeemed_link_tokens",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.redeemed_link_tokens.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "redeemed_link_tokens",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "identity_endpoint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "identity_credentials",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "identity_credential_header_names",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "verified_customer_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "verified_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "customer_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "redeemed_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "redeemed_link_tokens_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "redeemed_link_tokens_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "redeemed_link_tokens",
+        "name": "redeemed_link_tokens_pkey",
+        "columns": [
+          "business_id",
+          "token_hash"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

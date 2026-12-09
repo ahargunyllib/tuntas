@@ -1,4 +1,7 @@
+import { sql } from "drizzle-orm";
+
 import { id, pgTable, timestamps } from "./table.ts";
+import type { EncryptedCredentials } from "./tools.ts";
 
 export const DEFAULT_DELAY_NOTICE =
   "Maaf, jawabannya butuh sedikit waktu lagi. Kami akan segera membalas di sini.";
@@ -17,6 +20,13 @@ export const businessesTable = pgTable("businesses", (t) => ({
     .text()
     .notNull()
     .default(DEFAULT_AI_UNAVAILABLE_HANDOVER),
+  identityEndpoint: t.text(),
+  identityCredentials: t.jsonb().$type<EncryptedCredentials>(),
+  identityCredentialHeaderNames: t
+    .text()
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   ...timestamps(),
 }));
 

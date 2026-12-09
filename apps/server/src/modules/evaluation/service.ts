@@ -34,7 +34,11 @@ const runScenario = async (
     db,
     model,
     tools,
-    { businessId, messages: scenario.messages },
+    {
+      businessId,
+      verifiedCustomerRef: scenario.verifiedAs,
+      messages: scenario.messages,
+    },
     signal
   );
 

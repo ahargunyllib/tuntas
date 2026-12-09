@@ -95,11 +95,30 @@ export const checkEndpoint = (
   return Result.ok(url);
 };
 
-export const isOfferedToAi = (
-  tool: Pick<SelectTool, "riskLevel" | "requiresVerifiedIdentity">
+export const CUSTOMER_REF_HEADER = "tuntas-customer-ref";
+
+type ToolRules = Pick<SelectTool, "riskLevel" | "requiresVerifiedIdentity">;
+
+const runsWithoutApproval = ({ riskLevel }: ToolRules) =>
+  riskLevel === "read" || riskLevel === "safe_write";
+
+export const isOfferedToAi = (tool: ToolRules) =>
+  runsWithoutApproval(tool) && !tool.requiresVerifiedIdentity;
+
+export const isOfferedForCustomer = (
+  tool: ToolRules,
+  customerRef: string | null
 ) =>
-  (tool.riskLevel === "read" || tool.riskLevel === "safe_write") &&
-  !tool.requiresVerifiedIdentity;
+  runsWithoutApproval(tool) &&
+  (!tool.requiresVerifiedIdentity || customerRef !== null);
+
+export const awaitsVerification = (
+  tool: ToolRules,
+  customerRef: string | null
+) =>
+  runsWithoutApproval(tool) &&
+  tool.requiresVerifiedIdentity &&
+  customerRef === null;
 
 const jsonPrimitiveSchema = z.union([
   z.string(),

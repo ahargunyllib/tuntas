@@ -1,8 +1,14 @@
-import { uniqueIndex } from "drizzle-orm/pg-core";
+import { primaryKey, uniqueIndex } from "drizzle-orm/pg-core";
 
-import type { BusinessId } from "../id.ts";
+import type { BusinessId, CustomerId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
-import { CUSTOMER_CHANNELS, id, pgTable, timestamps } from "./table.ts";
+import {
+  CUSTOMER_CHANNELS,
+  id,
+  pgTable,
+  timestamps,
+  timestamptz,
+} from "./table.ts";
 
 export const customersTable = pgTable(
   "customers",
@@ -16,6 +22,8 @@ export const customersTable = pgTable(
     channel: t.text({ enum: CUSTOMER_CHANNELS }).notNull(),
     externalUserId: t.text().notNull(),
     displayName: t.text().notNull(),
+    verifiedCustomerRef: t.text(),
+    verifiedAt: timestamptz(),
     ...timestamps(),
   }),
   (table) => [
@@ -30,3 +38,22 @@ export const customersTable = pgTable(
 export type SelectCustomer = typeof customersTable.$inferSelect;
 
 export type InsertCustomer = typeof customersTable.$inferInsert;
+
+export const redeemedLinkTokensTable = pgTable(
+  "redeemed_link_tokens",
+  (t) => ({
+    businessId: t
+      .text()
+      .$type<BusinessId>()
+      .notNull()
+      .references(() => businessesTable.id),
+    tokenHash: t.text().notNull(),
+    customerId: t
+      .text()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customersTable.id),
+    redeemedAt: timestamptz().notNull().defaultNow(),
+  }),
+  (table) => [primaryKey({ columns: [table.businessId, table.tokenHash] })]
+);

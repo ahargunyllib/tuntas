@@ -21,17 +21,27 @@ export interface MockTool {
   inputSchema: ToolInputSchemaDefinition;
   riskLevel: (typeof TOOL_RISK_LEVELS)[number];
   requiresVerifiedIdentity: boolean;
-  handle: (body: string) => MockResponse;
+  handle: (body: string, customerRef: string | null) => MockResponse;
 }
 
-interface MockToolDefinition<Input extends z.ZodObject> {
+interface MockToolBase<Input extends z.ZodObject> {
   id: `tool_sim${string}`;
   name: string;
   description: string;
   input: Input;
   riskLevel: MockTool["riskLevel"];
-  requiresVerifiedIdentity: boolean;
+}
+
+interface MockToolDefinition<
+  Input extends z.ZodObject,
+> extends MockToolBase<Input> {
   respond: (input: z.output<Input>) => MockResponse;
+}
+
+interface PersonalMockToolDefinition<
+  Input extends z.ZodObject,
+> extends MockToolBase<Input> {
+  respond: (input: z.output<Input>, customerRef: string) => MockResponse;
 }
 
 const jsonText = z.string().transform((text, context) => {
@@ -44,31 +54,64 @@ const jsonText = z.string().transform((text, context) => {
   }
 });
 
+export const parseJsonBody = <Body extends z.ZodType>(
+  schema: Body,
+  body: string
+) => {
+  const json = jsonText.safeParse(body);
+
+  return json.success ? schema.safeParse(json.data) : null;
+};
+
+const invalidInput = () =>
+  respondWith(400, {
+    error: "The input doesn't match the tool's input schema",
+  });
+
+const inputSchemaOf = (input: z.ZodObject) =>
+  toolInputSchemaSchema.parse(z.toJSONSchema(input, { io: "input" }));
+
 export const defineMockTool = <Input extends z.ZodObject>({
   input,
   respond,
   ...tool
 }: MockToolDefinition<Input>): MockTool => ({
   ...tool,
-  inputSchema: toolInputSchemaSchema.parse(
-    z.toJSONSchema(input, { io: "input" })
-  ),
+  requiresVerifiedIdentity: false,
+  inputSchema: inputSchemaOf(input),
   handle: (body) => {
-    const json = jsonText.safeParse(body);
-    const parsed = json.success ? input.safeParse(json.data) : null;
+    const parsed = parseJsonBody(input, body);
 
-    if (parsed === null || !parsed.success) {
-      return respondWith(400, {
-        error: "The input doesn't match the tool's input schema",
+    return parsed?.success === true ? respond(parsed.data) : invalidInput();
+  },
+});
+
+export const definePersonalMockTool = <Input extends z.ZodObject>({
+  input,
+  respond,
+  ...tool
+}: PersonalMockToolDefinition<Input>): MockTool => ({
+  ...tool,
+  requiresVerifiedIdentity: true,
+  inputSchema: inputSchemaOf(input),
+  handle: (body, customerRef) => {
+    if (customerRef === null) {
+      return respondWith(403, {
+        error: "This tool needs a verified customer reference",
       });
     }
 
-    return respond(parsed.data);
+    const parsed = parseJsonBody(input, body);
+
+    return parsed?.success === true
+      ? respond(parsed.data, customerRef)
+      : invalidInput();
   },
 });
 
 export interface MockApi {
   slug: string;
   token: string;
+  customerRefs: string[];
   createTools: () => MockTool[];
 }

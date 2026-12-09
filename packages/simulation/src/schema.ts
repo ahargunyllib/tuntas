@@ -61,6 +61,7 @@ export const testScenarioSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
   title: z.string().trim().min(1),
   covers: z.enum(SCENARIO_COVERAGE),
+  verifiedAs: z.string().min(1).nullable().default(null),
   messages: z
     .array(scenarioMessageSchema)
     .min(1)

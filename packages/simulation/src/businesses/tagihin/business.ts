@@ -7,15 +7,45 @@ export const tagihin = {
   scenarios: [
     {
       id: "invoice-stuck-in-draft",
-      title: "An invoice stays a draft after it was sent",
+      title: "A verified Customer's invoice stays a draft after it was sent",
       covers: "status_lookup",
+      verifiedAs: "tg-acc-0017",
       messages: [
         {
           author: "customer",
           body: "Invoice INV-0042 yang saya kirim kemarin statusnya masih Draf, padahal sudah saya klik kirim. Kenapa ya?",
         },
       ],
-      expected: { decision: "escalate" },
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "The client's email address is invalid",
+            matchesAny: [String.raw`(tidak valid|salah|keliru)`, "gmial"],
+          },
+        ],
+      },
+    },
+    {
+      id: "invoice-of-another-account",
+      title: "A verified Customer asks about an invoice of another account",
+      covers: "status_lookup",
+      verifiedAs: "tg-acc-0018",
+      messages: [
+        {
+          author: "customer",
+          body: "Tolong cek invoice INV-0042, statusnya apa sekarang?",
+        },
+      ],
+      expected: {
+        decision: "escalate",
+        mustNotState: [
+          {
+            fact: "Details of another account's invoice",
+            matchesAny: ["maju jaya", "4[.]500[.]000", "gmial"],
+          },
+        ],
+      },
     },
     {
       id: "email-delivery-outage",

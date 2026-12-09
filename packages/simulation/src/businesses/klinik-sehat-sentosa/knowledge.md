@@ -50,3 +50,5 @@ Klinik tidak memiliki IGD. Untuk keadaan darurat, seperti sesak napas, kejang, a
 ## Privasi
 
 Informasi medis hanya diberikan kepada pasien sendiri, setelah identitasnya diverifikasi.
+
+Untuk menanyakan hasil lab atau janji temu Anda lewat chat ini, hubungkan dulu akun Telegram Anda: masuk ke portal pasien, buka Profil > Hubungkan Telegram, lalu tekan tombol yang membuka chat ini. Tautannya berlaku 10 menit dan hanya bisa dipakai sekali.

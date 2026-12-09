@@ -32,6 +32,7 @@ const SCENARIO: TestScenario = {
   id: "shipping",
   title: "Shipping",
   covers: "how_to_or_policy",
+  verifiedAs: null,
   messages: [{ author: "customer", body: "Berapa lama kirim ke Surabaya?" }],
   expected: REPLY_EXPECTED,
 };

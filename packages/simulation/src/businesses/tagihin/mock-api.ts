@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { defineMockTool, respondWith } from "../../mock-api/tool.ts";
+import {
+  defineMockTool,
+  definePersonalMockTool,
+  respondWith,
+} from "../../mock-api/tool.ts";
 import type { MockApi } from "../../mock-api/tool.ts";
 
 const COMPONENTS = ["email", "whatsapp", "pembayaran", "dasbor"] as const;
@@ -22,9 +26,13 @@ const SERVICE_STATUS: {
 
 const PLANS = ["Gratis", "Pro", "Bisnis"] as const;
 
+const USAHAKU = "tg-acc-0017";
+const KOPI_SENJA = "tg-acc-0018";
+
 const INVOICES = [
   {
     number: "INV-0042",
+    accountRef: USAHAKU,
     status: "Draf",
     client: "CV Maju Jaya",
     total: "Rp4.500.000",
@@ -32,6 +40,7 @@ const INVOICES = [
   },
   {
     number: "INV-0041",
+    accountRef: USAHAKU,
     status: "Lunas",
     client: "PT Sinar Abadi",
     total: "Rp2.750.000",
@@ -39,10 +48,14 @@ const INVOICES = [
   },
 ];
 
-const ACCOUNT = {
-  plan: "Pro" as (typeof PLANS)[number],
-  ownerEmail: "p***k@usahaku.co.id",
-};
+const ACCOUNTS: {
+  ref: string;
+  plan: (typeof PLANS)[number];
+  ownerEmail: string;
+}[] = [
+  { ref: USAHAKU, plan: "Pro", ownerEmail: "p***k@usahaku.co.id" },
+  { ref: KOPI_SENJA, plan: "Gratis", ownerEmail: "h***o@kopisenja.id" },
+];
 
 const invoiceNumber = z
   .string()
@@ -52,8 +65,21 @@ const invoiceNumber = z
 export const tagihinMockApi: MockApi = {
   slug: "tagihin",
   token: "sim-tagihin-local-token",
+  customerRefs: ACCOUNTS.map(({ ref }) => ref),
   createTools: () => {
-    const account = structuredClone(ACCOUNT);
+    const accounts = new Map(
+      structuredClone(ACCOUNTS).map((account) => [account.ref, account])
+    );
+
+    const accountOf = (ref: string) => {
+      const account = accounts.get(ref);
+
+      if (account === undefined) {
+        throw new Error(`No Tagihin account ${ref}`);
+      }
+
+      return account;
+    };
 
     return [
       defineMockTool({
@@ -68,7 +94,6 @@ export const tagihinMockApi: MockApi = {
             .describe("Bagian layanan yang dicek. Kosongkan untuk semua"),
         }),
         riskLevel: "read",
-        requiresVerifiedIdentity: false,
         respond: ({ komponen }) =>
           respondWith(200, {
             layanan: SERVICE_STATUS.flatMap(({ component, status, note }) =>
@@ -78,14 +103,13 @@ export const tagihinMockApi: MockApi = {
             ),
           }),
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simTagihinInvoice",
         name: "lihat_invoice",
         description:
           "Melihat status, klien, total, dan catatan pengiriman sebuah invoice milik pelanggan.",
         input: z.object({ nomor_invoice: invoiceNumber }),
         riskLevel: "read",
-        requiresVerifiedIdentity: true,
         respond: ({ nomor_invoice }) => {
           const invoice = INVOICES.find(
             ({ number }) => number === nomor_invoice
@@ -106,7 +130,7 @@ export const tagihinMockApi: MockApi = {
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simTagihinResendTaxInvoice",
         name: "kirim_ulang_faktur_pajak",
         description:
@@ -118,11 +142,13 @@ export const tagihinMockApi: MockApi = {
             .describe("Bulan tagihan dalam format YYYY-MM, seperti 2026-11"),
         }),
         riskLevel: "safe_write",
-        requiresVerifiedIdentity: true,
-        respond: ({ bulan }) =>
-          respondWith(200, { bulan, terkirim_ke: account.ownerEmail }),
+        respond: ({ bulan }, customerRef) =>
+          respondWith(200, {
+            bulan,
+            terkirim_ke: accountOf(customerRef).ownerEmail,
+          }),
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simTagihinChangePlan",
         name: "ubah_paket",
         description:
@@ -131,8 +157,9 @@ export const tagihinMockApi: MockApi = {
           paket_baru: z.enum(PLANS).describe("Paket tujuan"),
         }),
         riskLevel: "needs_approval",
-        requiresVerifiedIdentity: true,
-        respond: ({ paket_baru }) => {
+        respond: ({ paket_baru }, customerRef) => {
+          const account = accountOf(customerRef);
+
           if (paket_baru === account.plan) {
             return respondWith(409, {
               error: `Akun sudah memakai paket ${paket_baru}`,

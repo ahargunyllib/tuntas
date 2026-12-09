@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { defineMockTool, respondWith } from "../../mock-api/tool.ts";
+import {
+  defineMockTool,
+  definePersonalMockTool,
+  respondWith,
+} from "../../mock-api/tool.ts";
 import type { MockApi } from "../../mock-api/tool.ts";
 
 const DAYS = [
@@ -55,10 +59,12 @@ const SCHEDULE: {
   },
 ];
 
+const BUDI = "RM-10234";
+const DEWI = "RM-10871";
+
 const LAB_RESULTS = [
   {
-    medicalRecordNumber: "RM-10234",
-    patient: "Budi Santoso",
+    patientRef: BUDI,
     test: "Darah lengkap",
     sampledOn: "2026-12-04",
     status: "Diproses",
@@ -66,24 +72,25 @@ const LAB_RESULTS = [
   },
 ];
 
+const PHONES_ON_FILE = new Map([
+  [BUDI, "0812-****-4471"],
+  [DEWI, "0857-****-1290"],
+]);
+
 const APPOINTMENTS = [
   {
     number: "JT-5521",
-    patient: "Budi Santoso",
+    patientRef: BUDI,
     doctor: "dr. Rina Hapsari",
     time: "2026-12-11 09.00",
     status: "Terjadwal",
   },
 ];
 
-const medicalRecordNumber = z
-  .string()
-  .describe("Nomor rekam medis pasien, seperti RM-10234")
-  .transform((value) => value.trim().toUpperCase());
-
 export const klinikSehatSentosaMockApi: MockApi = {
   slug: "klinik-sehat-sentosa",
   token: "sim-klinik-sehat-sentosa-local-token",
+  customerRefs: [BUDI, DEWI],
   createTools: () => {
     const appointments = new Map(
       structuredClone(APPOINTMENTS).map((appointment) => [
@@ -106,7 +113,6 @@ export const klinikSehatSentosaMockApi: MockApi = {
             .describe("Dokter umum atau dokter gigi. Kosongkan untuk keduanya"),
         }),
         riskLevel: "read",
-        requiresVerifiedIdentity: false,
         respond: ({ hari, layanan }) => {
           const practicing = SCHEDULE.filter(
             ({ days, service }) =>
@@ -128,24 +134,17 @@ export const klinikSehatSentosaMockApi: MockApi = {
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simKlinikLabResult",
         name: "lihat_status_hasil_lab",
         description:
-          "Melihat status hasil laboratorium pasien: sudah keluar atau masih diproses, dan kapan keluar. Tidak berisi nilai hasilnya.",
-        input: z.object({ nomor_rekam_medis: medicalRecordNumber }),
+          "Melihat status hasil laboratorium pasien ini: sudah keluar atau masih diproses, dan kapan keluar. Tidak berisi nilai hasilnya.",
+        input: z.object({}),
         riskLevel: "read",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_rekam_medis }) => {
+        respond: (_input, customerRef) => {
           const results = LAB_RESULTS.filter(
-            ({ medicalRecordNumber: number }) => number === nomor_rekam_medis
+            ({ patientRef }) => patientRef === customerRef
           );
-
-          if (results.length === 0) {
-            return respondWith(404, {
-              error: `Tidak ada pemeriksaan lab untuk ${nomor_rekam_medis}`,
-            });
-          }
 
           return respondWith(200, {
             pemeriksaan: results.map(({ test, sampledOn, status, note }) => ({
@@ -157,27 +156,19 @@ export const klinikSehatSentosaMockApi: MockApi = {
           });
         },
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simKlinikResendActivationCode",
         name: "kirim_ulang_kode_aktivasi",
         description:
-          "Mengirim ulang kode aktivasi portal pasien lewat SMS ke nomor HP yang terdaftar di klinik.",
-        input: z.object({ nomor_rekam_medis: medicalRecordNumber }),
+          "Mengirim ulang kode aktivasi portal pasien ini lewat SMS ke nomor HP yang terdaftar di klinik.",
+        input: z.object({}),
         riskLevel: "safe_write",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_rekam_medis }) => {
-          const known = LAB_RESULTS.some(
-            ({ medicalRecordNumber: number }) => number === nomor_rekam_medis
-          );
-
-          return known
-            ? respondWith(200, { terkirim_ke: "0812-****-4471" })
-            : respondWith(404, {
-                error: `Pasien ${nomor_rekam_medis} tidak ditemukan`,
-              });
-        },
+        respond: (_input, customerRef) =>
+          respondWith(200, {
+            terkirim_ke: PHONES_ON_FILE.get(customerRef) ?? null,
+          }),
       }),
-      defineMockTool({
+      definePersonalMockTool({
         id: "tool_simKlinikCancelAppointment",
         name: "batalkan_janji_temu",
         description:
@@ -189,11 +180,10 @@ export const klinikSehatSentosaMockApi: MockApi = {
             .transform((value) => value.trim().toUpperCase()),
         }),
         riskLevel: "needs_approval",
-        requiresVerifiedIdentity: true,
-        respond: ({ nomor_janji }) => {
+        respond: ({ nomor_janji }, customerRef) => {
           const appointment = appointments.get(nomor_janji);
 
-          if (appointment === undefined) {
+          if (appointment?.patientRef !== customerRef) {
             return respondWith(404, {
               error: `Janji temu ${nomor_janji} tidak ditemukan`,
             });

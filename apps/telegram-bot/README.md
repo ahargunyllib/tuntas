@@ -2,7 +2,8 @@
 
 The **Channel adapter** for Telegram, the first **Customer channel** ([ADR-006](../../docs/adr/0006-channel-adapter-interface.md), [ADR-009](../../docs/adr/0009-grammy-and-discord-js.md)). One process serves one **Channel connection**: one Business's Telegram bot.
 
-- A Customer's private text message goes to `customerChannel.receiveMessage`. `/start` and other kinds of messages are ignored.
+- A Customer's private text message goes to `customerChannel.receiveMessage`. Other kinds of messages and a bare `/start` are ignored.
+- `/start <token>`, from a Business's account-linking deep link, goes to `customerChannel.linkIdentity`, and the bot replies with the server's text ([ADR-024](../../docs/adr/0024-verify-customers-by-account-linking.md)). A token the server rejects gets no reply.
 - `outbox.stream` delivers **Outbox commands**. The bot sends each `send_message` to the Customer's chat and acknowledges it with `outbox.ack`.
 - It receives updates by long polling, so it needs no public URL ([ADR-003](../../docs/adr/0003-one-app-per-process.md)).
 

@@ -139,6 +139,7 @@ const RESERVED_HEADERS = new Set([
   "content-type",
   "host",
   "idempotency-key",
+  "tuntas-customer-ref",
 ]);
 
 const secretHeaderSchema = z.object({
