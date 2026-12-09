@@ -9,6 +9,8 @@ import { createServerClient } from "../src/server-client.ts";
 
 type ClaimInput = Parameters<ServerClient["operatorChannel"]["claimTicket"]>[0];
 
+type MoveInput = Parameters<ServerClient["operatorChannel"]["moveTicket"]>[0];
+
 type PostInput = Parameters<ServerClient["operatorChannel"]["postMessage"]>[0];
 
 type AckInput = Parameters<ServerClient["outbox"]["ack"]>[0];
@@ -18,6 +20,8 @@ const os = implement(contract);
 type ClaimHandler = Parameters<
   typeof os.operatorChannel.claimTicket.handler
 >[0];
+
+type MoveHandler = Parameters<typeof os.operatorChannel.moveTicket.handler>[0];
 
 type PostHandler = Parameters<typeof os.operatorChannel.postMessage.handler>[0];
 
@@ -32,6 +36,7 @@ export interface FakeServerOptions {
   refusedStreams?: number;
   connectionRefused?: boolean;
   claimTicket?: ClaimHandler | undefined;
+  moveTicket?: MoveHandler | undefined;
   postMessage?: PostHandler | undefined;
   timeline?: string[];
 }
@@ -41,12 +46,14 @@ export const createFakeServer = ({
   refusedStreams = 0,
   connectionRefused = false,
   claimTicket = notImplemented,
+  moveTicket = notImplemented,
   postMessage = notImplemented,
   timeline = [],
 }: FakeServerOptions = {}) => {
   const authorizations: (string | null)[] = [];
   const acks: AckInput[] = [];
   const claims: ClaimInput[] = [];
+  const moves: MoveInput[] = [];
   const posts: PostInput[] = [];
   let streamsOpened = 0;
 
@@ -66,6 +73,12 @@ export const createFakeServer = ({
         timeline.push("claim requested");
 
         return await claimTicket(call);
+      }),
+      moveTicket: os.operatorChannel.moveTicket.handler(async (call) => {
+        moves.push(call.input);
+        timeline.push(`${call.input.move} requested`);
+
+        return await moveTicket(call);
       }),
       postMessage: os.operatorChannel.postMessage.handler(async (call) => {
         posts.push(call.input);
@@ -154,6 +167,7 @@ export const createFakeServer = ({
     authorizations,
     acks,
     claims,
+    moves,
     posts,
     streamsOpened: () => streamsOpened,
   };

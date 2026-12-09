@@ -10,6 +10,8 @@ import { signIn } from "./sign-in.ts";
 
 export { conversationIdSchema, messageIdSchema } from "./console.ts";
 
+export { operatorMoveSchema } from "./operator-channel.ts";
+
 export {
   handoffSummarySchema,
   outboxCommandSchema,
@@ -27,6 +29,8 @@ export type {
   QueuedTicket,
   Ticket,
 } from "./console.ts";
+
+export type { OperatorMove } from "./operator-channel.ts";
 
 export type { OutboxCommand } from "./outbox.ts";
 

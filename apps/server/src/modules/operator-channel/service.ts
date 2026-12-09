@@ -1,3 +1,4 @@
+import type { OperatorMove } from "@tuntas/contracts";
 import {
   channelRefsTable,
   conversationsTable,
@@ -27,6 +28,8 @@ import {
   TicketAlreadyClaimed,
   TicketNotClaimable,
   TicketNotFound,
+  TicketNotInProgress,
+  TicketOwnedByAnotherOperator,
 } from "./errors.ts";
 
 export interface OperatorConnection {
@@ -225,6 +228,119 @@ export const claimTicket = async (
       ticketId: ticket.id,
       ticketNumber,
       operatorId,
+    });
+  });
+
+const movedTicket = (move: OperatorMove) => {
+  switch (move) {
+    case "release": {
+      return {
+        event: "ticket.released",
+        changes: { status: "open", ownerId: null, claimedAt: null },
+      } as const;
+    }
+
+    case "wait_on_customer": {
+      return {
+        event: "ticket.waiting_on_customer",
+        changes: { status: "waiting_on_customer" },
+      } as const;
+    }
+
+    case "resolve": {
+      return {
+        event: "ticket.resolved",
+        changes: { status: "resolved", resolvedAt: sql`now()` },
+      } as const;
+    }
+
+    default: {
+      throw new Error("Unknown operator move", {
+        cause: move satisfies never,
+      });
+    }
+  }
+};
+
+export interface MovedTicket {
+  ticketId: TicketId;
+  ticketNumber: string;
+  status: ReturnType<typeof movedTicket>["changes"]["status"];
+  operatorId: OperatorId;
+}
+
+export const moveTicket = async (
+  db: DB,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator,
+  move: OperatorMove
+): Promise<
+  Result<
+    MovedTicket,
+    TicketNotFound | TicketNotInProgress | TicketOwnedByAnotherOperator
+  >
+> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const ticketNumber = formatTicketNumber(ticket.number);
+
+    if (ticket.status !== "in_progress") {
+      return Result.err(
+        new TicketNotInProgress({
+          ticketNumber,
+          status: ticket.status,
+          message: `Only an In progress ticket moves, and this one is ${ticket.status}`,
+        })
+      );
+    }
+
+    if (ticket.ownerId === null) {
+      throw new Error(`In progress ticket ${ticket.id} has no owner`);
+    }
+
+    const mover = await findOperator(tx, connection, operator.externalId);
+
+    if (mover?.id !== ticket.ownerId) {
+      return Result.err(
+        new TicketOwnedByAnotherOperator({
+          ticketNumber,
+          ownerName: await ownerNameOf(tx, ticket.ownerId),
+          message: "Only the ticket's owner moves it",
+        })
+      );
+    }
+
+    const { event, changes } = movedTicket(move);
+
+    await tx
+      .update(ticketsTable)
+      .set(changes)
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: connection.businessId,
+      type: event,
+      subjectId: ticket.id,
+      data: { operatorId: mover.id },
+    });
+    await enqueueOutboxCommand(tx, connection, {
+      kind: "update_ticket",
+      ticketId: ticket.id,
+      ticketNumber,
+      status: changes.status,
+      ownerName: changes.status === "open" ? null : mover.displayName,
+    });
+
+    return Result.ok({
+      ticketId: ticket.id,
+      ticketNumber,
+      status: changes.status,
+      operatorId: mover.id,
     });
   });
 

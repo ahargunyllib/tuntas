@@ -1,6 +1,6 @@
 import { os } from "../../orpc.ts";
 import { operatorConnection } from "../channel-connections/middleware.ts";
-import { claimTicket, postOperatorMessage } from "./service.ts";
+import { claimTicket, moveTicket, postOperatorMessage } from "./service.ts";
 
 export const operatorChannelRouter = {
   claimTicket: os.operatorChannel.claimTicket
@@ -37,6 +37,41 @@ export const operatorChannelRouter = {
       }
 
       return { ticketNumber: value.ticketNumber };
+    }),
+  moveTicket: os.operatorChannel.moveTicket
+    .use(operatorConnection)
+    .handler(async ({ context, input, errors }) => {
+      context.log.set({ move: { kind: input.move } });
+
+      const moved = await moveTicket(
+        context.db,
+        context.connection,
+        input.threadId,
+        input.operator,
+        input.move
+      );
+
+      if (moved.isErr()) {
+        throw moved.error.match({
+          TicketNotFound: () => errors.TICKET_NOT_FOUND(),
+          TicketNotInProgress: ({ ticketNumber, status }) =>
+            errors.TICKET_NOT_IN_PROGRESS({ data: { ticketNumber, status } }),
+          TicketOwnedByAnotherOperator: ({ ticketNumber, ownerName }) =>
+            errors.TICKET_OWNED_BY_ANOTHER_OPERATOR({
+              data: { ticketNumber, ownerName },
+            }),
+        });
+      }
+
+      const { value } = moved;
+      context.log.set({
+        ticket: { id: value.ticketId },
+        operator: { id: value.operatorId },
+        move: { status: value.status },
+      });
+      context.outboxRelay.notify(context.connection);
+
+      return { ticketNumber: value.ticketNumber, status: value.status };
     }),
   postMessage: os.operatorChannel.postMessage
     .use(operatorConnection)
