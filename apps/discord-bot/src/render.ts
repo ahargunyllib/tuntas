@@ -1,4 +1,3 @@
-import { operatorMoveSchema } from "@tuntas/contracts";
 import type { OperatorMove, OutboxCommand } from "@tuntas/contracts";
 import { ButtonStyle, ComponentType } from "discord.js";
 import type {
@@ -34,6 +33,12 @@ export interface ThreadPost {
 
 export const CLAIM_BUTTON_ID = "ticket:claim";
 
+const OPERATOR_MOVES = {
+  release: "release",
+  wait_on_customer: "wait_on_customer",
+  resolve: "resolve",
+} as const satisfies { [Move in OperatorMove]: Move };
+
 const MOVE_BUTTON_PREFIX = "ticket:move:";
 
 export const moveButtonId = (move: OperatorMove) =>
@@ -43,7 +48,7 @@ export const moveOfButton = z
   .string()
   .startsWith(MOVE_BUTTON_PREFIX)
   .transform((customId) => customId.slice(MOVE_BUTTON_PREFIX.length))
-  .pipe(operatorMoveSchema);
+  .pipe(z.enum(OPERATOR_MOVES));
 
 const MESSAGE_CONTENT_LIMIT = 2000;
 const THREAD_NAME_LIMIT = 100;
