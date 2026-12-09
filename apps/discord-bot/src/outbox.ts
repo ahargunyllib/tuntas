@@ -74,6 +74,15 @@ const deliver = async (
       return toAckOutcome(updated.andThen(() => Result.ok(null)));
     }
 
+    case "change_ticket_urgency": {
+      const changed = await queue.changeTicketUrgency(command.threadId, {
+        urgency: command.urgency,
+        changedBy: command.changedBy,
+      });
+
+      return toAckOutcome(changed.andThen(() => Result.ok(null)));
+    }
+
     case "send_message": {
       return {
         ok: false,

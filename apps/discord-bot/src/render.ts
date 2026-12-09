@@ -2,12 +2,14 @@ import type {
   ApprovalDecision,
   OperatorMove,
   OutboxCommand,
+  TicketUrgency,
 } from "@tuntas/contracts";
 import { ButtonStyle, ComponentType, escapeMarkdown } from "discord.js";
 import type {
   APIActionRowComponent,
   APIButtonComponent,
   APIEmbed,
+  APIStringSelectComponent,
 } from "discord.js";
 import { z } from "zod";
 
@@ -17,17 +19,24 @@ type PostToTicket = Extract<OutboxCommand, { kind: "post_to_ticket" }>;
 
 type UpdateTicket = Extract<OutboxCommand, { kind: "update_ticket" }>;
 
-type TicketStatus = UpdateTicket["status"];
+type ChangeTicketUrgency = Extract<
+  OutboxCommand,
+  { kind: "change_ticket_urgency" }
+>;
 
-type TicketUrgency = OpenTicket["urgency"];
+type TicketStatus = UpdateTicket["status"];
 
 type ToolCall = OpenTicket["summary"]["toolCalls"][number];
 
 type ProposedAction = NonNullable<OpenTicket["proposedAction"]>;
 
+type CardRow = APIActionRowComponent<
+  APIButtonComponent | APIStringSelectComponent
+>;
+
 export interface CardContent {
   content: string;
-  components: APIActionRowComponent<APIButtonComponent>[];
+  components: CardRow[];
 }
 
 export interface TicketCard {
@@ -74,6 +83,18 @@ export const decisionOfButton = z
   .transform((customId) => customId.slice(APPROVAL_BUTTON_PREFIX.length))
   .pipe(z.enum(APPROVAL_DECISIONS));
 
+export const URGENCY_SELECT_ID = "ticket:urgency";
+
+const TICKET_URGENCIES = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+} as const satisfies { [Urgency in TicketUrgency]: Urgency };
+
+export const urgencyOfSelect = z
+  .tuple([z.enum(TICKET_URGENCIES)])
+  .transform(([urgency]) => urgency);
+
 const MESSAGE_CONTENT_LIMIT = 2000;
 const THREAD_NAME_LIMIT = 100;
 const EMBED_TITLE_LIMIT = 256;
@@ -85,6 +106,8 @@ const EMBED_FIELD_LIMIT = 1024;
 const EMBED_AUTHOR_LIMIT = 256;
 const EMBED_DESCRIPTION_LIMIT = 4096;
 const EMPTY_FIELD = "—";
+const URGENCY_FIELD = "Urgency";
+const URGENCY_REASON_FIELD = "Why this urgency";
 
 export const STATUS_LABELS: Record<TicketStatus, string> = {
   open: "Open",
@@ -94,7 +117,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   closed: "Closed",
 };
 
-const URGENCY_LABELS: Record<TicketUrgency, string> = {
+export const URGENCY_LABELS: Record<TicketUrgency, string> = {
   low: "Low",
   normal: "Normal",
   high: "High",
@@ -198,6 +221,21 @@ const approvalRow: APIActionRowComponent<APIButtonComponent> = {
   ],
 };
 
+const urgencyRow: CardRow = {
+  type: ComponentType.ActionRow,
+  components: [
+    {
+      type: ComponentType.StringSelect,
+      custom_id: URGENCY_SELECT_ID,
+      placeholder: "Change urgency",
+      options: Object.values(TICKET_URGENCIES).map((urgency) => ({
+        label: URGENCY_LABELS[urgency],
+        value: urgency,
+      })),
+    },
+  ],
+};
+
 interface CardState {
   ticketNumber: string;
   status: TicketStatus;
@@ -205,16 +243,22 @@ interface CardState {
   approvalPending: boolean;
 }
 
-const cardButtons = ({ status, ownerName, approvalPending }: CardState) => {
+const cardComponents = ({
+  status,
+  ownerName,
+  approvalPending,
+}: CardState): CardRow[] => {
   if (status === "open" && ownerName === null) {
-    return [claimRow];
+    return [claimRow, urgencyRow];
   }
 
   if (status !== "in_progress") {
     return [];
   }
 
-  return approvalPending ? [approvalRow, moveRow] : [moveRow];
+  return approvalPending
+    ? [approvalRow, moveRow, urgencyRow]
+    : [moveRow, urgencyRow];
 };
 
 const renderCardContent = (card: CardState): CardContent => {
@@ -228,7 +272,7 @@ const renderCardContent = (card: CardState): CardContent => {
       `**${card.ticketNumber}** · ${STATUS_LABELS[card.status]} · ${owner}${approval}`,
       MESSAGE_CONTENT_LIMIT
     ),
-    components: cardButtons(card),
+    components: cardComponents(card),
   };
 };
 
@@ -272,7 +316,7 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
           color: URGENCY_COLORS[command.urgency],
           fields: [
             {
-              name: "Urgency",
+              name: URGENCY_FIELD,
               value: URGENCY_LABELS[command.urgency],
               inline: true,
             },
@@ -289,7 +333,7 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
               ? []
               : [
                   {
-                    name: "Why this urgency",
+                    name: URGENCY_REASON_FIELD,
                     value: truncate(
                       summary.urgencyReason,
                       URGENCY_REASON_LIMIT
@@ -329,6 +373,33 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
 
 export const renderCardUpdate = (command: UpdateTicket): CardContent =>
   renderCardContent(command);
+
+export type UrgencyChange = Pick<ChangeTicketUrgency, "urgency" | "changedBy">;
+
+export const restyleTicketSummary = (
+  embed: APIEmbed,
+  { urgency, changedBy }: UrgencyChange
+): APIEmbed => {
+  const fields = (embed.fields ?? [])
+    .filter(({ name }) => name !== URGENCY_REASON_FIELD)
+    .map((field) =>
+      field.name === URGENCY_FIELD
+        ? { ...field, value: URGENCY_LABELS[urgency] }
+        : field
+    );
+
+  const afterInlineFields =
+    fields.findLastIndex(({ inline }) => inline === true) + 1;
+
+  return {
+    ...embed,
+    color: URGENCY_COLORS[urgency],
+    fields: fields.toSpliced(afterInlineFields, 0, {
+      name: URGENCY_REASON_FIELD,
+      value: truncate(`Set by ${changedBy}`, EMBED_FIELD_LIMIT),
+    }),
+  };
+};
 
 export const renderThreadPost = (command: PostToTicket): ThreadPost => ({
   embeds: [

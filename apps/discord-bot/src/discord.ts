@@ -10,7 +10,7 @@ import {
   RateLimitError,
   ThreadAutoArchiveDuration,
 } from "discord.js";
-import type { ButtonInteraction, Message } from "discord.js";
+import type { Message, MessageComponentInteraction } from "discord.js";
 import { z } from "zod";
 
 import type { ButtonPress } from "./button-press.ts";
@@ -21,9 +21,17 @@ import { answerMove } from "./move.ts";
 import type { OperatorCallOptions } from "./operator-call.ts";
 import { DiscordRequestFailed } from "./queue-channel.ts";
 import type { QueueChannel } from "./queue-channel.ts";
-import { CLAIM_BUTTON_ID, decisionOfButton, moveOfButton } from "./render.ts";
+import {
+  CLAIM_BUTTON_ID,
+  decisionOfButton,
+  moveOfButton,
+  restyleTicketSummary,
+  URGENCY_SELECT_ID,
+  urgencyOfSelect,
+} from "./render.ts";
 import { forwardThreadMessage } from "./thread-message.ts";
 import type { ThreadMessage } from "./thread-message.ts";
+import { answerUrgencyChange } from "./urgency.ts";
 
 const DISCORD_REQUEST_TIMEOUT_MS = 10_000;
 const TOO_MANY_REQUESTS = 429;
@@ -153,10 +161,38 @@ export const createQueueChannel = (
 
         return Result.ok();
       }),
+    changeTicketUrgency: async (threadId, change) =>
+      await Result.gen(async function* changeTicketUrgency() {
+        const channel = yield* Result.await(fetchQueueChannel());
+
+        const card = yield* Result.await(
+          discordCall(async () => await channel.messages.fetch(threadId))
+        );
+
+        const [summary] = card.embeds;
+
+        if (summary === undefined) {
+          return notUsable("The ticket card has no handoff summary");
+        }
+
+        yield* Result.await(
+          discordCall(
+            async () =>
+              await card.edit({
+                embeds: [restyleTicketSummary(summary.toJSON(), change)],
+                allowedMentions: NO_MENTIONS,
+              })
+          )
+        );
+
+        return Result.ok();
+      }),
   };
 };
 
-const toButtonPress = (interaction: ButtonInteraction): ButtonPress => ({
+const toButtonPress = (
+  interaction: MessageComponentInteraction
+): ButtonPress => ({
   threadId: interaction.message.id,
   operator: {
     externalId: interaction.user.id,
@@ -223,7 +259,29 @@ export const listenToOperators = (
   };
 
   client.on(Events.InteractionCreate, (interaction) => {
-    if (!interaction.isButton() || interaction.channelId !== queueChannelId) {
+    if (
+      !interaction.isMessageComponent() ||
+      interaction.channelId !== queueChannelId
+    ) {
+      return;
+    }
+
+    if (interaction.isStringSelectMenu()) {
+      const urgency = urgencyOfSelect.safeParse(interaction.values);
+
+      if (interaction.customId === URGENCY_SELECT_ID && urgency.success) {
+        void track(
+          answerUrgencyChange(
+            { ...toButtonPress(interaction), urgency: urgency.data },
+            options
+          )
+        );
+      }
+
+      return;
+    }
+
+    if (!interaction.isButton()) {
       return;
     }
 

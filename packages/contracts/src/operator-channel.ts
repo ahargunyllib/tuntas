@@ -8,6 +8,10 @@ import {
 
 export const ticketNumberSchema = z.string().regex(/^TCK-\d+$/u);
 
+export const ticketUrgencySchema = z.enum(["low", "normal", "high"]);
+
+export type TicketUrgency = z.infer<typeof ticketUrgencySchema>;
+
 const threadIdSchema = z.string().min(1);
 
 export const operatorMoveSchema = z.enum([
@@ -122,6 +126,31 @@ export const operatorChannel = {
           tool: z.string().min(1),
         }),
       ])
+    ),
+  setTicketUrgency: channelProcedure
+    .errors({
+      TICKET_NOT_FOUND: { status: 404 },
+      TICKET_NOT_IN_QUEUE: {
+        status: 409,
+        data: z.object({
+          ticketNumber: ticketNumberSchema,
+          status: z.enum(["waiting_on_customer", "resolved", "closed"]),
+        }),
+      },
+    })
+    .input(
+      z.object({
+        threadId: threadIdSchema,
+        operator: channelUserSchema,
+        urgency: ticketUrgencySchema,
+      })
+    )
+    .output(
+      z.object({
+        ticketNumber: ticketNumberSchema,
+        urgency: ticketUrgencySchema,
+        changed: z.boolean(),
+      })
     ),
   postMessage: channelProcedure
     .errors({

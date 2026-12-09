@@ -1,12 +1,8 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-import { ticketNumberSchema } from "./operator-channel.ts";
-import {
-  handoffSummarySchema,
-  ticketStatusSchema,
-  ticketUrgencySchema,
-} from "./outbox.ts";
+import { ticketNumberSchema, ticketUrgencySchema } from "./operator-channel.ts";
+import { handoffSummarySchema, ticketStatusSchema } from "./outbox.ts";
 
 export const conversationIdSchema = z.string().min(1).brand<"ConversationId">();
 

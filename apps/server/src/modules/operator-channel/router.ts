@@ -1,6 +1,7 @@
 import { os } from "../../orpc.ts";
 import { operatorConnection } from "../channel-connections/middleware.ts";
 import {
+  changeTicketUrgency,
   claimTicket,
   decideApproval,
   moveTicket,
@@ -139,6 +140,44 @@ export const operatorChannelRouter = {
             status: value.status,
             tool: value.tool,
           };
+    }),
+  setTicketUrgency: os.operatorChannel.setTicketUrgency
+    .use(operatorConnection)
+    .handler(async ({ context, input, errors }) => {
+      context.log.set({ urgency: { requested: input.urgency } });
+
+      const changed = await changeTicketUrgency(
+        context.db,
+        context.connection,
+        input.threadId,
+        input.operator,
+        input.urgency
+      );
+
+      if (changed.isErr()) {
+        throw changed.error.match({
+          TicketNotFound: () => errors.TICKET_NOT_FOUND(),
+          TicketNotInQueue: ({ ticketNumber, status }) =>
+            errors.TICKET_NOT_IN_QUEUE({ data: { ticketNumber, status } }),
+        });
+      }
+
+      const { value } = changed;
+      context.log.set({
+        ticket: { id: value.ticketId },
+        urgency: { changed: value.changed },
+      });
+
+      if (value.changed) {
+        context.log.set({ operator: { id: value.operatorId } });
+        context.outboxRelay.notify(context.connection);
+      }
+
+      return {
+        ticketNumber: value.ticketNumber,
+        urgency: value.urgency,
+        changed: value.changed,
+      };
     }),
   postMessage: os.operatorChannel.postMessage
     .use(operatorConnection)

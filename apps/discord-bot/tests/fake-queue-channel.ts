@@ -2,6 +2,7 @@ import { Result } from "better-result";
 
 import { DiscordRequestFailed } from "../src/queue-channel.ts";
 import type { QueueChannel } from "../src/queue-channel.ts";
+import { restyleTicketSummary } from "../src/render.ts";
 import type { CardContent, ThreadPost, TicketCard } from "../src/render.ts";
 
 interface FakeThread {
@@ -62,6 +63,21 @@ export const createFakeQueueChannel = () => {
 
       thread.current = card;
       timeline.push(`updated ${threadId}`);
+
+      return Result.ok();
+    },
+    changeTicketUrgency: async (threadId, change) => {
+      await Promise.resolve();
+      const thread = threads.get(threadId);
+
+      if (thread === undefined) {
+        return missingThread(threadId);
+      }
+
+      thread.card.message.embeds = thread.card.message.embeds.map((embed) =>
+        restyleTicketSummary(embed, change)
+      );
+      timeline.push(`changed urgency of ${threadId}`);
 
       return Result.ok();
     },
