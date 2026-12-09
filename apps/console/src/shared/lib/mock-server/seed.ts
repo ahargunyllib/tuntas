@@ -287,8 +287,11 @@ export const toMockKnowledgeDocument = (
   fields: Pick<
     KnowledgeDocument,
     "knowledgeDocumentId" | "title" | "body" | "origin" | "updatedAt"
-  >
+  > &
+    Partial<Pick<KnowledgeDocument, "sourceUrl" | "fileName">>
 ): KnowledgeDocument => ({
+  sourceUrl: null,
+  fileName: null,
   ...fields,
   characters: fields.body.length,
   sections: listSections(fields.body),

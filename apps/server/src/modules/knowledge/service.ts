@@ -10,11 +10,20 @@ import type {
 import { Result } from "better-result";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
+import type { ToolHttpClient } from "../tools/http.ts";
 import {
   KnowledgeDocumentNotFound,
   KnowledgeLimitReached,
+  KnowledgeSourceEmpty,
   QaEntryNotFound,
 } from "./errors.ts";
+import {
+  fileToText,
+  pageToMarkdown,
+  titleFromFileName,
+  uploadKindOf,
+} from "./extract.ts";
+import { fetchPage, PAGE_TIMEOUT_MS } from "./page.ts";
 import {
   exceedsKnowledgeLimit,
   KNOWLEDGE_LIMIT,
@@ -231,3 +240,69 @@ export const removeQaEntry = async (
   (await deleteQaEntry(db, businessId, qaEntryId))
     ? Result.ok(qaEntryId)
     : Result.err(qaEntryNotFound(qaEntryId));
+
+const emptySource = (from: string) =>
+  new KnowledgeSourceEmpty({ message: `No text was found in ${from}` });
+
+export const importKnowledgeFromUrl = async (
+  db: DB,
+  http: ToolHttpClient,
+  businessId: BusinessId,
+  address: string,
+  signal: AbortSignal
+) => {
+  const page = await fetchPage(
+    http,
+    address,
+    AbortSignal.any([signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)])
+  );
+
+  if (page.isErr()) {
+    return Result.err(page.error);
+  }
+
+  const { title, body } = pageToMarkdown(page.value.html, page.value.url);
+
+  if (body.length === 0) {
+    return Result.err(emptySource(page.value.url.hostname));
+  }
+
+  return await addKnowledgeDocument(db, businessId, {
+    title,
+    body,
+    origin: "url",
+    sourceUrl: page.value.url.href,
+  });
+};
+
+export const importKnowledgeFromFile = async (
+  db: DB,
+  businessId: BusinessId,
+  file: File
+) => {
+  const kind = uploadKindOf(file.name);
+
+  if (kind.isErr()) {
+    return Result.err(kind.error);
+  }
+
+  const text = await fileToText(
+    kind.value,
+    new Uint8Array(await file.arrayBuffer())
+  );
+
+  if (text.isErr()) {
+    return Result.err(text.error);
+  }
+
+  if (text.value.length === 0) {
+    return Result.err(emptySource(file.name));
+  }
+
+  return await addKnowledgeDocument(db, businessId, {
+    title: titleFromFileName(file.name),
+    body: text.value,
+    origin: "upload",
+    fileName: file.name,
+  });
+};

@@ -11,6 +11,7 @@ import { signIn } from "./sign-in.ts";
 export {
   conversationIdSchema,
   knowledgeDocumentIdSchema,
+  MAX_KNOWLEDGE_UPLOAD_BYTES,
   mcpServerIdSchema,
   messageIdSchema,
   qaEntryIdSchema,

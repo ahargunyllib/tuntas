@@ -180,7 +180,7 @@ export const createToolHttpClient = (
         headers: [...new Headers(init.headers).entries()],
         body: requestBodySchema.parse(init.body),
         signal: init.signal ?? null,
-        redirect: "error",
+        redirect: init.redirect === "manual" ? "manual" : "error",
         dispatcher,
       });
 

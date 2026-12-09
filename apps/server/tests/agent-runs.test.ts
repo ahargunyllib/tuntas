@@ -442,6 +442,43 @@ describe(runConversation, () => {
     ]);
   });
 
+  it("names an imported Knowledge document among its sources", async () => {
+    const seeded = await seedConversation([
+      customerAsked("Berapa lama garansi sofa?"),
+    ]);
+
+    const [imported] = await db
+      .insert(knowledgeDocumentsTable)
+      .values({
+        businessId: seeded.business.id,
+        title: "Garansi",
+        body: "## Sofa\nSemua sofa bergaransi 2 tahun.",
+        origin: "upload",
+        fileName: "garansi.pdf",
+      })
+      .returning();
+
+    await run(
+      seeded.conversation.id,
+      modelAnswering({
+        ...REPLY,
+        message: "Sofa bergaransi 2 tahun.",
+        sources: [{ ref: "D2", section: "Sofa" }],
+      })
+    );
+
+    const [sent] = await sentBy(seeded.conversation.id);
+
+    expect(sent?.sources).toStrictEqual([
+      {
+        kind: "knowledge_document",
+        knowledgeDocumentId: imported.id,
+        title: "Garansi",
+        section: "Sofa",
+      },
+    ]);
+  });
+
   it("answers from a Q&A entry and names it among its sources", async () => {
     const seeded = await seedConversation([
       customerAsked("Bisa bayar pakai QRIS?"),

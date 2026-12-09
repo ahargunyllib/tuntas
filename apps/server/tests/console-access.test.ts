@@ -63,6 +63,16 @@ const consoleCalls = (client: ServerClient) => ({
       knowledgeDocumentId: MISSING_DOCUMENT,
     });
   },
+  "knowledge.importUrl": async () => {
+    await client.console.knowledge.importUrl({
+      url: "https://example.com/returns",
+    });
+  },
+  "knowledge.upload": async () => {
+    await client.console.knowledge.upload({
+      file: new File(["## Returns\n30 days."], "returns.md"),
+    });
+  },
   "qaEntries.create": async () => {
     await client.console.qaEntries.create({
       question: "Do you ship abroad?",

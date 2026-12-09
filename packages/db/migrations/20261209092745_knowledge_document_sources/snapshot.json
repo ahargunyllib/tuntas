@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f4420345-8e3e-4268-b891-4a4469f9a492",
+  "prevIds": [
+    "90386d73-bcf6-4708-9292-1d1951a2ceb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "knowledge_documents",
+        "source_url"
+      ],
+      "writes": [
+        "s|col|public.knowledge_documents.source_url",
+        "n|col|public.knowledge_documents.source_url",
+        "e|col|public.knowledge_documents.source_url"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_documents",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "knowledge_documents",
+        "file_name"
+      ],
+      "writes": [
+        "s|col|public.knowledge_documents.file_name",
+        "n|col|public.knowledge_documents.file_name",
+        "e|col|public.knowledge_documents.file_name"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_documents",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_documents",
+        "name": "source_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_documents",
+        "name": "file_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

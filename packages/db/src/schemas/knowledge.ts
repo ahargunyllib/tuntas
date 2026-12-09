@@ -4,7 +4,7 @@ import type { BusinessId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamps } from "./table.ts";
 
-export const KNOWLEDGE_ORIGINS = ["manual"] as const;
+export const KNOWLEDGE_ORIGINS = ["manual", "url", "upload"] as const;
 
 export const knowledgeDocumentsTable = pgTable(
   "knowledge_documents",
@@ -18,6 +18,8 @@ export const knowledgeDocumentsTable = pgTable(
     title: t.text().notNull(),
     body: t.text().notNull(),
     origin: t.text({ enum: KNOWLEDGE_ORIGINS }).notNull().default("manual"),
+    sourceUrl: t.text(),
+    fileName: t.text(),
     ...timestamps(),
   }),
   (table) => [

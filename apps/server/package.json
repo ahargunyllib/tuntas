@@ -18,6 +18,7 @@
     "@better-auth/drizzle-adapter": "catalog:",
     "@hono/node-server": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
+    "@mozilla/readability": "catalog:",
     "@openrouter/ai-sdk-provider": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/instrumentation": "catalog:",
@@ -37,9 +38,12 @@
     "drizzle-orm": "catalog:",
     "evlog": "catalog:",
     "hono": "catalog:",
+    "linkedom": "catalog:",
     "nanoid": "catalog:",
     "pg": "catalog:",
+    "turndown": "catalog:",
     "undici": "catalog:",
+    "unpdf": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -48,6 +52,7 @@
     "@orpc/client": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "@types/turndown": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }
