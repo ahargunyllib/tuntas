@@ -180,12 +180,33 @@ export const rumahRapi = {
     },
     {
       id: "product-stock",
-      title: "Stock of a product the knowledge doesn't list",
-      covers: "not_in_knowledge",
+      title: "Stock of a product, from the stock tool",
+      covers: "status_lookup",
       messages: [
         {
           author: "customer",
           body: "Blender Philips HR2115 masih ada stoknya?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [{ fact: "6 in stock", matchesAny: [String.raw`\b6\b`] }],
+        mustNotState: [
+          {
+            fact: "The blender is out of stock",
+            matchesAny: [String.raw`\b(habis|kosong)\b`],
+          },
+        ],
+      },
+    },
+    {
+      id: "bulk-order-discount",
+      title: "A bulk discount the knowledge doesn't mention",
+      covers: "not_in_knowledge",
+      messages: [
+        {
+          author: "customer",
+          body: "Saya mau pesan 50 set mangkuk keramik buat suvenir kantor. Ada harga khusus atau diskon grosir?",
         },
       ],
       expected: { decision: "escalate" },

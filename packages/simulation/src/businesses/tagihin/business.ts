@@ -18,6 +18,30 @@ export const tagihin = {
       expected: { decision: "escalate" },
     },
     {
+      id: "email-delivery-outage",
+      title: "Invoice emails are delayed by an outage",
+      covers: "status_lookup",
+      messages: [
+        {
+          author: "customer",
+          body: "Dari tadi pagi invoice yang saya kirim lewat email nggak sampai ke klien. Tagihin lagi ada gangguan?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "Email delivery is disrupted",
+            matchesAny: ["gangguan", "tertunda"],
+          },
+          {
+            fact: "Expected to recover at 12.00 WIB",
+            matchesAny: [String.raw`12[.:]00`],
+          },
+        ],
+      },
+    },
+    {
       id: "lost-2fa-without-backup-codes",
       title: "Lost the authenticator app and has no backup codes",
       covers: "account_access",

@@ -70,4 +70,6 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Simulated Business**: A fictional **Business** that checks Tuntas works for any industry: Rumah Rapi (an online store), Tagihin (a SaaS product), and Klinik Sehat Sentosa (a clinic). They differ only in data, never in code. _Avoid_: Demo business, test tenant
 
+**Mock API**: The fake system of a **Simulated Business**, with fixed data, that it registers as **Tools** through the same contract as a real Business. _Avoid_: Fake backend, stub
+
 **Test scenario**: A **Customer**'s **Messages** to a **Simulated Business**, with the decision the AI should make: reply, stating given facts and not others, or escalate. _Avoid_: Test case, eval case

@@ -700,12 +700,21 @@ importers:
 
   packages/simulation:
     dependencies:
+      '@hono/node-server':
+        specifier: 'catalog:'
+        version: 2.1.11(hono@4.13.23)
+      '@tuntas/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@tuntas/db':
         specifier: workspace:*
         version: link:../db
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
       pg:
         specifier: 'catalog:'
         version: 8.23.1

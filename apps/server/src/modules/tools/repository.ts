@@ -28,6 +28,29 @@ export const insertToolUnlessNameTaken = async (
   return tool;
 };
 
+export const upsertTool = async (db: Executor, values: InsertTool) => {
+  const [tool] = await db
+    .insert(toolsTable)
+    .values(values)
+    .onConflictDoUpdate({
+      target: toolsTable.id,
+      set: {
+        name: values.name,
+        description: values.description,
+        inputSchema: values.inputSchema,
+        endpoint: values.endpoint,
+        credentials: values.credentials,
+        credentialHeaderNames: values.credentialHeaderNames,
+        riskLevel: values.riskLevel,
+        requiresVerifiedIdentity: values.requiresVerifiedIdentity,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+
+  return tool;
+};
+
 export const deleteTool = async (
   db: Executor,
   businessId: BusinessId,

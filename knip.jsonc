@@ -8,8 +8,8 @@
       "entry": ["src/shared/components/ui/*.tsx"],
     },
     "apps/server": {
-      // Run by the evaluate script through vpx.
-      "entry": ["src/evaluate.ts"],
+      // Run by the evaluate and seed scripts through vpx.
+      "entry": ["src/evaluate.ts", "src/seed.ts"],
       // Imported by the bundled @tuntas/contracts and @tuntas/db, so they must stay
       // external (see vite.config.ts).
       "ignoreDependencies": ["@orpc/contract", "nanoid"],
@@ -19,8 +19,8 @@
       "entry": ["src/bin/migrate.ts"],
     },
     "packages/simulation": {
-      // Run by the db:seed script through vpx.
-      "entry": ["src/bin/seed.ts"],
+      // Run by the dev and mock-api scripts through vpx.
+      "entry": ["src/bin/mock-api.ts"],
     },
   },
 }

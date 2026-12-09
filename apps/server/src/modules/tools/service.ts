@@ -4,6 +4,7 @@ import type {
   AgentRunId,
   BusinessId,
   HandoffToolCall,
+  InsertTool,
   InsertToolCall,
   SelectTool,
   TOOL_RISK_LEVELS,
@@ -20,7 +21,7 @@ import {
   ToolNameTaken,
   ToolNotFound,
 } from "./errors.ts";
-import type { RegisterToolError } from "./errors.ts";
+import type { ToolEndpointNotAllowed, RegisterToolError } from "./errors.ts";
 import type { HttpToolResponse, ToolHttpClient } from "./http.ts";
 import {
   checkEndpoint,
@@ -37,6 +38,7 @@ import {
   insertToolCalls,
   findTools,
   insertToolUnlessNameTaken,
+  upsertTool,
 } from "./repository.ts";
 
 export interface ToolAccess {
@@ -57,12 +59,12 @@ export interface NewTool {
 const credentialBinding = (businessId: BusinessId, toolId: ToolId) =>
   `${businessId}/${toolId}`;
 
-export const registerTool = async (
-  db: Executor,
+const toolValues = (
   access: ToolAccess,
   businessId: BusinessId,
+  toolId: ToolId,
   tool: NewTool
-): Promise<Result<SelectTool, RegisterToolError>> => {
+): Result<InsertTool, ToolEndpointNotAllowed | ToolCredentialsUnavailable> => {
   const endpoint = checkEndpoint(
     tool.endpoint,
     access.http.allowPrivateEndpoints
@@ -83,9 +85,7 @@ export const registerTool = async (
     );
   }
 
-  const toolId = createId("tool");
-
-  const inserted = await insertToolUnlessNameTaken(db, {
+  return Result.ok({
     id: toolId,
     businessId,
     name: tool.name,
@@ -103,6 +103,39 @@ export const registerTool = async (
     riskLevel: tool.riskLevel,
     requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
   });
+};
+
+export const saveTool = async (
+  db: Executor,
+  access: ToolAccess,
+  businessId: BusinessId,
+  toolId: ToolId,
+  tool: NewTool
+): Promise<
+  Result<SelectTool, ToolEndpointNotAllowed | ToolCredentialsUnavailable>
+> => {
+  const values = toolValues(access, businessId, toolId, tool);
+
+  if (values.isErr()) {
+    return Result.err(values.error);
+  }
+
+  return Result.ok(await upsertTool(db, values.value));
+};
+
+export const registerTool = async (
+  db: Executor,
+  access: ToolAccess,
+  businessId: BusinessId,
+  tool: NewTool
+): Promise<Result<SelectTool, RegisterToolError>> => {
+  const values = toolValues(access, businessId, createId("tool"), tool);
+
+  if (values.isErr()) {
+    return Result.err(values.error);
+  }
+
+  const inserted = await insertToolUnlessNameTaken(db, values.value);
 
   return inserted === undefined
     ? Result.err(
