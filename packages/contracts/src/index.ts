@@ -20,6 +20,7 @@ export {
 export type {
   Conversation,
   ConversationMessage,
+  ConversationPage,
   ConversationSummary,
   CustomerTexts,
   InternalNote,

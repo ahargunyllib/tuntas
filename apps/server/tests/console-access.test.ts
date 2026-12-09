@@ -42,7 +42,7 @@ const consoleCalls = (client: ServerClient) => ({
     });
   },
   "conversations.list": async () => {
-    await client.console.conversations.list();
+    await client.console.conversations.list({});
   },
   "conversations.get": async () => {
     await client.console.conversations.get({

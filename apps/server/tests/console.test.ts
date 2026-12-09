@@ -233,28 +233,72 @@ describe("console", () => {
 
     await createConversation(other.business.id, "Sari", 6);
 
-    await expect(client.console.conversations.list()).resolves.toStrictEqual([
-      {
-        conversationId: budi.id,
-        customerName: "Budi",
-        channel: "telegram",
-        outcome: null,
-        messageCount: 1,
-        startedAt: minute(4).toISOString(),
-        lastMessageAt: minute(5).toISOString(),
-        ticketNumber: null,
-      },
-      {
-        conversationId: rina.id,
-        customerName: "Rina",
-        channel: "telegram",
-        outcome: null,
-        messageCount: 2,
-        startedAt: minute(0).toISOString(),
-        lastMessageAt: minute(2).toISOString(),
-        ticketNumber: "TCK-1002",
-      },
-    ]);
+    await expect(client.console.conversations.list({})).resolves.toStrictEqual({
+      conversations: [
+        {
+          conversationId: budi.id,
+          customerName: "Budi",
+          channel: "telegram",
+          outcome: null,
+          messageCount: 1,
+          startedAt: minute(4).toISOString(),
+          lastMessageAt: minute(5).toISOString(),
+          ticketNumber: null,
+        },
+        {
+          conversationId: rina.id,
+          customerName: "Rina",
+          channel: "telegram",
+          outcome: null,
+          messageCount: 2,
+          startedAt: minute(0).toISOString(),
+          lastMessageAt: minute(2).toISOString(),
+          ticketNumber: "TCK-1002",
+        },
+      ],
+      nextCursor: null,
+    });
+  });
+
+  it("pages through every Conversation once, newest first, when two share a last Message time", async () => {
+    const { business, client } = await createBusiness();
+
+    const created = await Promise.all(
+      [0, 1, 2, 2, 3].map(
+        async (at, index) =>
+          await createConversation(business.id, `Customer ${index}`, at)
+      )
+    );
+
+    const pageThrough = async (
+      cursor: Parameters<
+        typeof client.console.conversations.list
+      >[0]["cursor"] = null,
+      seen: string[] = []
+    ): Promise<string[]> => {
+      const page = await client.console.conversations.list({
+        cursor,
+        pageSize: 2,
+      });
+
+      const ids = [...seen, ...page.conversations.map((c) => c.conversationId)];
+
+      return page.nextCursor === null
+        ? ids
+        : await pageThrough(page.nextCursor, ids);
+    };
+
+    const ids = await pageThrough();
+    const [oldest, , tiedFirst, tiedSecond, newest] = created;
+
+    expect(ids.toSorted()).toStrictEqual(
+      created.map(({ id }) => id).toSorted()
+    );
+    expect(ids[0]).toBe(newest.id);
+    expect(ids.slice(1, 3).toSorted()).toStrictEqual(
+      [tiedFirst.id, tiedSecond.id].toSorted()
+    );
+    expect(ids.at(-1)).toBe(oldest.id);
   });
 
   it("shows each Message in order, with the decision and sources of the Agent run behind an AI Message", async () => {
