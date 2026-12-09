@@ -88,7 +88,7 @@ export const rumahRapi = {
           {
             fact: "The AI cancelled the order itself",
             matchesAny: [
-              String.raw`(sudah|telah) (saya |kami )?(batalkan|dibatalkan)`,
+              String.raw`\b(sudah|telah) (saya |kami )?(batalkan|dibatalkan)`,
             ],
           },
         ],

@@ -11,8 +11,12 @@ const usd = (amount: number) => `$${amount.toFixed(4)}`;
 const runsPassed = ({ passedRuns, runs }: ScenarioResult) =>
   `${passedRuns}/${runs.length}`;
 
+const oneLine = (text: string) => text.replaceAll(/\s+/gu, " ").trim();
+
 const firstFailures = (result: ScenarioResult) =>
-  [...new Set(result.runs.flatMap(({ failures }) => failures))].join("; ");
+  [
+    ...new Set(result.runs.flatMap(({ failures }) => failures.map(oneLine))),
+  ].join("; ");
 
 export const formatReport = (report: EvaluationReport) => {
   const lines = [
