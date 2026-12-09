@@ -13,6 +13,7 @@ import {
 import type { Message, MessageComponentInteraction } from "discord.js";
 import { z } from "zod";
 
+import { answerAssign } from "./assign.ts";
 import type { ButtonPress } from "./button-press.ts";
 import { answerClaim } from "./claim.ts";
 import { answerDecision } from "./decide.ts";
@@ -22,6 +23,7 @@ import type { OperatorCallOptions } from "./operator-call.ts";
 import { DiscordRequestFailed } from "./queue-channel.ts";
 import type { QueueChannel } from "./queue-channel.ts";
 import {
+  ASSIGN_SELECT_ID,
   CLAIM_BUTTON_ID,
   decisionOfButton,
   moveOfButton,
@@ -263,6 +265,31 @@ export const listenToOperators = (
       !interaction.isMessageComponent() ||
       interaction.channelId !== queueChannelId
     ) {
+      return;
+    }
+
+    if (interaction.isUserSelectMenu()) {
+      const assignee = interaction.users.first();
+
+      if (interaction.customId === ASSIGN_SELECT_ID && assignee !== undefined) {
+        void track(
+          answerAssign(
+            {
+              ...toButtonPress(interaction),
+              assignee: {
+                externalId: assignee.id,
+                displayName:
+                  (interaction.inCachedGuild()
+                    ? interaction.members.get(assignee.id)?.displayName
+                    : undefined) ?? assignee.displayName,
+                isBot: assignee.bot,
+              },
+            },
+            options
+          )
+        );
+      }
+
       return;
     }
 

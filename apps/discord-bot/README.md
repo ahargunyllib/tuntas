@@ -5,13 +5,13 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 ## What it does
 
 - **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, the Customer's previous Ticket number when there is one, the proposed action of an **Approval**, and a Claim button. The bot acks the command with the thread ID.
-- **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner, with the buttons that status allows. A Ticket in the Queue also gets an urgency menu:
+- **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner, with the buttons that status allows. A Ticket in the Queue also gets an urgency menu and an "Assign to…" menu of the server's members:
 
   | Status | Buttons |
   | --- | --- |
-  | Open, no Owner | Claim, urgency menu |
-  | In progress, action awaiting approval | Approve, Reject, Release, Wait on customer, Resolve, urgency menu |
-  | In progress | Release, Wait on customer, Resolve, urgency menu |
+  | Open, no Owner | Claim, urgency menu, assign menu |
+  | In progress, action awaiting approval | Approve, Reject, Release, Wait on customer, Resolve, urgency menu, assign menu |
+  | In progress | Release, Wait on customer, Resolve, urgency menu, assign menu |
   | Waiting on customer, Resolved, Closed | none |
 
 - **Shows an urgency change.** For `change_ticket_urgency`, it recolors the Handoff summary, sets its Urgency field, and replaces the AI's reason with "Set by Ayu".
@@ -20,6 +20,7 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 - **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours.", "TCK-1042 is already claimed by Ayu.", or, for a Ticket that can't be claimed, "TCK-1042 is Closed, so it can't be claimed."
 - **Answers a Release, Wait on customer, or Resolve press** the same way, through `operatorChannel.moveTicket`: "TCK-1042 is now Resolved.", "TCK-1042 is back in the queue for anyone to claim.", "TCK-1042 belongs to Rina. Only its owner can change it.", or, when the Ticket already left In progress, "TCK-1042 is Resolved, so nothing changed."
 - **Answers an urgency pick** from any Operator, through `operatorChannel.setTicketUrgency`: "TCK-1042 is now High urgency.", "TCK-1042 is already High urgency.", or, for a Ticket outside the Queue, "TCK-1042 is Resolved, so its urgency can't change."
+- **Answers an assign pick** through `operatorChannel.assignTicket`. Any Operator assigns an Open Ticket; only the Owner assigns an In progress one. Picking a bot changes nothing. "TCK-1042 now belongs to Budi.", "TCK-1042 already belongs to Budi.", "TCK-1042 belongs to Rina. Only its owner can hand it to someone else.", or "TCK-1042 is Closed, so it can't be assigned."
 - **Answers an Approve or Reject press** through `operatorChannel.decideApproval`, with up to 20 seconds for the approved call: "Approved. refund_order ran for TCK-1042. Tell the customer the result.", "Rejected. refund_order wasn't called for TCK-1042. Tell the customer.", "TCK-1042 belongs to Rina. Only its owner approves or rejects its action.", or "Rina already approved the action on TCK-1042."
 - **Sends Operator messages to the server.** Each message in a ticket thread goes to `operatorChannel.postMessage`. The server decides who sees it, and the bot reacts to the message:
 
@@ -84,6 +85,7 @@ The bot writes one wide event per unit of work with evlog ([ADR-011](../../docs/
 | `outbox_delivery` | Each command, with its ID, kind, and outcome |
 | `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and `press.outcome` |
 | `ticket_release`, `ticket_wait_on_customer`, `ticket_resolve` | Each press of that button, with the same fields as `ticket_claim` |
+| `ticket_assign` | Each assign pick, with the same fields as `ticket_claim` |
 | `ticket_urgency` | Each urgency pick, with the same fields as `ticket_claim` |
 | `approval_approve`, `approval_reject` | Each Approve or Reject press, with the same fields as `ticket_claim` |
 | `thread_message` | Each Operator message in a ticket thread, with its IDs and where it went |

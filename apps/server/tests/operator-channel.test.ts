@@ -669,4 +669,156 @@ describe("operator channel", () => {
       urgency: "normal",
     });
   });
+
+  it("lets any Operator assign an Open Ticket, which makes the assignee its Owner", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+
+    await expect(
+      client.operatorChannel.assignTicket({
+        threadId,
+        operator: ayu,
+        assignee: budi,
+      })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      ownerName: "Budi",
+      changed: true,
+    });
+
+    const operators = await db
+      .select({ id: operatorsTable.id, name: operatorsTable.displayName })
+      .from(operatorsTable)
+      .where(eq(operatorsTable.businessId, business.id));
+
+    const idOf = (name: string) =>
+      operators.find((operator) => operator.name === name)?.id;
+
+    const assigned = await ticketRow(ticket.id);
+    expect(assigned).toMatchObject({
+      status: "in_progress",
+      ownerId: idOf("Budi"),
+    });
+    expect(assigned.claimedAt).toBeInstanceOf(Date);
+    await expect(eventsOn(ticket.id)).resolves.toStrictEqual([
+      {
+        type: "ticket.assigned",
+        data: {
+          operatorId: idOf("Ayu"),
+          assigneeId: idOf("Budi"),
+          from: "open",
+        },
+      },
+    ]);
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      {
+        kind: "update_ticket",
+        payload: { status: "in_progress", ownerName: "Budi" },
+      },
+      {
+        kind: "post_to_ticket",
+        payload: { text: "Ayu assigned TCK-1001 to Budi." },
+      },
+    ]);
+  });
+
+  it("lets the Owner hand an In progress Ticket to another Operator, who then owns its moves", async () => {
+    const { client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    const { claimedAt } = await ticketRow(ticket.id);
+
+    await expect(
+      client.operatorChannel.assignTicket({
+        threadId,
+        operator: ayu,
+        assignee: budi,
+      })
+    ).resolves.toMatchObject({ ownerName: "Budi", changed: true });
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "in_progress",
+      claimedAt,
+    });
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: ayu,
+        move: "resolve",
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_OWNED_BY_ANOTHER_OPERATOR",
+      data: { ownerName: "Budi" },
+    });
+    await expect(
+      client.operatorChannel.moveTicket({
+        threadId,
+        operator: budi,
+        move: "resolve",
+      })
+    ).resolves.toMatchObject({ status: "resolved" });
+    await expect(eventsOn(ticket.id)).resolves.toMatchObject([
+      { type: "ticket.claimed" },
+      { type: "ticket.assigned", data: { from: "in_progress" } },
+      { type: "ticket.resolved" },
+    ]);
+  });
+
+  it("lets only the Owner assign an In progress Ticket", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+
+    await expect(
+      client.operatorChannel.assignTicket({
+        threadId,
+        operator: budi,
+        assignee: budi,
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_OWNED_BY_ANOTHER_OPERATOR",
+      data: { ticketNumber: "TCK-1001", ownerName: "Ayu" },
+    });
+    await expect(eventsOn(ticket.id)).resolves.toMatchObject([
+      { type: "ticket.claimed" },
+    ]);
+    await expect(commandsFor(business.id, "discord")).resolves.toHaveLength(1);
+  });
+
+  it("changes nothing when the assignee already owns the Ticket", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+
+    await expect(
+      client.operatorChannel.assignTicket({
+        threadId,
+        operator: ayu,
+        assignee: ayu,
+      })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      ownerName: "Ayu",
+      changed: false,
+    });
+    await expect(eventsOn(ticket.id)).resolves.toHaveLength(1);
+    await expect(commandsFor(business.id, "discord")).resolves.toHaveLength(1);
+  });
+
+  it("assigns only a Ticket in the Queue", async () => {
+    const { client, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    await client.operatorChannel.moveTicket({
+      threadId,
+      operator: ayu,
+      move: "wait_on_customer",
+    });
+
+    await expect(
+      client.operatorChannel.assignTicket({
+        threadId,
+        operator: ayu,
+        assignee: budi,
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_IN_QUEUE",
+      data: { ticketNumber: "TCK-1001", status: "waiting_on_customer" },
+    });
+  });
 });

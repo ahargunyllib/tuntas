@@ -1,6 +1,7 @@
 import { os } from "../../orpc.ts";
 import { operatorConnection } from "../channel-connections/middleware.ts";
 import {
+  assignTicket,
   changeTicketUrgency,
   claimTicket,
   decideApproval,
@@ -140,6 +141,49 @@ export const operatorChannelRouter = {
             status: value.status,
             tool: value.tool,
           };
+    }),
+  assignTicket: os.operatorChannel.assignTicket
+    .use(operatorConnection)
+    .handler(async ({ context, input, errors }) => {
+      const assigned = await assignTicket(
+        context.db,
+        context.connection,
+        input.threadId,
+        input.operator,
+        input.assignee
+      );
+
+      if (assigned.isErr()) {
+        throw assigned.error.match({
+          TicketNotFound: () => errors.TICKET_NOT_FOUND(),
+          TicketNotInQueue: ({ ticketNumber, status }) =>
+            errors.TICKET_NOT_IN_QUEUE({ data: { ticketNumber, status } }),
+          TicketOwnedByAnotherOperator: ({ ticketNumber, ownerName }) =>
+            errors.TICKET_OWNED_BY_ANOTHER_OPERATOR({
+              data: { ticketNumber, ownerName },
+            }),
+        });
+      }
+
+      const { value } = assigned;
+      context.log.set({
+        ticket: { id: value.ticketId },
+        assign: { changed: value.changed },
+      });
+
+      if (value.changed) {
+        context.log.set({
+          operator: { id: value.operatorId },
+          assign: { assigneeId: value.assigneeId },
+        });
+        context.outboxRelay.notify(context.connection);
+      }
+
+      return {
+        ticketNumber: value.ticketNumber,
+        ownerName: value.ownerName,
+        changed: value.changed,
+      };
     }),
   setTicketUrgency: os.operatorChannel.setTicketUrgency
     .use(operatorConnection)

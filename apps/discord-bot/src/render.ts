@@ -10,6 +10,7 @@ import type {
   APIButtonComponent,
   APIEmbed,
   APIStringSelectComponent,
+  APIUserSelectComponent,
 } from "discord.js";
 import { z } from "zod";
 
@@ -31,7 +32,7 @@ type ToolCall = OpenTicket["summary"]["toolCalls"][number];
 type ProposedAction = NonNullable<OpenTicket["proposedAction"]>;
 
 type CardRow = APIActionRowComponent<
-  APIButtonComponent | APIStringSelectComponent
+  APIButtonComponent | APIStringSelectComponent | APIUserSelectComponent
 >;
 
 export interface CardContent {
@@ -84,6 +85,8 @@ export const decisionOfButton = z
   .pipe(z.enum(APPROVAL_DECISIONS));
 
 export const URGENCY_SELECT_ID = "ticket:urgency";
+
+export const ASSIGN_SELECT_ID = "ticket:assign";
 
 const TICKET_URGENCIES = {
   low: "low",
@@ -236,6 +239,17 @@ const urgencyRow: CardRow = {
   ],
 };
 
+const assignRow: CardRow = {
+  type: ComponentType.ActionRow,
+  components: [
+    {
+      type: ComponentType.UserSelect,
+      custom_id: ASSIGN_SELECT_ID,
+      placeholder: "Assign to…",
+    },
+  ],
+};
+
 interface CardState {
   ticketNumber: string;
   status: TicketStatus;
@@ -249,7 +263,7 @@ const cardComponents = ({
   approvalPending,
 }: CardState): CardRow[] => {
   if (status === "open" && ownerName === null) {
-    return [claimRow, urgencyRow];
+    return [claimRow, urgencyRow, assignRow];
   }
 
   if (status !== "in_progress") {
@@ -257,8 +271,8 @@ const cardComponents = ({
   }
 
   return approvalPending
-    ? [approvalRow, moveRow, urgencyRow]
-    : [moveRow, urgencyRow];
+    ? [approvalRow, moveRow, urgencyRow, assignRow]
+    : [moveRow, urgencyRow, assignRow];
 };
 
 const renderCardContent = (card: CardState): CardContent => {

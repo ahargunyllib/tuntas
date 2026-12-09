@@ -42,6 +42,14 @@ const notInProgressError = {
   }),
 } as const;
 
+const notInQueueError = {
+  status: 409,
+  data: z.object({
+    ticketNumber: ticketNumberSchema,
+    status: z.enum(["waiting_on_customer", "resolved", "closed"]),
+  }),
+} as const;
+
 export const operatorChannel = {
   claimTicket: channelProcedure
     .errors({
@@ -127,16 +135,30 @@ export const operatorChannel = {
         }),
       ])
     ),
+  assignTicket: channelProcedure
+    .errors({
+      TICKET_NOT_FOUND: { status: 404 },
+      TICKET_NOT_IN_QUEUE: notInQueueError,
+      TICKET_OWNED_BY_ANOTHER_OPERATOR: ownedByAnotherOperatorError,
+    })
+    .input(
+      z.object({
+        threadId: threadIdSchema,
+        operator: channelUserSchema,
+        assignee: channelUserSchema,
+      })
+    )
+    .output(
+      z.object({
+        ticketNumber: ticketNumberSchema,
+        ownerName: z.string().min(1),
+        changed: z.boolean(),
+      })
+    ),
   setTicketUrgency: channelProcedure
     .errors({
       TICKET_NOT_FOUND: { status: 404 },
-      TICKET_NOT_IN_QUEUE: {
-        status: 409,
-        data: z.object({
-          ticketNumber: ticketNumberSchema,
-          status: z.enum(["waiting_on_customer", "resolved", "closed"]),
-        }),
-      },
+      TICKET_NOT_IN_QUEUE: notInQueueError,
     })
     .input(
       z.object({

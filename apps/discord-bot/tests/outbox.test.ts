@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { runOutbox } from "../src/outbox.ts";
 import { DiscordRequestFailed } from "../src/queue-channel.ts";
-import { CLAIM_BUTTON_ID, URGENCY_SELECT_ID } from "../src/render.ts";
+import {
+  ASSIGN_SELECT_ID,
+  CLAIM_BUTTON_ID,
+  URGENCY_SELECT_ID,
+} from "../src/render.ts";
 import { createFakeQueueChannel } from "./fake-queue-channel.ts";
 import { CONNECTION_KEY, createFakeServer } from "./fake-server.ts";
 import { openTicket } from "./fixtures.ts";
@@ -80,6 +84,16 @@ describe(runOutbox, () => {
                   { label: "Normal", value: "normal" },
                   { label: "High", value: "high" },
                 ],
+              },
+            ],
+          },
+          {
+            type: 1,
+            components: [
+              {
+                type: 5,
+                custom_id: ASSIGN_SELECT_ID,
+                placeholder: "Assign to…",
               },
             ],
           },
@@ -164,6 +178,7 @@ describe(runOutbox, () => {
           ],
         },
         { components: [{ custom_id: URGENCY_SELECT_ID }] },
+        { components: [{ custom_id: ASSIGN_SELECT_ID }] },
       ],
     });
     expect(server.acks.map(({ outcome }) => outcome)).toStrictEqual([
