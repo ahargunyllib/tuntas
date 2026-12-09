@@ -1,7 +1,3 @@
-import {
-  conversationIdSchema,
-  customerRatingScoreSchema,
-} from "@tuntas/contracts";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import { InlineKeyboard } from "grammy";
@@ -31,8 +27,13 @@ export const ratingKeyboard = (conversationId: string) =>
 const ratingButtonSchema = z
   .tuple([
     z.literal(RATING_BUTTON_PREFIX),
-    conversationIdSchema,
-    z.coerce.number().pipe(customerRatingScoreSchema),
+    z.string().min(1).brand<"ConversationId">(),
+    z.coerce.number().pipe(
+      z
+        .int()
+        .min(RATING_SCORES[0])
+        .max(RATING_SCORES.at(-1) ?? 5)
+    ),
   ])
   .transform(([, conversationId, score]) => ({ conversationId, score }));
 
