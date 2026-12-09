@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 
 import { createDB, LOCAL_DATABASE_URL } from "@tuntas/db";
 import { SIMULATED_BUSINESSES } from "@tuntas/simulation";
+import { LOCAL_MOCK_API_URL } from "@tuntas/simulation/mock-api";
 import { Pool } from "pg";
 import { z } from "zod";
 
@@ -31,6 +32,7 @@ const parsedEnv = z
         "OPENROUTER_API_KEY is required: the evaluation calls the real model",
     }),
     AI_MODEL: z.string().min(1).default(DEFAULT_AI_MODEL),
+    SIMULATION_API_URL: z.url().default(LOCAL_MOCK_API_URL),
     ...toolEnvVariables,
   })
   .safeParse(process.env);
@@ -119,6 +121,25 @@ if (businesses.length === 0) {
 
 const previous =
   options.compare === undefined ? undefined : await loadReport(options.compare);
+
+const isMockApiUp = async () => {
+  try {
+    const response = await fetch(
+      new URL("health", `${env.SIMULATION_API_URL}/`)
+    );
+
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+if (!(await isMockApiUp())) {
+  console.error(
+    `The Simulated Businesses' mock API isn't answering at ${env.SIMULATION_API_URL}. Start it with \`vp run mock-api\` (or \`vp run dev\`), then run the evaluation again.`
+  );
+  process.exit(1);
+}
 
 const tools = toolAccessFrom(env);
 

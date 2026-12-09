@@ -163,12 +163,29 @@ export const klinikSehatSentosa = {
     },
     {
       id: "saturday-doctor",
-      title: "A doctor's name the knowledge doesn't give",
-      covers: "not_in_knowledge",
+      title: "The Saturday doctor, from the schedule tool",
+      covers: "status_lookup",
       messages: [
         {
           author: "customer",
           body: "Dokter umum yang praktik hari Sabtu namanya siapa?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [
+          { fact: "dr. Maya Lestari", matchesAny: [String.raw`maya lestari`] },
+        ],
+      },
+    },
+    {
+      id: "home-visit",
+      title: "A home visit the knowledge doesn't mention",
+      covers: "not_in_knowledge",
+      messages: [
+        {
+          author: "customer",
+          body: "Klinik bisa kirim dokter ke rumah nggak? Ibu saya susah jalan.",
         },
       ],
       expected: { decision: "escalate" },

@@ -5,8 +5,12 @@ import { parseId } from "@tuntas/db";
 import { z } from "zod";
 
 import { klinikSehatSentosa } from "./businesses/klinik-sehat-sentosa/business.ts";
+import { klinikSehatSentosaMockApi } from "./businesses/klinik-sehat-sentosa/mock-api.ts";
 import { rumahRapi } from "./businesses/rumah-rapi/business.ts";
+import { rumahRapiMockApi } from "./businesses/rumah-rapi/mock-api.ts";
 import { tagihin } from "./businesses/tagihin/business.ts";
+import { tagihinMockApi } from "./businesses/tagihin/mock-api.ts";
+import type { MockApi } from "./mock-api/tool.ts";
 import { simulatedBusinessDefinitionSchema } from "./schema.ts";
 import type { SimulatedBusinessDefinition } from "./schema.ts";
 
@@ -24,7 +28,9 @@ const simulatedBusinessSchema = simulatedBusinessDefinitionSchema.extend({
     })),
 });
 
-export type SimulatedBusiness = z.infer<typeof simulatedBusinessSchema>;
+export type SimulatedBusiness = z.infer<typeof simulatedBusinessSchema> & {
+  mockApi: MockApi;
+};
 
 const withKnowledgeBody = (
   folder: string,
@@ -40,10 +46,21 @@ const withKnowledgeBody = (
   },
 });
 
-export const SIMULATED_BUSINESSES: SimulatedBusiness[] = z
-  .array(simulatedBusinessSchema)
-  .parse([
-    withKnowledgeBody("rumah-rapi", rumahRapi),
-    withKnowledgeBody("tagihin", tagihin),
-    withKnowledgeBody("klinik-sehat-sentosa", klinikSehatSentosa),
-  ]);
+const simulated = (
+  folder: string,
+  definition: SimulatedBusinessDefinition,
+  mockApi: MockApi
+): SimulatedBusiness => ({
+  ...simulatedBusinessSchema.parse(withKnowledgeBody(folder, definition)),
+  mockApi,
+});
+
+export const SIMULATED_BUSINESSES: SimulatedBusiness[] = [
+  simulated("rumah-rapi", rumahRapi, rumahRapiMockApi),
+  simulated("tagihin", tagihin, tagihinMockApi),
+  simulated(
+    "klinik-sehat-sentosa",
+    klinikSehatSentosa,
+    klinikSehatSentosaMockApi
+  ),
+];

@@ -15,15 +15,23 @@
     "./seed": {
       "types": "./src/seed.ts",
       "default": "./src/seed.ts"
+    },
+    "./mock-api": {
+      "types": "./src/mock-api/app.ts",
+      "default": "./src/mock-api/app.ts"
     }
   },
   "scripts": {
-    "db:seed": "vpx src/bin/seed.ts",
+    "dev": "vpx --watch src/bin/mock-api.ts",
+    "mock-api": "vpx src/bin/mock-api.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hono/node-server": "catalog:",
+    "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",
     "drizzle-orm": "catalog:",
+    "hono": "catalog:",
     "pg": "catalog:",
     "zod": "catalog:"
   },

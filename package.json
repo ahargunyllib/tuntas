@@ -12,7 +12,8 @@
     "prepare": "vp config --no-agent",
     "db:generate": "vp run --no-cache --filter @tuntas/db db:generate",
     "db:migrate": "vp run --no-cache --filter @tuntas/db db:migrate",
-    "db:seed": "vp run --no-cache --filter @tuntas/simulation db:seed",
+    "db:seed": "vp run --no-cache --filter server seed",
+    "mock-api": "vp run --no-cache --filter @tuntas/simulation mock-api",
     "db:studio": "vp run --no-cache --filter @tuntas/db db:studio",
     "db:keys": "vp run --no-cache --filter server connection-keys"
   },
