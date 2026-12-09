@@ -26,8 +26,9 @@ import type { HttpToolResponse, ToolHttpClient } from "./http.ts";
 import {
   checkEndpoint,
   cutText,
+  awaitsVerification,
   idempotencyKey,
-  isOfferedToAi,
+  isOfferedForCustomer,
   MAX_HANDOFF_RESULT_CHARACTERS,
   toolInputValidator,
   toolInputValuesSchema,
@@ -176,6 +177,7 @@ export interface RecordedToolCall {
 interface ToolCallContext {
   access: ToolAccess;
   agentRunId: AgentRunId;
+  customerRef: string | null;
 }
 
 const failed = (result: string): HttpToolResponse => ({
@@ -205,7 +207,7 @@ const secretHeadersOf = (
 };
 
 const callTool = async (
-  { access, agentRunId }: ToolCallContext,
+  { access, agentRunId, customerRef }: ToolCallContext,
   tool: SelectTool,
   input: ToolInputValues,
   signal: AbortSignal
@@ -225,19 +227,37 @@ const callTool = async (
         tool.riskLevel === "safe_write"
           ? idempotencyKey(agentRunId, tool, input)
           : null,
+      customerRef: tool.requiresVerifiedIdentity ? customerRef : null,
     },
     signal
   );
 };
 
+export interface ToolAwaitingVerification {
+  name: string;
+  description: string;
+}
+
 export const prepareRunTools = async (
   db: Executor,
   access: ToolAccess,
   businessId: BusinessId,
-  agentRunId: AgentRunId
+  agentRunId: AgentRunId,
+  customerRef: string | null
 ) => {
   const registered = await findTools(db, businessId);
-  const offered = registered.filter(isOfferedToAi);
+
+  const offered = registered.filter((tool) =>
+    isOfferedForCustomer(tool, customerRef)
+  );
+
+  const awaitingVerification: ToolAwaitingVerification[] = registered.flatMap(
+    (tool) =>
+      awaitsVerification(tool, customerRef)
+        ? [{ name: tool.name, description: tool.description }]
+        : []
+  );
+
   const calls: RecordedToolCall[] = [];
 
   const tools: ToolSet = Object.fromEntries(
@@ -251,7 +271,7 @@ export const prepareRunTools = async (
           const input = toolInputValuesSchema.parse(validInput);
 
           const response = await callTool(
-            { access, agentRunId },
+            { access, agentRunId, customerRef },
             tool,
             input,
             abortSignal ?? new AbortController().signal
@@ -275,7 +295,7 @@ export const prepareRunTools = async (
     ])
   );
 
-  return { tools, calls };
+  return { tools, calls, awaitingVerification };
 };
 
 export const recordToolCalls = async (

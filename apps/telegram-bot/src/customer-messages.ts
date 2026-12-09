@@ -24,7 +24,7 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_SERVER_ERROR_MIN = 500;
 
-const displayName = (user: User) =>
+export const displayName = (user: User) =>
   user.last_name === undefined
     ? user.first_name
     : `${user.first_name} ${user.last_name}`;

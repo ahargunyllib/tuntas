@@ -28,12 +28,17 @@ type ReceiveMessageHandler = Parameters<
   typeof os.customerChannel.receiveMessage.handler
 >[0];
 
+type LinkIdentityHandler = Parameters<
+  typeof os.customerChannel.linkIdentity.handler
+>[0];
+
 type StreamHandler = Parameters<typeof os.outbox.stream.handler>[0];
 
 type AckHandler = Parameters<typeof os.outbox.ack.handler>[0];
 
 interface FakeServerHandlers {
   receiveMessage?: ReceiveMessageHandler;
+  linkIdentity?: LinkIdentityHandler;
   stream?: StreamHandler;
   ack?: AckHandler;
 }
@@ -44,12 +49,14 @@ const notCalled = () => {
 
 export const fakeServer = ({
   receiveMessage = notCalled,
+  linkIdentity = notCalled,
   stream = notCalled,
   ack = notCalled,
 }: FakeServerHandlers): ChannelServer =>
   createRouterClient({
     customerChannel: {
       receiveMessage: os.customerChannel.receiveMessage.handler(receiveMessage),
+      linkIdentity: os.customerChannel.linkIdentity.handler(linkIdentity),
     },
     outbox: {
       stream: os.outbox.stream.handler(stream),

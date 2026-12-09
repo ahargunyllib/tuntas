@@ -20,6 +20,7 @@ Pembayaran tahunan mendapat diskon 20%.
 - Verifikasi dua langkah (2FA) memakai aplikasi authenticator.
 - Jika kehilangan akses ke aplikasi authenticator, masuk dengan salah satu kode cadangan yang diberikan saat 2FA diaktifkan.
 - Jika tidak punya kode cadangan, tim dukungan harus memverifikasi identitas pemilik akun sebelum 2FA bisa dimatikan.
+- Untuk menanyakan invoice atau langganan Anda lewat chat ini, hubungkan dulu akun Telegram Anda: masuk ke Tagihin, buka Pengaturan > Hubungkan Telegram, lalu tekan tombol yang membuka chat ini. Tautannya berlaku 10 menit dan hanya bisa dipakai sekali.
 
 ## Tim dan peran
 

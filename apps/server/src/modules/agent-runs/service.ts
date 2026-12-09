@@ -301,11 +301,12 @@ const execute = async (
 ): Promise<RunOutcome> => {
   const startedAt = performance.now();
 
-  const { tools, calls } = await prepareRunTools(
+  const { tools, calls, awaitingVerification } = await prepareRunTools(
     deps.db,
     deps.tools,
     context.business.id,
-    run.id
+    run.id,
+    context.customer.verifiedCustomerRef
   );
 
   const answer = await decide(
@@ -313,6 +314,7 @@ const execute = async (
     buildPrompt({
       businessName: context.business.name,
       hasTools: Object.keys(tools).length > 0,
+      awaitingVerification,
       knowledge: context.knowledge,
       messages: context.messages,
     }),
@@ -499,6 +501,7 @@ export const startAgentRunWorker = async (
 
 export interface BusinessDecisionRequest {
   businessId: BusinessId;
+  verifiedCustomerRef: string | null;
   messages: Pick<SelectMessage, "author" | "body">[];
 }
 
@@ -506,7 +509,7 @@ export const decideAsBusiness = async (
   db: Executor,
   model: AgentModel,
   access: ToolAccess,
-  { businessId, messages }: BusinessDecisionRequest,
+  { businessId, verifiedCustomerRef, messages }: BusinessDecisionRequest,
   signal: AbortSignal
 ): Promise<
   Result<
@@ -526,11 +529,12 @@ export const decideAsBusiness = async (
 
   const knowledge = await findKnowledgeDocument(db, businessId);
 
-  const { tools, calls } = await prepareRunTools(
+  const { tools, calls, awaitingVerification } = await prepareRunTools(
     db,
     access,
     businessId,
-    createId("agentRun")
+    createId("agentRun"),
+    verifiedCustomerRef
   );
 
   const answer = await decide(
@@ -538,6 +542,7 @@ export const decideAsBusiness = async (
     buildPrompt({
       businessName: business.name,
       hasTools: Object.keys(tools).length > 0,
+      awaitingVerification,
       knowledge,
       messages,
     }),

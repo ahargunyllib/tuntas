@@ -4,6 +4,7 @@ import type { BotConfig, BotError, Context } from "grammy";
 
 import type { ChannelServer } from "./channel-server.ts";
 import { receiveCustomerMessage } from "./customer-messages.ts";
+import { linkIdentity } from "./identity-links.ts";
 
 export const POLLING_TIMEOUT_SECONDS = 10;
 const TELEGRAM_REQUEST_TIMEOUT_SECONDS = 20;
@@ -37,6 +38,28 @@ export const createBot = (
       rethrowInternalServerErrors: true,
     })
   );
+
+  bot.chatType("private").command("start", async (context) => {
+    const linkToken = context.match.trim();
+
+    if (linkToken === "") {
+      return;
+    }
+
+    const linked = await linkIdentity(
+      server,
+      { chatId: context.chat.id, from: context.from, token: linkToken },
+      context.update.update_id
+    );
+
+    if (linked.isErr()) {
+      throw linked.error;
+    }
+
+    if (linked.value !== null) {
+      await context.reply(linked.value);
+    }
+  });
 
   bot
     .chatType("private")

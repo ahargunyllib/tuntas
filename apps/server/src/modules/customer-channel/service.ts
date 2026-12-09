@@ -59,7 +59,7 @@ const isDuplicate = async (
   return existing !== undefined;
 };
 
-const upsertCustomer = async (
+export const upsertCustomer = async (
   tx: Transaction,
   connection: CustomerConnection,
   sender: IncomingCustomerMessage["sender"]

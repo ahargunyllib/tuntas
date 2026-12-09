@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { SecretHeader } from "./credentials.ts";
 import {
   checkEndpoint,
+  CUSTOMER_REF_HEADER,
   cutText,
   isPublicAddress,
   MAX_RESULT_CHARACTERS,
@@ -23,6 +24,7 @@ export interface HttpToolRequest {
   input: ToolInputValues;
   secretHeaders: SecretHeader[];
   idempotencyKey: string | null;
+  customerRef: string | null;
 }
 
 export interface HttpToolResponse {
@@ -162,6 +164,14 @@ export const createToolHttpClient = (
           ? []
           : [
               ["idempotency-key", request.idempotencyKey] satisfies [
+                string,
+                string,
+              ],
+            ]),
+        ...(request.customerRef === null
+          ? []
+          : [
+              [CUSTOMER_REF_HEADER, request.customerRef] satisfies [
                 string,
                 string,
               ],

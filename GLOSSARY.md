@@ -8,6 +8,12 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Customer**: A person who writes to a **Business** through a **Customer channel**. _Avoid_: User, end user, client
 
+**Verified Customer**: A **Customer** whose Channel account is linked to the **Business**'s own customer record, so **Tools** that read or change their own data run for them. They carry the Business's **Customer reference**. _Avoid_: Authenticated user, logged-in customer
+
+**Customer reference**: The **Business**'s own ID for a **Verified Customer**, such as a customer number. **Tools** receive it in a header, never from what the Customer typed. _Avoid_: Customer ID (that is Tuntas's own ID)
+
+**Account linking**: Verifying a **Customer** by a one-time link from the **Business**'s site, such as a Telegram deep link. The Business issues the token, and Tuntas redeems it at the Business's identity endpoint. _Avoid_: Login, sign-in
+
 **Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket or write an **Internal note**. _Avoid_: Agent, support agent, staff
 
 **Business admin**: A person who manages a **Business**'s knowledge, configuration, and metrics in the console. _Avoid_: Admin user

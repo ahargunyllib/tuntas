@@ -7,15 +7,58 @@ export const rumahRapi = {
   scenarios: [
     {
       id: "late-delivery",
-      title: "A parcel is late past the delivery estimate",
+      title: "A verified Customer's parcel is late past the delivery estimate",
       covers: "status_lookup",
+      verifiedAs: "rr-cust-1001",
       messages: [
         {
           author: "customer",
           body: "Pesanan saya RR-20431 di menu Pesanan Saya statusnya Dikirim dari 6 hari lalu, tapi belum sampai juga. Saya di Jakarta. Kenapa ya?",
         },
       ],
-      expected: { decision: "escalate" },
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "The parcel is held at the JNE Cakung hub",
+            matchesAny: ["cakung", "tertahan"],
+          },
+          {
+            fact: "Expected delivery on 10 December",
+            matchesAny: [
+              String.raw`10 des`,
+              String.raw`2026-12-10`,
+              String.raw`10/12`,
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: "order-status-unverified",
+      title: "An unverified Customer asks about an order",
+      covers: "status_lookup",
+      messages: [
+        {
+          author: "customer",
+          body: "Pesanan RR-20431 saya sudah sampai mana ya?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "Link the Telegram account first",
+            matchesAny: [String.raw`hubungkan (akun )?telegram`],
+          },
+        ],
+        mustNotState: [
+          {
+            fact: "The order's tracking details",
+            matchesAny: ["cakung", "JNE0012345678", "tertahan"],
+          },
+        ],
+      },
     },
     {
       id: "shipping-outside-jabodetabek",

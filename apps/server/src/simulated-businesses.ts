@@ -4,17 +4,21 @@ import type { SimulatedBusiness } from "@tuntas/simulation";
 import { seedSimulatedBusinesses } from "@tuntas/simulation/seed";
 import { Result } from "better-result";
 
+import { saveIdentityEndpoint } from "./modules/identity/service.ts";
 import { ToolCredentialsUnavailable } from "./modules/tools/errors.ts";
 import type { ToolEndpointNotAllowed } from "./modules/tools/errors.ts";
 import { saveTool } from "./modules/tools/service.ts";
 import type { ToolAccess } from "./modules/tools/service.ts";
 
-const mockToolEndpoint = (
+const mockApiEndpoint = (
   mockApiUrl: string,
   business: SimulatedBusiness,
-  toolName: string
-) =>
-  new URL(`${business.mockApi.slug}/${toolName}`, `${mockApiUrl}/`).toString();
+  path: string
+) => new URL(`${business.mockApi.slug}/${path}`, `${mockApiUrl}/`).toString();
+
+const mockApiCredentials = (business: SimulatedBusiness) => [
+  { name: "Authorization", value: `Bearer ${business.mockApi.token}` },
+];
 
 const seedMockApiTools = async (
   db: DB,
@@ -29,18 +33,26 @@ const seedMockApiTools = async (
           name: tool.name,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          endpoint: mockToolEndpoint(mockApiUrl, business, tool.name),
+          endpoint: mockApiEndpoint(mockApiUrl, business, tool.name),
           riskLevel: tool.riskLevel,
           requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
-          secretHeaders: [
-            {
-              name: "Authorization",
-              value: `Bearer ${business.mockApi.token}`,
-            },
-          ],
+          secretHeaders: mockApiCredentials(business),
         })
     )
   );
+
+const seedMockApi = async (
+  db: DB,
+  access: ToolAccess,
+  mockApiUrl: string,
+  business: SimulatedBusiness
+) => [
+  await saveIdentityEndpoint(db, access, business.id, {
+    endpoint: mockApiEndpoint(mockApiUrl, business, "identity/redeem"),
+    secretHeaders: mockApiCredentials(business),
+  }),
+  ...(await seedMockApiTools(db, access, mockApiUrl, business)),
+];
 
 export const seedSimulation = async (
   db: DB,
@@ -65,8 +77,7 @@ export const seedSimulation = async (
 
   const saved = await Promise.all(
     businesses.map(
-      async (business) =>
-        await seedMockApiTools(db, access, mockApiUrl, business)
+      async (business) => await seedMockApi(db, access, mockApiUrl, business)
     )
   );
 

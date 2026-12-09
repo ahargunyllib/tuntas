@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 
 import { getRequestListener } from "@hono/node-server";
-import { createDB, createId, toolsTable } from "@tuntas/db";
+import { businessesTable, createDB, createId, toolsTable } from "@tuntas/db";
 import { testDatabaseUrl } from "@tuntas/db/testing";
 import { SIMULATED_BUSINESSES } from "@tuntas/simulation";
 import { createMockApiApp } from "@tuntas/simulation/mock-api";
@@ -97,6 +97,34 @@ describe("seeding the Simulated Businesses", () => {
     }
   });
 
+  it("points each Business's identity endpoint at its Mock API, with credentials", async () => {
+    await seed();
+
+    const seeded = await db
+      .select({
+        endpoint: businessesTable.identityEndpoint,
+        headerNames: businessesTable.identityCredentialHeaderNames,
+      })
+      .from(businessesTable)
+      .where(
+        inArray(
+          businessesTable.id,
+          SIMULATED_BUSINESSES.map(({ id }) => id)
+        )
+      );
+
+    expect(
+      seeded.toSorted((a, b) =>
+        (a.endpoint ?? "").localeCompare(b.endpoint ?? "")
+      )
+    ).toStrictEqual(
+      SIMULATED_BUSINESSES.map(({ mockApi }) => ({
+        endpoint: `${mockApiUrl()}/${mockApi.slug}/identity/redeem`,
+        headerNames: ["Authorization"],
+      })).toSorted((a, b) => a.endpoint.localeCompare(b.endpoint))
+    );
+  });
+
   it("offers an Agent run only the tools that read data that isn't personal", async () => {
     await seed();
 
@@ -106,7 +134,8 @@ describe("seeding the Simulated Businesses", () => {
           db,
           access,
           business.id,
-          createId("agentRun")
+          createId("agentRun"),
+          null
         );
 
         return Object.keys(tools);
@@ -133,6 +162,7 @@ describe("seeding the Simulated Businesses", () => {
       access,
       {
         businessId: tagihin.id,
+        verifiedCustomerRef: null,
         messages: [{ author: "customer", body: "Email lagi gangguan?" }],
       },
       new AbortController().signal

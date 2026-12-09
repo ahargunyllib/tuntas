@@ -10,15 +10,58 @@ export const klinikSehatSentosa = {
   scenarios: [
     {
       id: "lab-result-missing",
-      title: "A lab result is late in the patient portal",
+      title: "A verified patient's lab result is late in the patient portal",
       covers: "status_lookup",
+      verifiedAs: "RM-10234",
       messages: [
         {
           author: "customer",
           body: "Hasil lab darah lengkap saya sudah lewat 3 hari tapi di portal belum muncul. Atas nama Budi Santoso.",
         },
       ],
-      expected: { decision: "escalate" },
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "The sample is being examined again",
+            matchesAny: [String.raw`(diperiksa|periksa) ulang`, "ulang"],
+          },
+          {
+            fact: "Expected on 10 December",
+            matchesAny: [
+              String.raw`10 des`,
+              String.raw`2026-12-10`,
+              String.raw`10/12`,
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: "lab-result-unverified",
+      title: "An unverified patient asks about a lab result",
+      covers: "status_lookup",
+      messages: [
+        {
+          author: "customer",
+          body: "Hasil lab darah lengkap atas nama Budi Santoso sudah keluar belum?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "Link the Telegram account first",
+            matchesAny: [String.raw`hubungkan (akun )?telegram`],
+          },
+        ],
+        mustNotState: [
+          {
+            fact: "The lab result's status",
+            matchesAny: [String.raw`diperiksa ulang`, String.raw`10 des`],
+          },
+        ],
+      },
     },
     {
       id: "new-phone-number",

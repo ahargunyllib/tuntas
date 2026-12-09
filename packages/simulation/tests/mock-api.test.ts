@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 
 import { rumahRapiMockApi } from "../src/businesses/rumah-rapi/mock-api.ts";
 import { tagihinMockApi } from "../src/businesses/tagihin/mock-api.ts";
-import { createMockApiApp } from "../src/mock-api/app.ts";
+import { createMockApiApp, LINK_TOKEN_TTL_MS } from "../src/mock-api/app.ts";
 import { SIMULATED_BUSINESSES } from "../src/simulated-businesses.ts";
 
 const call = async (
@@ -100,7 +101,7 @@ describe("mock APIs of the Simulated Businesses", () => {
       app,
       "/rumah-rapi/kirim_ulang_resi",
       { nomor_pesanan: "RR-20431" },
-      rumahRapi
+      { ...rumahRapi, "tuntas-customer-ref": "rr-cust-1001" }
     );
 
     expect(reply.status).toBe(400);
@@ -112,6 +113,7 @@ describe("mock APIs of the Simulated Businesses", () => {
     const headers = {
       authorization: `Bearer ${tagihinMockApi.token}`,
       "idempotency-key": "run-1",
+      "tuntas-customer-ref": "tg-acc-0017",
     };
 
     const first = await call(
@@ -135,30 +137,118 @@ describe("mock APIs of the Simulated Businesses", () => {
   it("changes its data on a write and starts again from the fixed data", async () => {
     const app = createMockApiApp([rumahRapiMockApi]);
     const order = { nomor_pesanan: "rr-20512", alasan: "Salah pilih warna" };
+    const sari = { ...rumahRapi, "tuntas-customer-ref": "rr-cust-1002" };
 
     const cancelled = await call(
       app,
       "/rumah-rapi/batalkan_pesanan",
       order,
-      rumahRapi
+      sari
     );
 
-    const again = await call(
-      app,
-      "/rumah-rapi/batalkan_pesanan",
-      order,
-      rumahRapi
-    );
+    const again = await call(app, "/rumah-rapi/batalkan_pesanan", order, sari);
 
     const fresh = await call(
       createMockApiApp([rumahRapiMockApi]),
       "/rumah-rapi/batalkan_pesanan",
       order,
-      rumahRapi
+      sari
     );
 
     expect([cancelled.status, again.status, fresh.status]).toStrictEqual([
       200, 409, 200,
     ]);
+  });
+
+  it("issues a link token for its own customer and redeems it once", async () => {
+    const app = createMockApiApp([rumahRapiMockApi], {
+      telegramBotUsername: "tuntas_bot",
+    });
+
+    const issued = await call(
+      app,
+      "/rumah-rapi/identity/link-tokens",
+      { customer_ref: "rr-cust-1001" },
+      rumahRapi
+    );
+
+    const { token, deep_link: deepLink } = z
+      .object({ token: z.string(), deep_link: z.string() })
+      .parse(JSON.parse(issued.body));
+
+    const first = await call(
+      app,
+      "/rumah-rapi/identity/redeem",
+      { token },
+      rumahRapi
+    );
+
+    const second = await call(
+      app,
+      "/rumah-rapi/identity/redeem",
+      { token },
+      rumahRapi
+    );
+
+    expect(deepLink).toBe(`https://t.me/tuntas_bot?start=${token}`);
+    expect(JSON.parse(first.body)).toStrictEqual({
+      customerRef: "rr-cust-1001",
+    });
+    expect(second.status).toBe(404);
+  });
+
+  it("refuses an expired link token", async () => {
+    let now = 0;
+    const app = createMockApiApp([rumahRapiMockApi], { now: () => now });
+
+    const issued = await call(
+      app,
+      "/rumah-rapi/identity/link-tokens",
+      { customer_ref: "rr-cust-1001" },
+      rumahRapi
+    );
+
+    const { token } = z
+      .object({ token: z.string() })
+      .parse(JSON.parse(issued.body));
+
+    now = LINK_TOKEN_TTL_MS;
+
+    const redeemed = await call(
+      app,
+      "/rumah-rapi/identity/redeem",
+      { token },
+      rumahRapi
+    );
+
+    expect(redeemed.status).toBe(404);
+  });
+
+  it("answers a personal tool only for the verified customer's own data", async () => {
+    const app = createMockApiApp([rumahRapiMockApi]);
+    const order = { nomor_pesanan: "RR-20431" };
+
+    const unverified = await call(
+      app,
+      "/rumah-rapi/lihat_status_pesanan",
+      order,
+      rumahRapi
+    );
+
+    const owner = await call(app, "/rumah-rapi/lihat_status_pesanan", order, {
+      ...rumahRapi,
+      "tuntas-customer-ref": "rr-cust-1001",
+    });
+
+    const someoneElse = await call(
+      app,
+      "/rumah-rapi/lihat_status_pesanan",
+      order,
+      { ...rumahRapi, "tuntas-customer-ref": "rr-cust-1002" }
+    );
+
+    expect([unverified.status, owner.status, someoneElse.status]).toStrictEqual(
+      [403, 200, 404]
+    );
   });
 });
