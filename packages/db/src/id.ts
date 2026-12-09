@@ -17,6 +17,7 @@ const ID_PREFIXES = {
   tool: "tool",
   toolCall: "tcall",
   approval: "apv",
+  mcpServer: "mcp",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;
@@ -54,6 +55,8 @@ export type ToolCallId = IdOf<"toolCall">;
 
 export type ApprovalId = IdOf<"approval">;
 
+export type McpServerId = IdOf<"mcpServer">;
+
 type IdSchemas = { [Kind in IdKind]: z.core.$ZodType<IdOf<Kind>> };
 
 const idSchemas: IdSchemas = {
@@ -72,6 +75,7 @@ const idSchemas: IdSchemas = {
   tool: z.string().brand<"ToolId">(),
   toolCall: z.string().brand<"ToolCallId">(),
   approval: z.string().brand<"ApprovalId">(),
+  mcpServer: z.string().brand<"McpServerId">(),
 };
 
 const ALPHANUMERIC =

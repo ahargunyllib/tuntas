@@ -3,18 +3,22 @@ import { createId } from "@tuntas/db";
 import type {
   AgentRunId,
   BusinessId,
+  EncryptedCredentials,
   HandoffToolCall,
   InsertTool,
   InsertToolCall,
+  SelectMcpServer,
   SelectTool,
   TOOL_RISK_LEVELS,
   ToolId,
+  ToolInputSchemaDefinition,
 } from "@tuntas/db";
 import { dynamicTool } from "ai";
 import type { ToolSet } from "ai";
 import { Result } from "better-result";
 
 import type { Executor } from "../../shared/database.ts";
+import { callMcpTool } from "../mcp/client.ts";
 import type { CredentialCipher, SecretHeader } from "./credentials.ts";
 import {
   ToolCredentialsUnavailable,
@@ -23,6 +27,7 @@ import {
 } from "./errors.ts";
 import type { ToolEndpointNotAllowed, RegisterToolError } from "./errors.ts";
 import type { HttpToolResponse, ToolHttpClient } from "./http.ts";
+import { toolRequestHeaders } from "./http.ts";
 import {
   ALREADY_PROPOSED_RESULT,
   checkEndpoint,
@@ -39,8 +44,10 @@ import {
 import type { ToolInputValues } from "./policy.ts";
 import {
   deleteTool,
+  findHttpTools,
+  findToolsWithServers,
+  findToolWithServer,
   insertToolCalls,
-  findTools,
   insertToolUnlessNameTaken,
   upsertTool,
 } from "./repository.ts";
@@ -60,8 +67,8 @@ export interface NewTool {
   secretHeaders: SecretHeader[];
 }
 
-const credentialBinding = (businessId: BusinessId, toolId: ToolId) =>
-  `${businessId}/${toolId}`;
+export const credentialBinding = (businessId: BusinessId, ownerId: string) =>
+  `${businessId}/${ownerId}`;
 
 const toolValues = (
   access: ToolAccess,
@@ -167,7 +174,7 @@ export const removeTool = async (
 };
 
 export const listTools = async (db: Executor, businessId: BusinessId) =>
-  await findTools(db, businessId);
+  await findHttpTools(db, businessId);
 
 export interface RecordedToolCall {
   toolId: ToolId;
@@ -176,6 +183,79 @@ export interface RecordedToolCall {
   response: HttpToolResponse;
   durationMs: number;
 }
+
+type RiskLevel = (typeof TOOL_RISK_LEVELS)[number];
+
+export interface RunnableTool {
+  id: ToolId;
+  name: string;
+  description: string;
+  inputSchema: ToolInputSchemaDefinition;
+  riskLevel: RiskLevel;
+  requiresVerifiedIdentity: boolean;
+  target: { kind: "http"; endpoint: string } | { kind: "mcp"; url: string };
+  credentials: EncryptedCredentials | null;
+  credentialBinding: string;
+}
+
+type ServerOfTool = Pick<SelectMcpServer, "id" | "url" | "credentials">;
+
+const toRunnableTool = (
+  tool: SelectTool,
+  server: ServerOfTool | null
+): RunnableTool | null => {
+  const { inputSchema, riskLevel } = tool;
+
+  if (inputSchema === null || riskLevel === null) {
+    return null;
+  }
+
+  const rules = {
+    id: tool.id,
+    name: tool.name,
+    description: tool.description,
+    inputSchema,
+    riskLevel,
+    requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
+  };
+
+  if (tool.source === "mcp") {
+    return server === null
+      ? null
+      : {
+          ...rules,
+          target: { kind: "mcp", url: server.url },
+          credentials: server.credentials,
+          credentialBinding: credentialBinding(tool.businessId, server.id),
+        };
+  }
+
+  return tool.endpoint === null
+    ? null
+    : {
+        ...rules,
+        target: { kind: "http", endpoint: tool.endpoint },
+        credentials: tool.credentials,
+        credentialBinding: credentialBinding(tool.businessId, tool.id),
+      };
+};
+
+const runnableToolsOf = (
+  rows: { tool: SelectTool; server: ServerOfTool | null }[]
+) =>
+  rows.flatMap(({ tool, server }) => {
+    const runnable = toRunnableTool(tool, server);
+
+    return runnable === null ? [] : [runnable];
+  });
+
+export const findRunnableTool = async (db: Executor, toolId: ToolId) => {
+  const row = await findToolWithServer(db, toolId);
+
+  return row === undefined
+    ? undefined
+    : (toRunnableTool(row.tool, row.server) ?? undefined);
+};
 
 interface CallSettings {
   idempotencyKey: string | null;
@@ -188,47 +268,61 @@ const failed = (result: string): HttpToolResponse => ({
   result,
 });
 
-const secretHeadersOf = (
-  tool: SelectTool,
+export const decryptHeaders = (
+  credentials: EncryptedCredentials | null,
+  binding: string,
   cipher: CredentialCipher | null
 ): Result<SecretHeader[], string> => {
-  if (tool.credentials === null) {
+  if (credentials === null) {
     return Result.ok([]);
   }
 
   if (cipher === null) {
-    return Result.err("The tool's credentials can't be read: no key is set");
+    return Result.err("The credentials can't be read: no key is set");
   }
 
   return cipher
-    .decrypt(tool.credentials, credentialBinding(tool.businessId, tool.id))
+    .decrypt(credentials, binding)
     .mapError(
-      (unreadable) =>
-        `The tool's credentials can't be read: ${unreadable.message}`
+      (unreadable) => `The credentials can't be read: ${unreadable.message}`
     );
 };
 
 const callTool = async (
   access: ToolAccess,
-  tool: SelectTool,
+  tool: RunnableTool,
   input: ToolInputValues,
   { idempotencyKey: key, customerRef }: CallSettings,
   signal: AbortSignal
 ): Promise<HttpToolResponse> => {
-  const headers = secretHeadersOf(tool, access.credentials);
+  const headers = decryptHeaders(
+    tool.credentials,
+    tool.credentialBinding,
+    access.credentials
+  );
 
   if (headers.isErr()) {
     return failed(headers.error);
   }
 
-  return await access.http.call(
-    {
-      endpoint: tool.endpoint,
+  const request = {
+    secretHeaders: headers.value,
+    idempotencyKey: key,
+    customerRef: tool.requiresVerifiedIdentity ? customerRef : null,
+  };
+
+  if (tool.target.kind === "mcp") {
+    return await callMcpTool(
+      access.http,
+      { url: tool.target.url, headers: toolRequestHeaders(request) },
+      tool.name,
       input,
-      secretHeaders: headers.value,
-      idempotencyKey: key,
-      customerRef: tool.requiresVerifiedIdentity ? customerRef : null,
-    },
+      signal
+    );
+  }
+
+  return await access.http.call(
+    { ...request, endpoint: tool.target.endpoint, input },
     signal
   );
 };
@@ -246,7 +340,7 @@ export interface ApprovedCallResult {
 
 export const callApprovedTool = async (
   access: ToolAccess,
-  tool: SelectTool | undefined,
+  tool: RunnableTool | undefined,
   { approvalId, input, customerRef }: ApprovedCall,
   signal: AbortSignal
 ): Promise<ApprovedCallResult> => {
@@ -254,7 +348,7 @@ export const callApprovedTool = async (
 
   const response =
     tool === undefined
-      ? failed("The tool was deleted, so the call wasn't made")
+      ? failed("The tool was deleted or turned off, so the call wasn't made")
       : await callTool(
           access,
           tool,
@@ -277,7 +371,7 @@ export interface ProposedCall {
   input: ToolInputValues;
 }
 
-const proposingTool = (tool: SelectTool, proposals: ProposedCall[]) =>
+const proposingTool = (tool: RunnableTool, proposals: ProposedCall[]) =>
   dynamicTool({
     description: tool.description,
     inputSchema: toolInputValidator(tool.inputSchema),
@@ -298,7 +392,7 @@ const proposingTool = (tool: SelectTool, proposals: ProposedCall[]) =>
 
 const callingTool = (
   access: ToolAccess,
-  tool: SelectTool,
+  tool: RunnableTool,
   agentRunId: AgentRunId,
   customerRef: string | null,
   calls: RecordedToolCall[]
@@ -347,7 +441,9 @@ export const prepareRunTools = async (
   agentRunId: AgentRunId,
   customerRef: string | null
 ) => {
-  const registered = await findTools(db, businessId);
+  const registered = runnableToolsOf(
+    await findToolsWithServers(db, businessId)
+  );
 
   const offered = registered.filter((tool) =>
     isOfferedForCustomer(tool, customerRef)

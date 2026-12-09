@@ -150,6 +150,14 @@ export const createFakeServer = ({
         create: os.console.tools.create.handler(notImplemented),
         delete: os.console.tools.delete.handler(notImplemented),
       },
+      mcpServers: {
+        list: os.console.mcpServers.list.handler(notImplemented),
+        add: os.console.mcpServers.add.handler(notImplemented),
+        refresh: os.console.mcpServers.refresh.handler(notImplemented),
+        configureTool:
+          os.console.mcpServers.configureTool.handler(notImplemented),
+        remove: os.console.mcpServers.remove.handler(notImplemented),
+      },
       identityEndpoint: {
         get: os.console.identityEndpoint.get.handler(notImplemented),
         replace: os.console.identityEndpoint.replace.handler(notImplemented),

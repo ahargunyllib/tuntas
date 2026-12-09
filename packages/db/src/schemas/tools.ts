@@ -1,16 +1,18 @@
 import { sql } from "drizzle-orm";
-import { index, uniqueIndex } from "drizzle-orm/pg-core";
+import { check, index, uniqueIndex } from "drizzle-orm/pg-core";
 
-import type { AgentRunId, BusinessId, ToolId } from "../id.ts";
+import type { AgentRunId, BusinessId, McpServerId, ToolId } from "../id.ts";
 import { agentRunsTable } from "./agent-runs.ts";
 import { businessesTable } from "./businesses.ts";
-import { id, pgTable, timestamps } from "./table.ts";
+import { id, pgTable, timestamps, timestamptz } from "./table.ts";
 
 export const TOOL_RISK_LEVELS = [
   "read",
   "safe_write",
   "needs_approval",
 ] as const;
+
+export const TOOL_SOURCES = ["http", "mcp"] as const;
 
 export interface ToolInputSchemaDefinition {
   type: "object";
@@ -32,6 +34,35 @@ export interface EncryptedCredentials {
   ciphertext: string;
 }
 
+export const mcpServersTable = pgTable(
+  "mcp_servers",
+  (t) => ({
+    id: id("mcpServer"),
+    businessId: t
+      .text()
+      .$type<BusinessId>()
+      .notNull()
+      .references(() => businessesTable.id),
+    name: t.text().notNull(),
+    url: t.text().notNull(),
+    credentials: t.jsonb().$type<EncryptedCredentials>(),
+    credentialHeaderNames: t
+      .text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    syncedAt: timestamptz(),
+    ...timestamps(),
+  }),
+  (table) => [
+    uniqueIndex("mcp_servers_name_idx").on(table.businessId, table.name),
+  ]
+);
+
+export type SelectMcpServer = typeof mcpServersTable.$inferSelect;
+
+export type InsertMcpServer = typeof mcpServersTable.$inferInsert;
+
 export const toolsTable = pgTable(
   "tools",
   (t) => ({
@@ -41,21 +72,32 @@ export const toolsTable = pgTable(
       .$type<BusinessId>()
       .notNull()
       .references(() => businessesTable.id),
+    source: t.text({ enum: TOOL_SOURCES }).notNull().default("http"),
+    mcpServerId: t
+      .text()
+      .$type<McpServerId>()
+      .references(() => mcpServersTable.id, { onDelete: "cascade" }),
     name: t.text().notNull(),
     description: t.text().notNull(),
-    inputSchema: t.jsonb().$type<ToolInputSchemaDefinition>().notNull(),
-    endpoint: t.text().notNull(),
+    inputSchema: t.jsonb().$type<ToolInputSchemaDefinition>(),
+    endpoint: t.text(),
     credentials: t.jsonb().$type<EncryptedCredentials>(),
     credentialHeaderNames: t
       .text()
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    riskLevel: t.text({ enum: TOOL_RISK_LEVELS }).notNull(),
+    riskLevel: t.text({ enum: TOOL_RISK_LEVELS }),
     requiresVerifiedIdentity: t.boolean().notNull().default(false),
     ...timestamps(),
   }),
-  (table) => [uniqueIndex("tools_name_idx").on(table.businessId, table.name)]
+  (table) => [
+    uniqueIndex("tools_name_idx").on(table.businessId, table.name),
+    check(
+      "tools_source_check",
+      sql`(${table.source} = 'http' and ${table.mcpServerId} is null and ${table.endpoint} is not null and ${table.inputSchema} is not null and ${table.riskLevel} is not null) or (${table.source} = 'mcp' and ${table.mcpServerId} is not null and ${table.endpoint} is null and ${table.credentials} is null)`
+    ),
+  ]
 );
 
 export type SelectTool = typeof toolsTable.$inferSelect;

@@ -19,6 +19,11 @@ import type { ToolInputValues } from "./policy.ts";
 
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
+const requestBodySchema = z
+  .string()
+  .nullish()
+  .transform((body) => body ?? null);
+
 export interface HttpToolRequest {
   endpoint: string;
   input: ToolInputValues;
@@ -123,8 +128,31 @@ const failureText = (cause: unknown, timedOut: boolean) => {
   return `The tool call failed: ${reason ?? error?.message ?? "unknown error"}`;
 };
 
+export const toolRequestHeaders = ({
+  secretHeaders,
+  idempotencyKey,
+  customerRef,
+}: Pick<HttpToolRequest, "secretHeaders" | "idempotencyKey" | "customerRef">): [
+  string,
+  string,
+][] => [
+  ...secretHeaders.map(({ name, value }): [string, string] => [name, value]),
+  ...(idempotencyKey === null
+    ? []
+    : [["idempotency-key", idempotencyKey] satisfies [string, string]]),
+  ...(customerRef === null
+    ? []
+    : [[CUSTOMER_REF_HEADER, customerRef] satisfies [string, string]]),
+];
+
+export type ToolFetch = (
+  url: string | URL,
+  init?: RequestInit
+) => Promise<Response>;
+
 export interface ToolHttpClient extends AsyncDisposable {
   allowPrivateEndpoints: boolean;
+  fetch: ToolFetch;
   call: (
     request: HttpToolRequest,
     signal: AbortSignal
@@ -140,6 +168,28 @@ export const createToolHttpClient = (
 
   return {
     allowPrivateEndpoints,
+    fetch: async (url, init = {}) => {
+      const endpoint = checkEndpoint(url.toString(), allowPrivateEndpoints);
+
+      if (endpoint.isErr()) {
+        throw endpoint.error;
+      }
+
+      const response = await fetch(endpoint.value, {
+        method: init.method ?? "GET",
+        headers: [...new Headers(init.headers).entries()],
+        body: requestBodySchema.parse(init.body),
+        signal: init.signal ?? null,
+        redirect: "error",
+        dispatcher,
+      });
+
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: [...response.headers.entries()],
+      });
+    },
     call: async (request, signal) => {
       const endpoint = checkEndpoint(request.endpoint, allowPrivateEndpoints);
 
@@ -154,28 +204,9 @@ export const createToolHttpClient = (
       const timeout = AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS);
 
       const headers: [string, string][] = [
-        ...request.secretHeaders.map(({ name, value }): [string, string] => [
-          name,
-          value,
-        ]),
+        ...toolRequestHeaders(request),
         ["content-type", "application/json"],
         ["accept", "application/json"],
-        ...(request.idempotencyKey === null
-          ? []
-          : [
-              ["idempotency-key", request.idempotencyKey] satisfies [
-                string,
-                string,
-              ],
-            ]),
-        ...(request.customerRef === null
-          ? []
-          : [
-              [CUSTOMER_REF_HEADER, request.customerRef] satisfies [
-                string,
-                string,
-              ],
-            ]),
       ];
 
       const answered = await Result.tryPromise({

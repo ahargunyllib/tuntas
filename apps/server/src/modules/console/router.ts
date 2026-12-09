@@ -3,6 +3,15 @@ import {
   removeIdentityEndpoint,
   saveIdentityEndpoint,
 } from "../identity/service.ts";
+import { toMcpServerView, toMcpToolView } from "../mcp/policy.ts";
+import {
+  addMcpServer,
+  configureMcpTool,
+  findMcpServerWithTools,
+  listMcpServers,
+  removeMcpServer,
+  syncMcpServer,
+} from "../mcp/service.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { toToolView } from "../tools/policy.ts";
 import { listTools, registerTool, removeTool } from "../tools/service.ts";
@@ -198,6 +207,154 @@ export const consoleRouter = {
         }
 
         context.log.set({ tool: { id: removed.value, deleted: true } });
+      }),
+  },
+  mcpServers: {
+    list: consoleOs.mcpServers.list
+      .use(consoleBusiness)
+      .handler(async ({ context }) => {
+        const servers = await listMcpServers(context.db, context.business.id);
+
+        context.log.set({ mcpServers: { count: servers.length } });
+
+        return servers.map(toMcpServerView);
+      }),
+    add: consoleOs.mcpServers.add
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors, signal }) => {
+        const added = await addMcpServer(
+          context.db,
+          context.tools,
+          context.business.id,
+          input,
+          signal ?? new AbortController().signal
+        );
+
+        if (added.isErr()) {
+          context.log.set({ mcpServer: { refused: added.error._tag } });
+
+          throw added.error.match({
+            McpServerNameTaken: () => errors.MCP_SERVER_NAME_TAKEN(),
+            McpServerUnreachable: (error) =>
+              errors.MCP_SERVER_UNREACHABLE({ message: error.message }),
+            ToolEndpointNotAllowed: (error) =>
+              errors.ENDPOINT_NOT_ALLOWED({ message: error.message }),
+            ToolCredentialsUnavailable: () => errors.CREDENTIALS_UNAVAILABLE(),
+          });
+        }
+
+        const { server, sync } = added.value;
+
+        context.log.set({
+          mcpServer: {
+            id: server.id,
+            secretHeaders: server.credentialHeaderNames.length,
+            added: sync.added.length,
+            skipped: sync.skipped.length,
+            unsupported: sync.unsupported.length,
+          },
+        });
+
+        const listed = await findMcpServerWithTools(
+          context.db,
+          context.business.id,
+          server.id
+        );
+
+        return {
+          server: toMcpServerView(listed ?? { server, tools: [] }),
+          sync,
+        };
+      }),
+    refresh: consoleOs.mcpServers.refresh
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors, signal }) => {
+        const synced = await syncMcpServer(
+          context.db,
+          context.tools,
+          context.business.id,
+          input.mcpServerId,
+          signal ?? new AbortController().signal
+        );
+
+        if (synced.isErr()) {
+          context.log.set({
+            mcpServer: { id: input.mcpServerId, refused: synced.error._tag },
+          });
+
+          throw synced.error.match({
+            McpServerNotFound: () => errors.MCP_SERVER_NOT_FOUND(),
+            McpServerUnreachable: (error) =>
+              errors.MCP_SERVER_UNREACHABLE({ message: error.message }),
+          });
+        }
+
+        const listed = await findMcpServerWithTools(
+          context.db,
+          context.business.id,
+          input.mcpServerId
+        );
+
+        if (listed === undefined) {
+          throw errors.MCP_SERVER_NOT_FOUND();
+        }
+
+        context.log.set({
+          mcpServer: {
+            id: input.mcpServerId,
+            added: synced.value.added.length,
+            removed: synced.value.removed.length,
+            skipped: synced.value.skipped.length,
+          },
+        });
+
+        return { server: toMcpServerView(listed), sync: synced.value };
+      }),
+    configureTool: consoleOs.mcpServers.configureTool
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const configured = await configureMcpTool(
+          context.db,
+          context.business.id,
+          input.toolId,
+          {
+            riskLevel: input.riskLevel,
+            requiresVerifiedIdentity: input.requiresVerifiedIdentity,
+          }
+        );
+
+        if (configured.isErr()) {
+          context.log.set({ tool: { refused: configured.error._tag } });
+
+          throw configured.error.match({
+            McpToolNotFound: () => errors.TOOL_NOT_FOUND(),
+            McpToolInputUnsupported: (error) =>
+              errors.TOOL_INPUT_UNSUPPORTED({ message: error.message }),
+          });
+        }
+
+        context.log.set({
+          tool: { id: input.toolId, riskLevel: input.riskLevel },
+        });
+
+        return toMcpToolView(configured.value);
+      }),
+    remove: consoleOs.mcpServers.remove
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const removed = await removeMcpServer(
+          context.db,
+          context.business.id,
+          input.mcpServerId
+        );
+
+        if (removed.isErr()) {
+          throw removed.error.match({
+            McpServerNotFound: () => errors.MCP_SERVER_NOT_FOUND(),
+          });
+        }
+
+        context.log.set({ mcpServer: { id: removed.value, deleted: true } });
       }),
   },
   identityEndpoint: {

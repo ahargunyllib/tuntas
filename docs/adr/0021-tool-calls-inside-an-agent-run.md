@@ -1,6 +1,6 @@
 # ADR-021: Tool calls inside an Agent run
 
-- **Status:** Accepted. Needs-approval Tools are offered as proposals by ADR-025.
+- **Status:** Accepted. Needs-approval Tools are offered as proposals by ADR-025. Tools from an MCP server are added by ADR-026.
 - **Date:** 2026-12-09
 
 ## Context

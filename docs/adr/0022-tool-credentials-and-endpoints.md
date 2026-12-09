@@ -1,6 +1,6 @@
 # ADR-022: Encrypted Tool credentials and public endpoints only
 
-- **Status:** Accepted
+- **Status:** Accepted. The same rules cover MCP servers (ADR-026).
 - **Date:** 2026-12-09
 
 ## Context

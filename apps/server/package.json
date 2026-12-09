@@ -17,6 +17,7 @@
     "@ai-sdk/otel": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@hono/node-server": "catalog:",
+    "@modelcontextprotocol/client": "catalog:",
     "@openrouter/ai-sdk-provider": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/instrumentation": "catalog:",
@@ -42,6 +43,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "catalog:",
     "@opentelemetry/sdk-trace-node": "catalog:",
     "@orpc/client": "catalog:",
     "@types/node": "catalog:",

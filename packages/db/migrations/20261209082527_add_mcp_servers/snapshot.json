@@ -1,0 +1,512 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f05b7fae-2545-40eb-b9c9-ab93e71c19b0",
+  "prevIds": [
+    "0fdb3e0a-b65b-4ad4-8579-634b51fcec1e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mcp_servers"
+      ],
+      "writes": [
+        "s|tbl|public.mcp_servers",
+        "n|tbl|public.mcp_servers",
+        "e|tbl|public.mcp_servers",
+        "n|rel|public.mcp_servers",
+        "n|type|public.mcp_servers",
+        "n|rel|public.mcp_servers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tools",
+        "source"
+      ],
+      "writes": [
+        "s|col|public.tools.source",
+        "n|col|public.tools.source",
+        "e|col|public.tools.source"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tools",
+        "mcp_server_id"
+      ],
+      "writes": [
+        "s|col|public.tools.mcp_server_id",
+        "n|col|public.tools.mcp_server_id",
+        "e|col|public.tools.mcp_server_id"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tools",
+        "input_schema"
+      ],
+      "writes": [
+        "s|colprop|public.tools.input_schema.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|col|public.tools.input_schema"
+      ],
+      "sqlHash": "213e68cbfe6c3064"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tools",
+        "endpoint"
+      ],
+      "writes": [
+        "s|colprop|public.tools.endpoint.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|col|public.tools.endpoint"
+      ],
+      "sqlHash": "febe9e117c4d1893"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tools",
+        "risk_level"
+      ],
+      "writes": [
+        "s|colprop|public.tools.risk_level.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|col|public.tools.risk_level"
+      ],
+      "sqlHash": "6c9bb08837388736"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mcp_servers",
+        "mcp_servers_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.mcp_servers_name_idx",
+        "n|idx|public.mcp_servers_name_idx",
+        "e|idx|public.mcp_servers_name_idx",
+        "n|rel|public.mcp_servers_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.mcp_servers",
+        "n|sch|public",
+        "n|col|public.mcp_servers.business_id",
+        "n|col|public.mcp_servers.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mcp_servers"
+      ],
+      "writes": [
+        "s|fk|public.mcp_servers.mcp_servers_business_id_businesses_id_fkey",
+        "n|fk|public.mcp_servers.mcp_servers_business_id_businesses_id_fkey",
+        "e|fk|public.mcp_servers.mcp_servers_business_id_businesses_id_fkey",
+        "n|con|public.mcp_servers.mcp_servers_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mcp_servers",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.mcp_servers.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tools"
+      ],
+      "writes": [
+        "s|fk|public.tools.tools_mcp_server_id_mcp_servers_id_fkey",
+        "n|fk|public.tools.tools_mcp_server_id_mcp_servers_id_fkey",
+        "e|fk|public.tools.tools_mcp_server_id_mcp_servers_id_fkey",
+        "n|con|public.tools.tools_mcp_server_id_mcp_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|tbl|public.mcp_servers",
+        "n|sch|public",
+        "n|col|public.tools.mcp_server_id",
+        "n|col|public.mcp_servers.id",
+        "e|uniqueness|public.mcp_servers.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tools"
+      ],
+      "writes": [
+        "s|ck|public.tools.tools_source_check",
+        "n|ck|public.tools.tools_source_check",
+        "e|ck|public.tools.tools_source_check",
+        "n|con|public.tools.tools_source_check"
+      ],
+      "reads": [
+        "n|tbl|public.tools",
+        "n|sch|public",
+        "n|col|public.tools.source",
+        "n|col|public.tools.mcp_server_id",
+        "n|col|public.tools.endpoint",
+        "n|col|public.tools.input_schema",
+        "n|col|public.tools.risk_level",
+        "n|col|public.tools.credentials"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mcp_servers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "credentials",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "credential_header_names",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "synced_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tools",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'http'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tools",
+        "name": "mcp_server_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "mcp_servers_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "mcp_servers_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tools",
+        "name": "tools_mcp_server_id_mcp_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "mcp_server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mcp_servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mcp_servers",
+        "name": "mcp_servers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tools",
+        "name": "tools_source_check",
+        "value": "(\"source\" = 'http' and \"mcp_server_id\" is null and \"endpoint\" is not null and \"input_schema\" is not null and \"risk_level\" is not null) or (\"source\" = 'mcp' and \"mcp_server_id\" is not null and \"endpoint\" is null and \"credentials\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tools\",\"input_schema\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tools\",\"endpoint\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tools\",\"risk_level\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

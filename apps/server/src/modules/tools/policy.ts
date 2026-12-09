@@ -3,6 +3,7 @@ import { BlockList, isIP } from "node:net";
 
 import type { Tool } from "@tuntas/contracts";
 import { toolInputSchemaSchema } from "@tuntas/contracts";
+import { TOOL_RISK_LEVELS } from "@tuntas/db";
 import type {
   AgentRunId,
   SelectTool,
@@ -212,8 +213,8 @@ export const toToolView = (tool: SelectTool): Tool => ({
   name: tool.name,
   description: tool.description,
   inputSchema: toolInputSchemaSchema.parse(tool.inputSchema),
-  endpoint: tool.endpoint,
-  riskLevel: tool.riskLevel,
+  endpoint: z.url().parse(tool.endpoint),
+  riskLevel: z.enum(TOOL_RISK_LEVELS).parse(tool.riskLevel),
   requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
   credentialHeaderNames: tool.credentialHeaderNames,
   offeredTo: offeredTo(tool),

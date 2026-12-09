@@ -64,7 +64,9 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
 
-**Tool**: An HTTP endpoint a **Business** registers so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function
+**Tool**: An HTTP endpoint a **Business** registers, or a tool from its **MCP server**, so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function
+
+**MCP server**: A **Business**'s own server that lists **Tools** over the Model Context Protocol. Tuntas stores a snapshot of its tools, refreshed by a Business admin; a tool from it isn't offered to the AI until it has a **Risk level**.
 
 **Risk level**: What a **Tool** may do without a person: read, safe write (a low-risk, reversible write on the **Customer**'s own data), or needs approval. The AI calls read and safe-write Tools on its own; calling a needs-approval Tool only proposes the call, which opens an **Approval**.
 
