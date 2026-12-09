@@ -8,6 +8,8 @@ export const AGENT_RUN_TIMEOUT_MS = 60_000;
 
 export const AI_UNAVAILABLE_REASON = "AI unavailable";
 
+export const DECISION_TOOL = "send-decision";
+
 const escalationHandoffSchema = aiHandoffSummarySchema.extend({
   urgency: ticketUrgencySchema.describe(
     "high when the customer is losing money or access right now, or something is due today; low when nothing is time-sensitive; normal otherwise"

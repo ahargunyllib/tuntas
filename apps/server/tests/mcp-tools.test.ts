@@ -26,7 +26,11 @@ import {
   findRunnableTool,
   registerTool,
 } from "../src/modules/tools/service.ts";
-import { modelCallingToolThen, REPLY } from "./fake-model.ts";
+import {
+  businessToolsOffered,
+  modelCallingToolThen,
+  REPLY,
+} from "./fake-model.ts";
 import { createHarness } from "./harness.ts";
 import { startStubMcpServer } from "./stub-mcp-server.ts";
 import type { StubMcpTool } from "./stub-mcp-server.ts";
@@ -193,7 +197,7 @@ describe("tools from a Business's MCP server", () => {
       signal()
     );
 
-    expect(model.doGenerateCalls[0]?.tools ?? []).toStrictEqual([]);
+    expect(businessToolsOffered(model)).toStrictEqual([]);
     expect(stub.calls).toStrictEqual([]);
   });
 

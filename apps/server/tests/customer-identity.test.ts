@@ -20,7 +20,11 @@ import { runConversation } from "../src/modules/agent-runs/service.ts";
 import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
 import { saveIdentityEndpoint } from "../src/modules/identity/service.ts";
 import { registerTool } from "../src/modules/tools/service.ts";
-import { modelCallingToolThen, REPLY } from "./fake-model.ts";
+import {
+  businessToolsOffered,
+  modelCallingToolThen,
+  REPLY,
+} from "./fake-model.ts";
 import { createHarness } from "./harness.ts";
 import { startStubToolServer } from "./stub-tool-server.ts";
 
@@ -269,7 +273,7 @@ describe("Customer identity", () => {
       const model = await runWithOrderTool(stub, null);
 
       expect(stub.received).toStrictEqual([]);
-      expect(model.doGenerateCalls[0]?.tools ?? []).toStrictEqual([]);
+      expect(businessToolsOffered(model)).toStrictEqual([]);
       expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain(
         "lihat_status_pesanan: Melihat status pesanan"
       );

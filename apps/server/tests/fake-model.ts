@@ -1,6 +1,7 @@
 import { MockLanguageModelV4 } from "ai/test";
 import type { z } from "zod";
 
+import { DECISION_TOOL } from "../src/modules/agent-runs/policy.ts";
 import type { modelDecisionSchema } from "../src/modules/agent-runs/policy.ts";
 
 export type FakeModel = MockLanguageModelV4;
@@ -52,10 +53,44 @@ export const modelAnsweringInvalidly = () =>
     doGenerate: billed(generated("Pesanan dikirim besok.")),
   });
 
+type ToolInput = Record<string, string | number | boolean>;
+
+export interface ScriptedToolCall {
+  toolName: string;
+  input: ToolInput | ModelDecision;
+}
+
+export const toolCallsStep = (calls: ScriptedToolCall[]): GenerateResult => ({
+  ...generated(""),
+  content: calls.map(({ toolName, input }, index) => ({
+    type: "tool-call",
+    toolCallId: `call_${index}_${toolName}`,
+    toolName,
+    input: JSON.stringify(input),
+  })),
+  finishReason: { unified: "tool-calls", raw: "tool_calls" },
+});
+
+const toolCallStep = (toolName: string, input: ToolInput) =>
+  toolCallsStep([{ toolName, input }]);
+
+export const businessToolsOffered = (model: FakeModel) =>
+  (model.doGenerateCalls[0]?.tools ?? [])
+    .map(({ name }) => name)
+    .filter((name) => name !== DECISION_TOOL);
+
+export const decisionCall = (decision: ModelDecision): ScriptedToolCall => ({
+  toolName: DECISION_TOOL,
+  input: decision,
+});
+
+export const decisionStep = (decision: ModelDecision) =>
+  toolCallsStep([decisionCall(decision)]);
+
 export const modelAnswering = (decision: ModelDecision) =>
   new MockLanguageModelV4({
     modelId: "fake/decider",
-    doGenerate: billed(generated(JSON.stringify(decision))),
+    doGenerate: billed(decisionStep(decision)),
   });
 
 export const modelAnsweringAfter = (
@@ -67,8 +102,14 @@ export const modelAnsweringAfter = (
     doGenerate: async () => {
       await meanwhile();
 
-      return generated(JSON.stringify(decision));
+      return decisionStep(decision);
     },
+  });
+
+export const modelStepping = (stepResults: GenerateResult[]) =>
+  new MockLanguageModelV4({
+    modelId: "fake/stepper",
+    doGenerate: stepResults.map(billed),
   });
 
 export const failingModelAfter = (meanwhile: () => Promise<void>) =>
@@ -125,22 +166,6 @@ export const ESCALATION = {
   },
 } satisfies ModelDecision;
 
-const toolCallStep = (
-  toolName: string,
-  input: Record<string, string | number | boolean>
-): GenerateResult => ({
-  ...generated(""),
-  content: [
-    {
-      type: "tool-call",
-      toolCallId: `call_${toolName}`,
-      toolName,
-      input: JSON.stringify(input),
-    },
-  ],
-  finishReason: { unified: "tool-calls", raw: "tool_calls" },
-});
-
 export const modelCallingToolThenHanging = (
   toolName: string,
   input: Record<string, string | number | boolean>
@@ -180,9 +205,7 @@ export const modelCallingToolThen = (
 
       return await Promise.resolve(
         billed(
-          calls === 1
-            ? toolCallStep(toolName, input)
-            : generated(JSON.stringify(decision))
+          calls === 1 ? toolCallStep(toolName, input) : decisionStep(decision)
         )
       );
     },

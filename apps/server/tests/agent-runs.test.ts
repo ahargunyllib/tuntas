@@ -738,8 +738,7 @@ describe(runConversation, () => {
         model: "fake/decider",
         ...FAKE_USAGE,
         costUsd: FAKE_COST_USD,
-        error:
-          "InvalidDecision: No object generated: could not parse the response.",
+        error: "InvalidDecision: Ended without a valid send-decision call",
       },
     ]);
 
