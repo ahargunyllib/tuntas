@@ -37,10 +37,23 @@ const KnowledgeDocumentFormContainer = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-title">{document.title}</h1>
-          <div>
+          <div className="text-small text-muted-foreground flex flex-wrap items-center gap-2">
             <Badge variant="muted">
               {KNOWLEDGE_ORIGIN_TITLES[document.origin]}
             </Badge>
+            {document.sourceUrl === null ? null : (
+              <a
+                className="break-all underline-offset-4 hover:underline"
+                href={document.sourceUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                {document.sourceUrl}
+              </a>
+            )}
+            {document.fileName === null ? null : (
+              <span className="font-mono">{document.fileName}</span>
+            )}
           </div>
         </div>
         <RemoveKnowledgeButton

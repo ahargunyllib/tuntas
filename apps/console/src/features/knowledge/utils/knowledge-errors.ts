@@ -30,6 +30,13 @@ export const knowledgeSaveErrorMessage = (failure: Error) => {
       return "This document was removed. Copy your text, then add it as a new document.";
     }
 
+    case "KNOWLEDGE_SOURCE_NOT_ALLOWED":
+    case "KNOWLEDGE_SOURCE_UNREACHABLE":
+    case "KNOWLEDGE_SOURCE_UNSUPPORTED":
+    case "KNOWLEDGE_SOURCE_EMPTY": {
+      return `${failure.message}.`.replace(/\.\.$/u, ".");
+    }
+
     case "QA_ENTRY_NOT_FOUND": {
       return "This Q&A entry was removed. Copy your text, then add it as a new entry.";
     }

@@ -8,6 +8,7 @@ import {
 } from "@tuntas/contracts";
 import type {
   ConversationSummary,
+  KnowledgeDocument,
   McpServer,
   McpTool,
   Ticket,
@@ -105,6 +106,12 @@ export const createMockRouter = () => {
       (sum, { question, answer }) => sum + question.length + answer.length,
       0
     );
+
+  const addKnowledgeDocument = (document: KnowledgeDocument) => {
+    knowledgeDocuments = [...knowledgeDocuments, document];
+
+    return document;
+  };
 
   const findQaEntry = (qaEntryId: string) =>
     qaEntries.find((entry) => entry.qaEntryId === qaEntryId);
@@ -233,6 +240,40 @@ export const createMockRouter = () => {
           knowledgeDocuments = knowledgeDocuments.filter(
             ({ knowledgeDocumentId }) =>
               knowledgeDocumentId !== input.knowledgeDocumentId
+          );
+        }),
+        importUrl: os.console.knowledge.importUrl.handler(({ input }) => {
+          const url = new URL(input.url);
+
+          return addKnowledgeDocument(
+            toMockKnowledgeDocument({
+              knowledgeDocumentId: knowledgeDocumentIdSchema.parse(
+                `kdoc_mock${crypto.randomUUID()}`
+              ),
+              title: url.hostname,
+              body: `## ${url.pathname}\n\nThe mock server doesn't fetch pages. This stands in for the text of ${url.href}.`,
+              origin: "url",
+              sourceUrl: url.href,
+              updatedAt: new Date().toISOString(),
+            })
+          );
+        }),
+        upload: os.console.knowledge.upload.handler(async ({ input }) => {
+          const text = await input.file.text();
+
+          return addKnowledgeDocument(
+            toMockKnowledgeDocument({
+              knowledgeDocumentId: knowledgeDocumentIdSchema.parse(
+                `kdoc_mock${crypto.randomUUID()}`
+              ),
+              title: input.file.name,
+              body: input.file.name.endsWith(".pdf")
+                ? "The mock server doesn't read PDFs."
+                : text.trim(),
+              origin: "upload",
+              fileName: input.file.name,
+              updatedAt: new Date().toISOString(),
+            })
           );
         }),
       },

@@ -17,12 +17,16 @@ export const knowledgeDocumentIdSchema = z
   .min(1)
   .brand<"KnowledgeDocumentId">();
 
-const knowledgeOriginSchema = z.enum(["manual"]);
+const knowledgeOriginSchema = z.enum(["manual", "url", "upload"]);
+
+export const MAX_KNOWLEDGE_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 const knowledgeDocumentSummarySchema = z.object({
   knowledgeDocumentId: knowledgeDocumentIdSchema,
   title: z.string().min(1),
   origin: knowledgeOriginSchema,
+  sourceUrl: z.url().nullable(),
+  fileName: z.string().min(1).nullable(),
   characters: z.int().nonnegative(),
   sections: z.array(z.string().min(1)),
   updatedAt: z.iso.datetime(),
@@ -62,6 +66,12 @@ const knowledgeLimitReachedError = {
     limit: z.int().positive(),
     characters: z.int().nonnegative(),
   }),
+} as const;
+
+const knowledgeImportErrors = {
+  KNOWLEDGE_SOURCE_UNSUPPORTED: { status: 415 },
+  KNOWLEDGE_SOURCE_EMPTY: { status: 422 },
+  KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError,
 } as const;
 
 const agentRunSourceSchema = z.discriminatedUnion("kind", [
@@ -324,6 +334,18 @@ export const consoleProcedures = {
     remove: consoleProcedure
       .errors({ KNOWLEDGE_DOCUMENT_NOT_FOUND: { status: 404 } })
       .input(z.object({ knowledgeDocumentId: knowledgeDocumentIdSchema })),
+    importUrl: consoleProcedure
+      .errors({
+        ...knowledgeImportErrors,
+        KNOWLEDGE_SOURCE_NOT_ALLOWED: { status: 400 },
+        KNOWLEDGE_SOURCE_UNREACHABLE: { status: 502 },
+      })
+      .input(z.object({ url: z.url({ protocol: /^https?$/u }) }))
+      .output(knowledgeDocumentSchema),
+    upload: consoleProcedure
+      .errors(knowledgeImportErrors)
+      .input(z.object({ file: z.file().max(MAX_KNOWLEDGE_UPLOAD_BYTES) }))
+      .output(knowledgeDocumentSchema),
   },
   qaEntries: {
     create: consoleProcedure

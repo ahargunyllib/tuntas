@@ -9,6 +9,8 @@ import {
   editKnowledgeDocument,
   editQaEntry,
   getKnowledgeDocument,
+  importKnowledgeFromFile,
+  importKnowledgeFromUrl,
   listKnowledge,
   removeKnowledgeDocument,
   removeQaEntry,
@@ -162,6 +164,89 @@ export const consoleRouter = {
               errors.KNOWLEDGE_DOCUMENT_NOT_FOUND(),
           });
         }
+      }),
+    importUrl: consoleOs.knowledge.importUrl
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors, signal }) => {
+        const url = new URL(input.url);
+        context.log.set({
+          knowledgeImport: { kind: "url", host: url.hostname },
+        });
+
+        const imported = await importKnowledgeFromUrl(
+          context.db,
+          context.tools.http,
+          context.business.id,
+          input.url,
+          signal ?? new AbortController().signal
+        );
+
+        if (imported.isErr()) {
+          context.log.set({
+            knowledgeImport: { failure: imported.error._tag },
+          });
+
+          throw imported.error.match({
+            KnowledgeSourceNotAllowed: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_NOT_ALLOWED({ message }),
+            KnowledgeSourceUnreachable: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_UNREACHABLE({ message }),
+            KnowledgeSourceUnsupported: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_UNSUPPORTED({ message }),
+            KnowledgeSourceEmpty: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_EMPTY({ message }),
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        context.log.set({
+          knowledgeDocument: {
+            id: imported.value.id,
+            origin: imported.value.origin,
+            length: imported.value.body.length,
+          },
+        });
+
+        return toKnowledgeDocument(imported.value);
+      }),
+    upload: consoleOs.knowledge.upload
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          knowledgeImport: { kind: "upload", bytes: input.file.size },
+        });
+
+        const imported = await importKnowledgeFromFile(
+          context.db,
+          context.business.id,
+          input.file
+        );
+
+        if (imported.isErr()) {
+          context.log.set({
+            knowledgeImport: { failure: imported.error._tag },
+          });
+
+          throw imported.error.match({
+            KnowledgeSourceUnsupported: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_UNSUPPORTED({ message }),
+            KnowledgeSourceEmpty: ({ message }) =>
+              errors.KNOWLEDGE_SOURCE_EMPTY({ message }),
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        context.log.set({
+          knowledgeDocument: {
+            id: imported.value.id,
+            origin: imported.value.origin,
+            length: imported.value.body.length,
+          },
+        });
+
+        return toKnowledgeDocument(imported.value);
       }),
   },
   qaEntries: {

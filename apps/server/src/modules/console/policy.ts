@@ -38,6 +38,8 @@ export const toKnowledgeDocumentSummary = (
   knowledgeDocumentId: document.id,
   title: document.title,
   origin: document.origin,
+  sourceUrl: document.sourceUrl,
+  fileName: document.fileName,
   characters: document.body.length,
   sections: sectionsOf(document.body),
   updatedAt: document.updatedAt.toISOString(),

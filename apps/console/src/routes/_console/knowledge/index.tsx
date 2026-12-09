@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 
 import { CustomerTextsContainer } from "@/features/customer-texts/containers/customer-texts-container";
+import { ImportKnowledgeContainer } from "@/features/knowledge/containers/import-knowledge-container";
 import { KnowledgeDocumentsContainer } from "@/features/knowledge/containers/knowledge-documents-container";
 import { QaEntriesContainer } from "@/features/knowledge/containers/qa-entries-container";
 import { Button } from "@/shared/components/ui/button";
@@ -16,10 +17,13 @@ const KnowledgePage = () => (
           and names the one it used.
         </p>
       </div>
-      <Button render={<Link to="/knowledge/new" />}>
-        <PlusIcon data-icon="inline-start" />
-        New document
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <ImportKnowledgeContainer />
+        <Button render={<Link to="/knowledge/new" />}>
+          <PlusIcon data-icon="inline-start" />
+          New document
+        </Button>
+      </div>
     </div>
     <KnowledgeDocumentsContainer />
     <QaEntriesContainer />
