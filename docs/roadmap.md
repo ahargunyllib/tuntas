@@ -48,7 +48,7 @@ One Knowledge document in the prompt is enough until the scenario report shows o
 - #108 Order the Queue by urgency
 - #109 Remind Operators about Tickets left Open
 - #110 Let an Operator assign a Ticket to another Operator
-- #111 Let Operators rate AI replies
+- #111 Let Business admins rate AI replies
 - #112 Ask Customers to rate the support when a Conversation ends
 - #113 Show metrics from Events in the console
 
