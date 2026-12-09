@@ -9,11 +9,13 @@ import {
   editKnowledgeDocument,
   editQaEntry,
   getKnowledgeDocument,
+  getOnboarding,
   importKnowledgeFromFile,
   importKnowledgeFromUrl,
   listKnowledge,
   removeKnowledgeDocument,
   removeQaEntry,
+  saveOnboarding,
 } from "../knowledge/service.ts";
 import { toMcpServerView, toMcpToolView } from "../mcp/policy.ts";
 import {
@@ -247,6 +249,48 @@ export const consoleRouter = {
         });
 
         return toKnowledgeDocument(imported.value);
+      }),
+  },
+  onboarding: {
+    get: consoleOs.onboarding.get
+      .use(consoleBusiness)
+      .handler(async ({ context }) => {
+        const onboarding = await getOnboarding(context.db, context.business.id);
+
+        context.log.set({
+          onboarding: { answered: Object.keys(onboarding.answers).length },
+        });
+
+        return onboarding;
+      }),
+    save: consoleOs.onboarding.save
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const saved = await saveOnboarding(
+          context.db,
+          context.business.id,
+          input
+        );
+
+        if (saved.isErr()) {
+          throw saved.error.match({
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        context.log.set({
+          knowledgeDocument: {
+            id: saved.value.id,
+            origin: saved.value.origin,
+            length: saved.value.body.length,
+          },
+          onboarding: {
+            answered: Object.keys(saved.value.onboardingAnswers ?? {}).length,
+          },
+        });
+
+        return toKnowledgeDocument(saved.value);
       }),
   },
   qaEntries: {

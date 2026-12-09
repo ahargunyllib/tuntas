@@ -43,6 +43,14 @@ export const findKnowledgeDocument = async (
     where: { id: documentId, businessId },
   });
 
+export const findOnboardingDocument = async (
+  db: Executor,
+  businessId: BusinessId
+) =>
+  await db.query.knowledgeDocumentsTable.findFirst({
+    where: { businessId, origin: "onboarding" },
+  });
+
 export const insertKnowledgeDocument = async (
   db: Executor,
   document: InsertKnowledgeDocument
@@ -59,7 +67,7 @@ export const updateKnowledgeDocument = async (
   db: Executor,
   businessId: BusinessId,
   documentId: KnowledgeDocumentId,
-  changes: Pick<InsertKnowledgeDocument, "title" | "body">
+  changes: Pick<InsertKnowledgeDocument, "title" | "body" | "onboardingAnswers">
 ) => {
   const [updated] = await db
     .update(knowledgeDocumentsTable)

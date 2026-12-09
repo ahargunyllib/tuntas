@@ -220,4 +220,64 @@ describe("the console's knowledge", () => {
       ).rejects.toMatchObject({ code: "QA_ENTRY_NOT_FOUND" });
     });
   });
+
+  describe("guided onboarding", () => {
+    it("turns the answers into one Business basics document and opens with them again", async () => {
+      const { client } = await createBusiness();
+
+      await expect(client.console.onboarding.get()).resolves.toStrictEqual({
+        answers: {},
+        knowledgeDocumentId: null,
+      });
+
+      const saved = await client.console.onboarding.save({
+        openingHours: "Monday to Friday, 09:00 to 17:00 WIB.",
+        contact: " hello@rumahrapi.example ",
+        delivery: "   ",
+      });
+
+      expect(saved).toMatchObject({
+        title: "Business basics",
+        origin: "onboarding",
+        body: "## Opening hours\n\nMonday to Friday, 09:00 to 17:00 WIB.\n\n## Contact\n\nhello@rumahrapi.example",
+        sections: ["Opening hours", "Contact"],
+      });
+      await expect(client.console.onboarding.get()).resolves.toStrictEqual({
+        answers: {
+          openingHours: "Monday to Friday, 09:00 to 17:00 WIB.",
+          contact: "hello@rumahrapi.example",
+        },
+        knowledgeDocumentId: saved.knowledgeDocumentId,
+      });
+    });
+
+    it("replaces its document when the answers are sent again", async () => {
+      const { client } = await createBusiness();
+
+      const first = await client.console.onboarding.save({
+        payment: "Bank transfer.",
+      });
+
+      const second = await client.console.onboarding.save({
+        payment: "Bank transfer and QRIS.",
+      });
+
+      expect(second).toMatchObject({
+        knowledgeDocumentId: first.knowledgeDocumentId,
+        body: "## Payment\n\nBank transfer and QRIS.",
+      });
+
+      const { documents } = await client.console.knowledge.list();
+
+      expect(documents).toHaveLength(1);
+    });
+
+    it("refuses answers that are all blank", async () => {
+      const { client } = await createBusiness();
+
+      await expect(
+        client.console.onboarding.save({ contact: "  " })
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+  });
 });

@@ -10,6 +10,7 @@ import type {
   ConversationSummary,
   KnowledgeDocument,
   McpServer,
+  OnboardingAnswers,
   McpTool,
   Ticket,
   Tool,
@@ -88,6 +89,7 @@ const notImplemented = () => {
 export const createMockRouter = () => {
   let knowledgeDocuments = seedKnowledgeDocuments();
   let qaEntries = seedQaEntries();
+  let onboardingAnswers: OnboardingAnswers = {};
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
   const tickets = seedTickets();
@@ -275,6 +277,50 @@ export const createMockRouter = () => {
               updatedAt: new Date().toISOString(),
             })
           );
+        }),
+      },
+      onboarding: {
+        get: os.console.onboarding.get.handler(() => {
+          const document = knowledgeDocuments.find(
+            ({ origin }) => origin === "onboarding"
+          );
+
+          return {
+            answers: onboardingAnswers,
+            knowledgeDocumentId: document?.knowledgeDocumentId ?? null,
+          };
+        }),
+        save: os.console.onboarding.save.handler(({ input }) => {
+          onboardingAnswers = Object.fromEntries(
+            Object.entries(input).filter(([, answer]) => answer !== "")
+          );
+
+          const current = knowledgeDocuments.find(
+            ({ origin }) => origin === "onboarding"
+          );
+
+          const document = toMockKnowledgeDocument({
+            knowledgeDocumentId:
+              current?.knowledgeDocumentId ??
+              knowledgeDocumentIdSchema.parse(
+                `kdoc_mock${crypto.randomUUID()}`
+              ),
+            title: "Business basics",
+            origin: "onboarding",
+            body: Object.entries(onboardingAnswers)
+              .map(([question, answer]) => `## ${question}\n\n${answer}`)
+              .join("\n\n"),
+            updatedAt: new Date().toISOString(),
+          });
+
+          knowledgeDocuments = [
+            ...knowledgeDocuments.filter(
+              ({ origin }) => origin !== "onboarding"
+            ),
+            document,
+          ];
+
+          return document;
         }),
       },
       qaEntries: {
