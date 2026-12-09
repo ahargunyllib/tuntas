@@ -226,6 +226,7 @@ export const createFakeServer = ({
       conversations: {
         list: os.console.conversations.list.handler(notImplemented),
         get: os.console.conversations.get.handler(notImplemented),
+        rateReply: os.console.conversations.rateReply.handler(notImplemented),
       },
       tickets: {
         queue: os.console.tickets.queue.handler(notImplemented),

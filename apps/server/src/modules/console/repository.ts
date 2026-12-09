@@ -1,5 +1,6 @@
 import {
   agentRunsTable,
+  aiReplyRatingsTable,
   businessesTable,
   conversationsTable,
   customersTable,
@@ -128,10 +129,17 @@ export const listMessages = async (
       operatorName: operatorsTable.displayName,
       decision: agentRunsTable.decision,
       sources: agentRunsTable.sources,
+      rating: aiReplyRatingsTable.rating,
+      correction: aiReplyRatingsTable.correction,
+      ratedAt: aiReplyRatingsTable.updatedAt,
     })
     .from(messagesTable)
     .leftJoin(operatorsTable, eq(operatorsTable.id, messagesTable.operatorId))
     .leftJoin(agentRunsTable, eq(agentRunsTable.messageId, messagesTable.id))
+    .leftJoin(
+      aiReplyRatingsTable,
+      eq(aiReplyRatingsTable.messageId, messagesTable.id)
+    )
     .where(eq(messagesTable.conversationId, conversationId))
     .orderBy(asc(messagesTable.createdAt), asc(messagesTable.id));
 

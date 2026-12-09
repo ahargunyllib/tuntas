@@ -181,12 +181,19 @@ const agentRunSchema = z.object({
   sources: z.array(agentRunSourceSchema),
 });
 
+const aiReplyRatingSchema = z.object({
+  rating: z.enum(["good", "bad"]),
+  correction: z.string().min(1).nullable(),
+  ratedAt: z.iso.datetime(),
+});
+
 const conversationMessageSchema = z.discriminatedUnion("author", [
   z.object({ ...messageFields, author: z.literal("customer") }),
   z.object({
     ...messageFields,
     author: z.literal("ai"),
     agentRun: agentRunSchema,
+    rating: aiReplyRatingSchema.nullable(),
   }),
   z.object({
     ...messageFields,
@@ -445,6 +452,22 @@ export const consoleProcedures = {
       .errors({ CONVERSATION_NOT_FOUND: { status: 404 } })
       .input(z.object({ conversationId: conversationIdSchema }))
       .output(conversationSchema),
+    rateReply: consoleProcedure
+      .errors({ AI_REPLY_NOT_FOUND: { status: 404 } })
+      .input(
+        z.object({
+          messageId: messageIdSchema,
+          rating: aiReplyRatingSchema.shape.rating,
+          correction: z
+            .string()
+            .trim()
+            .min(1)
+            .max(2000)
+            .nullable()
+            .default(null),
+        })
+      )
+      .output(aiReplyRatingSchema),
   },
   tools: {
     list: consoleProcedure.output(z.array(toolSchema)),
@@ -508,6 +531,8 @@ export const consoleProcedures = {
       .output(ticketSchema),
   },
 };
+
+export type AiReplyRating = z.infer<typeof aiReplyRatingSchema>;
 
 export type Knowledge = z.infer<typeof knowledgeSchema>;
 

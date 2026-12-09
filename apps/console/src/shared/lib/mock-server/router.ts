@@ -435,6 +435,7 @@ export const createMockRouter = () => {
                 : null,
           };
         }),
+        rateReply: os.console.conversations.rateReply.handler(notImplemented),
         get: os.console.conversations.get.handler(({ input, errors }) => {
           const found = conversations.find(
             (candidate) => candidate.conversationId === input.conversationId

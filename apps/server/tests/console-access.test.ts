@@ -3,6 +3,7 @@ import { traverseContractProcedures } from "@orpc/server";
 import {
   contract,
   conversationIdSchema,
+  messageIdSchema,
   knowledgeDocumentIdSchema,
   knowledgeWarningIdSchema,
   mcpServerIdSchema,
@@ -118,6 +119,12 @@ const consoleCalls = (client: ServerClient) => ({
   "conversations.get": async () => {
     await client.console.conversations.get({
       conversationId: conversationIdSchema.parse("cnv_missing"),
+    });
+  },
+  "conversations.rateReply": async () => {
+    await client.console.conversations.rateReply({
+      messageId: messageIdSchema.parse("msg_missing"),
+      rating: "good",
     });
   },
   "tools.list": async () => {

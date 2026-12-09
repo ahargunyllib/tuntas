@@ -174,7 +174,7 @@ An escalation is useful when the AI lacks the capability or authority, or the is
 ## 8. Trust and evaluation
 
 - Operators can see which sources and tools the AI used, why it answered, asked, or escalated, and what it proposed and who approved it.
-- Operators rate AI replies. A rating with a correction can become a custom Q&A entry.
+- Business admins rate AI replies in the web app, where every conversation shows, including the ones the AI handled alone. A rating with a correction can become a custom Q&A entry.
 - Customers rate how helpful the support was when a conversation or ticket ends.
 - Every lifecycle event is logged (AI-resolved, escalated, approved, rejected, reopened, auto-resolved). Metrics come from these events, for example the share of conversations resolved without escalation and the reopen rate.
 - Each simulated business has a set of test scenarios with expected outcomes, which are run to check AI behavior after changes.

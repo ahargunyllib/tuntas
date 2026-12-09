@@ -72,6 +72,7 @@ const fromAi = (
   body,
   sentAt: minutesAgo(minutes),
   agentRun: { decision: "reply", sources: guideSections(sources) },
+  rating: null,
 });
 
 const escalationFromAi = (
@@ -83,6 +84,7 @@ const escalationFromAi = (
   body: "I've passed this to our support team with everything you told me. Someone will reply here soon.",
   sentAt: minutesAgo(minutes),
   agentRun: { decision: "escalate", sources: guideSections(sources) },
+  rating: null,
 });
 
 const fromOperator = (
