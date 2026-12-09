@@ -43,6 +43,21 @@ export const formatReport = (report: EvaluationReport) => {
     `Total: ${report.total.passed}/${report.total.scenarios} scenarios passed, ${usd(report.total.costUsd)}, median ${seconds(report.total.medianDurationMs)}, p95 ${seconds(report.total.p95DurationMs)}`
   );
 
+  const categories = Map.groupBy(
+    report.scenarios.flatMap(({ runs }) =>
+      runs.flatMap(({ category }) => (category === null ? [] : [category]))
+    ),
+    (category) => category
+  );
+
+  if (categories.size > 0) {
+    lines.push(
+      `Escalations by category: ${[...categories]
+        .map(([category, runs]) => `${category} ${runs.length}`)
+        .join(", ")}`
+    );
+  }
+
   const check = report.knowledgeCheck;
 
   if (check !== undefined) {

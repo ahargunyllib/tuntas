@@ -9,6 +9,7 @@ import type {
   AgentRunId,
   ConversationId,
   DB,
+  ESCALATION_CATEGORIES,
   HandoffSummary,
   InsertAgentRun,
   SelectConversation,
@@ -250,11 +251,16 @@ export const sendToCustomer = async (
   return message.id;
 };
 
+export interface NewTicket {
+  urgency: (typeof TICKET_URGENCIES)[number];
+  category: (typeof ESCALATION_CATEGORIES)[number];
+  handoffSummary: HandoffSummary;
+}
+
 export const openTicket = async (
   tx: Transaction,
   conversation: SelectConversation,
-  urgency: (typeof TICKET_URGENCIES)[number],
-  handoffSummary: HandoffSummary
+  { urgency, category, handoffSummary }: NewTicket
 ) => {
   const [business] = await tx
     .update(businessesTable)
@@ -285,6 +291,7 @@ export const openTicket = async (
       conversationId: conversation.id,
       number: business.lastTicketNumber,
       urgency,
+      escalationCategory: category,
       handoffSummary,
       previousTicketId: previous?.id,
     })

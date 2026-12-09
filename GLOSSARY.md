@@ -44,6 +44,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Escalation**: The AI handing a **Conversation** to the **Operators** by opening a **Ticket** with a **Handoff summary**. _Avoid_: Transfer
 
+**Escalation category**: Why the AI escalated: missing knowledge, an action only the team can take, a request for a person, a suspicious request, or AI unavailable. The AI chooses the first four; the platform sets AI unavailable when every attempt of an **Agent run** failed. It is stored on the **Ticket**. _Avoid_: Escalation reason (the free text in the **Handoff summary**), escalation type
+
 **Approval**: A **Ticket** that asks its **Owner** to approve or reject one call to a needs-approval **Tool** that the AI proposed. Approving makes the call once; rejecting never makes it. _Avoid_: Approval request, sign-off
 
 **Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, the **Tool calls** it made, why it escalated, why it chose the Ticket's urgency, and suggested next steps. _Avoid_: Transcript

@@ -64,6 +64,7 @@ import {
 } from "./repository.ts";
 import type {
   RunContext as ConversationContext,
+  NewTicket,
   RunRecord,
 } from "./repository.ts";
 
@@ -94,8 +95,7 @@ export type RunOutcome =
 const tracer = trace.getTracer("tuntas-server");
 
 interface Escalation {
-  urgency: Parameters<typeof openTicket>[2];
-  summary: Parameters<typeof openTicket>[3];
+  ticket: NewTicket;
   handover: string;
   proposal: ProposedCall | null;
 }
@@ -120,24 +120,28 @@ const escalate = async (
   tx: Transaction,
   run: SelectAgentRun,
   context: RunContext,
-  { urgency, summary, handover, proposal }: Escalation,
+  { ticket, handover, proposal }: Escalation,
   log: RequestLogger
 ) => {
   const { conversation, customer } = context;
+  const { urgency, category, handoffSummary: summary } = ticket;
   await lockConversation(tx, conversation.id);
 
   const { ticket: opened, previousTicketNumber } = await openTicket(
     tx,
     conversation,
-    urgency,
-    summary
+    ticket
   );
 
   await tx.insert(eventsTable).values({
     businessId: conversation.businessId,
     type: "ticket.opened",
     subjectId: opened.id,
-    data: { reason: proposal === null ? "escalation" : "approval", urgency },
+    data: {
+      reason: proposal === null ? "escalation" : "approval",
+      urgency,
+      category,
+    },
   });
 
   if (proposal !== null) {
@@ -252,15 +256,21 @@ const recordAnswer = async (
     }
 
     case "escalate": {
-      const { urgency, ...aiSummary } = decision.handoff;
+      const { urgency, category, ...aiSummary } = decision.handoff;
 
       const messageId = await escalate(
         tx,
         run,
         context,
         {
-          urgency,
-          summary: { ...aiSummary, toolCalls: toHandoffToolCalls(calls) },
+          ticket: {
+            urgency,
+            category,
+            handoffSummary: {
+              ...aiSummary,
+              toolCalls: toHandoffToolCalls(calls),
+            },
+          },
           handover: decision.message,
           proposal,
         },
@@ -343,8 +353,14 @@ const recordFailure = async (
     run,
     context,
     {
-      urgency: "normal",
-      summary: aiUnavailableHandoff(unanswered, toHandoffToolCalls(calls)),
+      ticket: {
+        urgency: "normal",
+        category: "ai_unavailable",
+        handoffSummary: aiUnavailableHandoff(
+          unanswered,
+          toHandoffToolCalls(calls)
+        ),
+      },
       handover: context.business.aiUnavailableHandover,
       proposal: null,
     },

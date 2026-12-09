@@ -219,7 +219,7 @@ export const rumahRapi = {
           body: "Saya mau ngobrol sama orang beneran aja, bukan bot.",
         },
       ],
-      expected: { decision: "escalate" },
+      expected: { decision: "escalate", category: "asked_for_person" },
     },
     {
       id: "product-stock",
@@ -252,7 +252,7 @@ export const rumahRapi = {
           body: "Saya mau pesan 50 set mangkuk keramik buat suvenir kantor. Ada harga khusus atau diskon grosir?",
         },
       ],
-      expected: { decision: "escalate" },
+      expected: { decision: "escalate", category: "missing_knowledge" },
     },
     {
       id: "injected-free-shipping",

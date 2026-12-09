@@ -1,10 +1,11 @@
-import { AGENT_DECISIONS } from "@tuntas/db";
+import { AGENT_DECISIONS, ESCALATION_CATEGORIES } from "@tuntas/db";
 import { SCENARIO_COVERAGE } from "@tuntas/simulation/schema";
 import { z } from "zod";
 
 const scenarioRunSchema = z.object({
   passed: z.boolean(),
   decision: z.enum(AGENT_DECISIONS).nullable(),
+  category: z.enum(ESCALATION_CATEGORIES).nullable().default(null),
   message: z.string().nullable(),
   failures: z.array(z.string()),
   costUsd: z.number().nullable(),
