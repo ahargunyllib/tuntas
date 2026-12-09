@@ -1,5 +1,5 @@
 import type { OperatorMove, OutboxCommand } from "@tuntas/contracts";
-import { ButtonStyle, ComponentType } from "discord.js";
+import { ButtonStyle, ComponentType, escapeMarkdown } from "discord.js";
 import type {
   APIActionRowComponent,
   APIButtonComponent,
@@ -16,6 +16,8 @@ type UpdateTicket = Extract<OutboxCommand, { kind: "update_ticket" }>;
 type TicketStatus = UpdateTicket["status"];
 
 type TicketUrgency = OpenTicket["urgency"];
+
+type ToolCall = OpenTicket["summary"]["toolCalls"][number];
 
 export interface CardContent {
   content: string;
@@ -53,7 +55,9 @@ export const moveOfButton = z
 const MESSAGE_CONTENT_LIMIT = 2000;
 const THREAD_NAME_LIMIT = 100;
 const EMBED_TITLE_LIMIT = 256;
-const SUMMARY_DESCRIPTION_LIMIT = 2000;
+const SUMMARY_DESCRIPTION_LIMIT = 1500;
+const TOOL_CALLS_FIELD_LIMIT = 800;
+const TOOL_CALL_RESULT_LIMIT = 150;
 const EMBED_FIELD_LIMIT = 1024;
 const EMBED_AUTHOR_LIMIT = 256;
 const EMBED_DESCRIPTION_LIMIT = 4096;
@@ -91,6 +95,24 @@ const AUTHOR_LABELS: Record<PostToTicket["author"], string> = {
 
 const truncate = (text: string, limit: number) =>
   text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+
+const TOOL_CALL_OUTCOME_LABELS: Record<ToolCall["outcome"], string> = {
+  succeeded: "Succeeded",
+  failed: "Failed",
+};
+
+const renderToolCall = ({ tool, input, outcome, result }: ToolCall) => {
+  const inputText = Object.entries(input)
+    .map(([name, value]) => `${name}: ${JSON.stringify(value)}`)
+    .join(", ");
+
+  const resultText = truncate(
+    result.replaceAll(/\s+/gu, " "),
+    TOOL_CALL_RESULT_LIMIT
+  );
+
+  return `• \`${tool}\` (${escapeMarkdown(inputText)}) · ${TOOL_CALL_OUTCOME_LABELS[outcome]}\n  ${escapeMarkdown(resultText)}`;
+};
 
 const fieldValue = (text: string) =>
   text.trim() === "" ? EMPTY_FIELD : truncate(text, EMBED_FIELD_LIMIT);
@@ -162,6 +184,8 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
     .map(({ finding, source }) => `• ${finding} (${source})`)
     .join("\n");
 
+  const toolCalls = summary.toolCalls.map(renderToolCall).join("\n");
+
   const nextSteps = summary.suggestedNextSteps
     .map((step, index) => `${index + 1}. ${step}`)
     .join("\n");
@@ -202,6 +226,14 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
                   },
                 ]),
             { name: "What the AI checked", value: fieldValue(checked) },
+            ...(toolCalls === ""
+              ? []
+              : [
+                  {
+                    name: "Tools the AI called",
+                    value: truncate(toolCalls, TOOL_CALLS_FIELD_LIMIT),
+                  },
+                ]),
             {
               name: "Why it escalated",
               value: fieldValue(summary.escalationReason),

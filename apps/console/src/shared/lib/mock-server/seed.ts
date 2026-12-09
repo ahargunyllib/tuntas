@@ -547,7 +547,21 @@ export const seedTickets = (): Ticket[] => [
         "Check the roast date of the batch shipped with this order.",
         "If it was past its roast-by date, offer a refund or a fresh bag.",
       ],
-      toolCalls: [],
+      toolCalls: [
+        {
+          tool: "get_order_status",
+          input: { orderNumber: "KN-20412" },
+          outcome: "succeeded",
+          result:
+            '{"status":"delivered","deliveredAt":"2026-12-07","items":[{"name":"Toraja Sapan 250 g","batch":"TRJ-0826"}]}',
+        },
+        {
+          tool: "get_batch_roast_date",
+          input: { batch: "TRJ-0826" },
+          outcome: "failed",
+          result: "HTTP 503: the roastery system didn't answer",
+        },
+      ],
     },
   },
   {

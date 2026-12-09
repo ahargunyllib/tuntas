@@ -23,6 +23,7 @@ import {
 
 import { InternalNotes } from "./internal-notes";
 import { TicketStatusBadge } from "./ticket-status-badge";
+import { ToolCalls } from "./tool-calls";
 import { UrgencyLabel } from "./urgency-label";
 
 const SummarySection = ({
@@ -138,6 +139,11 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
             ))}
           </ul>
         </SummarySection>
+        {ticket.handoffSummary.toolCalls.length > 0 && (
+          <SummarySection title="Tools the AI called">
+            <ToolCalls toolCalls={ticket.handoffSummary.toolCalls} />
+          </SummarySection>
+        )}
         <SummarySection title="Why the AI escalated">
           <p>{ticket.handoffSummary.escalationReason}</p>
         </SummarySection>
