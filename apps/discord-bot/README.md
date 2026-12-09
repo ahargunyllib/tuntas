@@ -5,9 +5,17 @@ The **Operator channel** adapter for Discord ([ADR-006](../../docs/adr/0006-chan
 ## What it does
 
 - **Opens a thread per Ticket.** For each `open_ticket` command, it posts a ticket card in the queue channel and starts a thread on it. The card has a status line, the **Handoff summary**, and a Claim button. The bot acks the command with the thread ID.
-- **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner. The Claim button shows only while the Ticket is Open with no Owner.
+- **Keeps the card current.** For `update_ticket`, it rewrites the card's status line and owner, with the buttons that status allows:
+
+  | Status                                | Buttons                            |
+  | ------------------------------------- | ---------------------------------- |
+  | Open, no Owner                        | Claim                              |
+  | In progress                           | Release, Wait on customer, Resolve |
+  | Waiting on customer, Resolved, Closed | none                               |
+
 - **Posts Customer and system messages** in the thread for `post_to_ticket`.
 - **Answers a Claim press.** It acknowledges the press at once, so it meets Discord's 3-second limit, and then replies only to the Operator who pressed it: "TCK-1042 is yours.", "TCK-1042 is already claimed by Ayu.", or, for a Ticket that can't be claimed, "TCK-1042 is Closed, so it can't be claimed."
+- **Answers a Release, Wait on customer, or Resolve press** the same way, through `operatorChannel.moveTicket`: "TCK-1042 is now Resolved.", "TCK-1042 is back in the queue for anyone to claim.", "TCK-1042 belongs to Rina. Only its owner can change it.", or, when the Ticket already left In progress, "TCK-1042 is Resolved, so nothing changed."
 - **Sends Operator messages to the server.** Each message in a ticket thread goes to `operatorChannel.postMessage`. The server decides who sees it, and the bot reacts to the message:
 
   | Reaction | Meaning                                            |
@@ -20,7 +28,7 @@ The bot keeps no state ([ADR-003](../../docs/adr/0003-one-app-per-process.md)). 
 
 Commands arrive one at a time through `outbox.stream`, and the bot acks each one before it gets the next. If the stream fails, the bot reconnects after 1 s, doubling the wait up to 30 s. A failed Discord call is acked as a failure. It is retryable for rate limits, server errors, and network errors, and not retryable when Discord refuses the request, such as a missing permission or a deleted thread.
 
-If the server refuses the connection key (`UNAUTHORIZED` for a wrong key, `FORBIDDEN` for a customer channel's key), that is a configuration problem, not an outage. The bot logs it once in `outbox_stream` and stops reading the outbox until it restarts with the right key. A Claim press or a thread message answered this way tells the Operator to have the bot's settings checked.
+If the server refuses the connection key (`UNAUTHORIZED` for a wrong key, `FORBIDDEN` for a customer channel's key), that is a configuration problem, not an outage. The bot logs it once in `outbox_stream` and stops reading the outbox until it restarts with the right key. A button press or a thread message answered this way tells the Operator to have the bot's settings checked.
 
 ## Create the Discord app
 
@@ -69,7 +77,8 @@ The bot writes one wide event per unit of work with evlog ([ADR-011](../../docs/
 | --- | --- |
 | `outbox_stream` | Each connection to the outbox stream, with the number of commands handled |
 | `outbox_delivery` | Each command, with its ID, kind, and outcome |
-| `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and the outcome |
+| `ticket_claim` | Each Claim press, with the thread ID, the Operator's Discord ID, and `press.outcome` |
+| `ticket_release`, `ticket_wait_on_customer`, `ticket_resolve` | Each press of that button, with the same fields as `ticket_claim` |
 | `thread_message` | Each Operator message in a ticket thread, with its IDs and where it went |
 | `startup` | Only when Discord isn't configured, with the missing variables |
 | `shutdown` | Shutdown, with the signal |
