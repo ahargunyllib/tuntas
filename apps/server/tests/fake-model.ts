@@ -141,6 +141,31 @@ const toolCallStep = (
   finishReason: { unified: "tool-calls", raw: "tool_calls" },
 });
 
+export const modelCallingToolThenHanging = (
+  toolName: string,
+  input: Record<string, string | number | boolean>
+) => {
+  let calls = 0;
+
+  return new MockLanguageModelV4({
+    modelId: "fake/tool-user",
+    doGenerate: async ({ abortSignal }) => {
+      calls += 1;
+
+      if (calls === 1) {
+        return await Promise.resolve(billed(toolCallStep(toolName, input)));
+      }
+
+      const { promise, reject } = Promise.withResolvers<never>();
+      abortSignal?.addEventListener("abort", () => {
+        reject(abortSignal.reason);
+      });
+
+      return await promise;
+    },
+  });
+};
+
 export const modelCallingToolThen = (
   toolName: string,
   input: Record<string, string | number | boolean>,

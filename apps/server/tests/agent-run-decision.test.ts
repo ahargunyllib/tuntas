@@ -15,6 +15,7 @@ import {
   modelAnswering,
   modelAnsweringInvalidly,
   modelCallingToolThen,
+  modelCallingToolThenHanging,
   REPLY,
 } from "./fake-model.ts";
 import type { FakeModel } from "./fake-model.ts";
@@ -56,6 +57,20 @@ const prompt = buildPrompt({
 
 const decideWith = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
   await decide(model, prompt, {}, new AbortController().signal, timeoutMs);
+
+const decideWithLookup = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
+  await decide(
+    model,
+    prompt,
+    {
+      lookup: tool({
+        inputSchema: z.object({}),
+        execute: () => "found",
+      }),
+    },
+    new AbortController().signal,
+    timeoutMs
+  );
 
 describe(buildPrompt, () => {
   it("puts every Knowledge document and Q&A entry in the instructions under its ref and keeps the Messages in order", () => {
@@ -106,19 +121,8 @@ describe(decide, () => {
   });
 
   it("adds up the tokens and cost of every step that called a tool", async () => {
-    const model = modelCallingToolThen("lookup", {}, REPLY);
-
-    const answer = await decide(
-      model,
-      prompt,
-      {
-        lookup: tool({
-          inputSchema: z.object({}),
-          execute: () => "found",
-        }),
-      },
-      new AbortController().signal,
-      TIMEOUT_MS
+    const answer = await decideWithLookup(
+      modelCallingToolThen("lookup", {}, REPLY)
     );
 
     expect(answer.unwrap().usage).toStrictEqual({
@@ -165,6 +169,18 @@ describe(decide, () => {
       _tag: "ModelCallFailed",
       message: "provider is down",
       usage: null,
+    });
+  });
+
+  it("keeps what the finished tool step cost when the timeout aborts the next one", async () => {
+    const answer = await decideWithLookup(
+      modelCallingToolThenHanging("lookup", {}),
+      50
+    );
+
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "RunTimedOut",
+      usage: { model: "fake/tool-user", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
     });
   });
 
