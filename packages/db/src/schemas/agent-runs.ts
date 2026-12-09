@@ -1,7 +1,12 @@
 import { sql } from "drizzle-orm";
 import { index, uniqueIndex } from "drizzle-orm/pg-core";
 
-import type { BusinessId, ConversationId, MessageId } from "../id.ts";
+import type {
+  BusinessId,
+  ConversationId,
+  KnowledgeDocumentId,
+  MessageId,
+} from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { conversationsTable, messagesTable } from "./conversations.ts";
 import { id, pgTable, timestamps, timestamptz } from "./table.ts";
@@ -14,6 +19,15 @@ export const AGENT_RUN_STATUSES = [
 ] as const;
 
 export const AGENT_DECISIONS = ["reply", "escalate"] as const;
+
+export interface KnowledgeDocumentSource {
+  kind: "knowledge_document";
+  knowledgeDocumentId: KnowledgeDocumentId;
+  title: string;
+  section: string | null;
+}
+
+export type AgentRunSource = KnowledgeDocumentSource;
 
 export const agentRunsTable = pgTable(
   "agent_runs",
@@ -35,11 +49,7 @@ export const agentRunsTable = pgTable(
     answeredThrough: timestamptz().notNull(),
     model: t.text(),
     decision: t.text({ enum: AGENT_DECISIONS }),
-    sources: t
-      .text()
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
+    sources: t.jsonb().$type<AgentRunSource[]>().notNull().default([]),
     messageId: t
       .text()
       .$type<MessageId>()

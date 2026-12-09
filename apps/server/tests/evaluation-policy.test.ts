@@ -40,7 +40,7 @@ const SCENARIO: TestScenario = {
 const reply = (message: string): AgentDecision => ({
   action: "reply",
   message,
-  sources: ["Pengiriman"],
+  sources: [{ ref: "D1", section: "Pengiriman" }],
 });
 
 const run = (passed: boolean): ScenarioRun => ({

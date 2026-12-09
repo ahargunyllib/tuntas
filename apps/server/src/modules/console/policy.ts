@@ -5,12 +5,14 @@ import type {
   CustomerTexts,
   InternalNote,
   KnowledgeDocument,
+  KnowledgeDocumentSummary,
   QueuedTicket,
   Ticket,
 } from "@tuntas/contracts";
 import type { SelectBusiness, SelectKnowledgeDocument } from "@tuntas/db";
 
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import { sectionsOf } from "../knowledge/policy.ts";
 import type {
   ConversationSummaryRow,
   InternalNoteRow,
@@ -25,23 +27,22 @@ const AI_UNAVAILABLE_HANDOVER_RUN = {
   sources: [],
 } as const satisfies Extract<ConversationMessage, { author: "ai" }>["agentRun"];
 
-export const knowledgeDocumentTitle = (business: SelectBusiness) =>
-  `${business.name} support guide`;
+export const toKnowledgeDocumentSummary = (
+  document: SelectKnowledgeDocument
+): KnowledgeDocumentSummary => ({
+  knowledgeDocumentId: document.id,
+  title: document.title,
+  origin: document.origin,
+  characters: document.body.length,
+  sections: sectionsOf(document.body),
+  updatedAt: document.updatedAt.toISOString(),
+});
 
 export const toKnowledgeDocument = (
   document: SelectKnowledgeDocument
 ): KnowledgeDocument => ({
-  title: document.title,
+  ...toKnowledgeDocumentSummary(document),
   body: document.body,
-  updatedAt: document.updatedAt.toISOString(),
-});
-
-export const emptyKnowledgeDocument = (
-  business: SelectBusiness
-): KnowledgeDocument => ({
-  title: knowledgeDocumentTitle(business),
-  body: "",
-  updatedAt: business.createdAt.toISOString(),
 });
 
 export const toCustomerTexts = (

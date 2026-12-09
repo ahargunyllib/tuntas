@@ -19,7 +19,7 @@ const tagihin = SIMULATED_BUSINESSES.find(({ name }) => name === "Tagihin");
 const PRICE_REPLY = {
   action: "reply",
   message: "Paket Pro Rp99.000 per bulan, dan bayar tahunan dapat diskon 20%.",
-  sources: ["Paket dan harga"],
+  sources: [{ ref: "D1", section: "Paket dan harga" }],
   handoff: null,
 } satisfies Parameters<typeof modelAnswering>[0];
 

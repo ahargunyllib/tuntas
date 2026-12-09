@@ -12,10 +12,50 @@ export const conversationIdSchema = z.string().min(1).brand<"ConversationId">();
 
 export const messageIdSchema = z.string().min(1).brand<"MessageId">();
 
-const knowledgeDocumentSchema = z.object({
+export const knowledgeDocumentIdSchema = z
+  .string()
+  .min(1)
+  .brand<"KnowledgeDocumentId">();
+
+const knowledgeOriginSchema = z.enum(["manual"]);
+
+const knowledgeDocumentSummarySchema = z.object({
+  knowledgeDocumentId: knowledgeDocumentIdSchema,
   title: z.string().min(1),
-  body: z.string(),
+  origin: knowledgeOriginSchema,
+  characters: z.int().nonnegative(),
+  sections: z.array(z.string().min(1)),
   updatedAt: z.iso.datetime(),
+});
+
+const knowledgeDocumentSchema = knowledgeDocumentSummarySchema.extend({
+  body: z.string(),
+});
+
+const knowledgeSchema = z.object({
+  documents: z.array(knowledgeDocumentSummarySchema),
+  characters: z.int().nonnegative(),
+  limit: z.int().positive(),
+});
+
+const knowledgeDocumentInputSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(100_000),
+});
+
+const knowledgeLimitReachedError = {
+  status: 409,
+  data: z.object({
+    limit: z.int().positive(),
+    characters: z.int().nonnegative(),
+  }),
+} as const;
+
+const agentRunSourceSchema = z.object({
+  kind: z.literal("knowledge_document"),
+  knowledgeDocumentId: knowledgeDocumentIdSchema,
+  title: z.string().min(1),
+  section: z.string().min(1).nullable(),
 });
 
 const customerTextSchema = z.string().trim().min(1).max(1000);
@@ -60,7 +100,7 @@ const messageFields = {
 
 const agentRunSchema = z.object({
   decision: z.enum(["reply", "escalate"]),
-  sources: z.array(z.string().min(1)),
+  sources: z.array(agentRunSourceSchema),
 });
 
 const conversationMessageSchema = z.discriminatedUnion("author", [
@@ -241,10 +281,29 @@ const consoleProcedure = oc.errors({ UNAUTHORIZED: { status: 401 } });
 
 export const consoleProcedures = {
   knowledge: {
-    get: consoleProcedure.output(knowledgeDocumentSchema),
-    replace: consoleProcedure
-      .input(z.object({ body: z.string().trim().min(1).max(200_000) }))
+    list: consoleProcedure.output(knowledgeSchema),
+    get: consoleProcedure
+      .errors({ KNOWLEDGE_DOCUMENT_NOT_FOUND: { status: 404 } })
+      .input(z.object({ knowledgeDocumentId: knowledgeDocumentIdSchema }))
       .output(knowledgeDocumentSchema),
+    create: consoleProcedure
+      .errors({ KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError })
+      .input(knowledgeDocumentInputSchema)
+      .output(knowledgeDocumentSchema),
+    update: consoleProcedure
+      .errors({
+        KNOWLEDGE_DOCUMENT_NOT_FOUND: { status: 404 },
+        KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError,
+      })
+      .input(
+        knowledgeDocumentInputSchema.extend({
+          knowledgeDocumentId: knowledgeDocumentIdSchema,
+        })
+      )
+      .output(knowledgeDocumentSchema),
+    remove: consoleProcedure
+      .errors({ KNOWLEDGE_DOCUMENT_NOT_FOUND: { status: 404 } })
+      .input(z.object({ knowledgeDocumentId: knowledgeDocumentIdSchema })),
   },
   customerTexts: {
     get: consoleProcedure.output(customerTextsSchema),
@@ -329,7 +388,19 @@ export const consoleProcedures = {
   },
 };
 
+export type Knowledge = z.infer<typeof knowledgeSchema>;
+
+export type KnowledgeDocumentSummary = z.infer<
+  typeof knowledgeDocumentSummarySchema
+>;
+
 export type KnowledgeDocument = z.infer<typeof knowledgeDocumentSchema>;
+
+export type KnowledgeDocumentInput = z.infer<
+  typeof knowledgeDocumentInputSchema
+>;
+
+export type AgentRunSource = z.infer<typeof agentRunSourceSchema>;
 
 export type CustomerTexts = z.infer<typeof customerTextsSchema>;
 

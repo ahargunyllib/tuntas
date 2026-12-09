@@ -16,7 +16,7 @@ export const modelDecisionSchema = z.object({
   action: z
     .enum(["reply", "escalate"])
     .describe(
-      "reply when the knowledge document answers every new customer message; escalate otherwise"
+      "reply when the knowledge or your tools answer every new customer message; escalate otherwise"
     ),
   message: z
     .string()
@@ -24,10 +24,20 @@ export const modelDecisionSchema = z.object({
       "What the customer reads: the answer for reply, or a short note that a person will take over for escalate. Write in the customer's language."
     ),
   sources: z
-    .array(z.string())
-    .describe(
-      "Headings of the knowledge document sections and names of the tools you used"
-    ),
+    .array(
+      z.object({
+        ref: z
+          .string()
+          .describe("The ref of a knowledge document you used, such as D1"),
+        section: z
+          .string()
+          .nullable()
+          .describe(
+            "The heading of the section you used in that document, or null"
+          ),
+      })
+    )
+    .describe("The knowledge you answered from; empty when none"),
   handoff: escalationHandoffSchema
     .nullable()
     .describe("Required for escalate, null for reply"),
@@ -35,16 +45,26 @@ export const modelDecisionSchema = z.object({
 
 const nonEmptyText = z.string().trim().min(1);
 
+const citedSourceSchema = z.object({
+  ref: nonEmptyText,
+  section: z
+    .string()
+    .nullable()
+    .transform((section) =>
+      section === null || section.trim() === "" ? null : section.trim()
+    ),
+});
+
 export const agentDecisionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("reply"),
     message: nonEmptyText,
-    sources: z.array(nonEmptyText),
+    sources: z.array(citedSourceSchema),
   }),
   z.object({
     action: z.literal("escalate"),
     message: nonEmptyText,
-    sources: z.array(nonEmptyText),
+    sources: z.array(citedSourceSchema),
     handoff: escalationHandoffSchema.extend({
       customerWants: nonEmptyText,
       escalationReason: nonEmptyText,

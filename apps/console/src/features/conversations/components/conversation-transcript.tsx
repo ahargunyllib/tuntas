@@ -39,8 +39,13 @@ const AgentRunSources = ({ agentRun }: { agentRun: AiMessage["agentRun"] }) => (
       <span>none</span>
     ) : (
       agentRun.sources.map((source) => (
-        <Badge className="font-mono" key={source} variant="outline">
-          {source}
+        <Badge
+          key={`${source.knowledgeDocumentId}-${source.section ?? ""}`}
+          variant="outline"
+        >
+          {source.section === null
+            ? source.title
+            : `${source.title} › ${source.section}`}
         </Badge>
       ))
     )}

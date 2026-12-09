@@ -7,7 +7,6 @@ import {
 } from "@tuntas/db";
 import type {
   AgentRunId,
-  BusinessId,
   ConversationId,
   DB,
   HandoffSummary,
@@ -18,7 +17,7 @@ import type {
 } from "@tuntas/db";
 import { and, asc, desc, eq, gt, lte, max, sql } from "drizzle-orm";
 
-import type { Executor, Transaction } from "../../shared/database.ts";
+import type { Transaction } from "../../shared/database.ts";
 import type { OutboxTarget } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
 
@@ -153,15 +152,6 @@ export const claimRun = async (
   return created;
 };
 
-export const findKnowledgeDocument = async (
-  db: Executor,
-  businessId: BusinessId
-) =>
-  await db.query.knowledgeDocumentsTable.findFirst({
-    where: { businessId },
-    orderBy: { createdAt: "asc" },
-  });
-
 export const loadRunContext = async (
   tx: Transaction,
   conversation: SelectConversation,
@@ -174,8 +164,6 @@ export const loadRunContext = async (
   const customer = await tx.query.customersTable.findFirst({
     where: { id: conversation.customerId },
   });
-
-  const knowledge = await findKnowledgeDocument(tx, conversation.businessId);
 
   const messages = await tx
     .select({ author: messagesTable.author, body: messagesTable.body })
@@ -194,7 +182,7 @@ export const loadRunContext = async (
     );
   }
 
-  return { conversation, business, customer, knowledge, messages };
+  return { conversation, business, customer, messages };
 };
 
 export type RunContext = Awaited<ReturnType<typeof loadRunContext>>;

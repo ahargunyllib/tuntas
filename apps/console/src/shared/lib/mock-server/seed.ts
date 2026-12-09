@@ -1,10 +1,12 @@
 import {
   conversationIdSchema,
+  knowledgeDocumentIdSchema,
   mcpServerIdSchema,
   messageIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
 import type {
+  AgentRunSource,
   Conversation,
   ConversationMessage,
   CustomerTexts,
@@ -17,7 +19,23 @@ import type {
   Tool,
 } from "@tuntas/contracts";
 
+import { listSections } from "../list-sections.ts";
+
 const seededAt = Date.now();
+
+const GUIDE_ID = knowledgeDocumentIdSchema.parse(
+  "kdoc_seedGuide00000000000000"
+);
+
+const GUIDE_TITLE = "Kopi Nusantara support guide";
+
+const guideSections = (sections: string[]): AgentRunSource[] =>
+  sections.map((section) => ({
+    kind: "knowledge_document",
+    knowledgeDocumentId: GUIDE_ID,
+    title: GUIDE_TITLE,
+    section,
+  }));
 
 const minutesAgo = (minutes: number) =>
   new Date(seededAt - minutes * 60_000).toISOString();
@@ -48,7 +66,7 @@ const fromAi = (
   author: "ai",
   body,
   sentAt: minutesAgo(minutes),
-  agentRun: { decision: "reply", sources },
+  agentRun: { decision: "reply", sources: guideSections(sources) },
 });
 
 const escalationFromAi = (
@@ -59,7 +77,7 @@ const escalationFromAi = (
   author: "ai",
   body: "I've passed this to our support team with everything you told me. Someone will reply here soon.",
   sentAt: minutesAgo(minutes),
-  agentRun: { decision: "escalate", sources },
+  agentRun: { decision: "escalate", sources: guideSections(sources) },
 });
 
 const fromOperator = (
@@ -235,10 +253,7 @@ export const seedMcpServers = (): McpServer[] => [
   },
 ];
 
-export const seedKnowledgeDocument = (): KnowledgeDocument => ({
-  title: "Kopi Nusantara support guide",
-  updatedAt: minutesAgo(60 * 24 * 6),
-  body: `## Ordering
+const GUIDE_BODY = `## Ordering
 
 We sell whole beans and ground coffee in 250 g and 1 kg bags. Orders paid before 14:00 WIB ship the same working day.
 
@@ -264,8 +279,43 @@ We accept bank transfer, QRIS, GoPay, OVO, and credit cards. An order is cancell
 
 ## Subscriptions
 
-Subscribers get a bag every 2 or 4 weeks with 10% off. They can pause, skip, or cancel before the next roast date shown in their account.`,
+Subscribers get a bag every 2 or 4 weeks with 10% off. They can pause, skip, or cancel before the next roast date shown in their account.`;
+
+export const toMockKnowledgeDocument = (
+  fields: Pick<
+    KnowledgeDocument,
+    "knowledgeDocumentId" | "title" | "body" | "origin" | "updatedAt"
+  >
+): KnowledgeDocument => ({
+  ...fields,
+  characters: fields.body.length,
+  sections: listSections(fields.body),
 });
+
+export const seedKnowledgeDocuments = (): KnowledgeDocument[] => [
+  toMockKnowledgeDocument({
+    knowledgeDocumentId: GUIDE_ID,
+    title: GUIDE_TITLE,
+    origin: "manual",
+    updatedAt: minutesAgo(60 * 24 * 6),
+    body: GUIDE_BODY,
+  }),
+  toMockKnowledgeDocument({
+    knowledgeDocumentId: knowledgeDocumentIdSchema.parse(
+      "kdoc_seedWholesale0000000000"
+    ),
+    title: "Wholesale and cafés",
+    origin: "manual",
+    updatedAt: minutesAgo(60 * 24 * 2),
+    body: `## Wholesale orders
+
+Cafés and offices can order 5 kg or more per month at wholesale prices. Wholesale orders are invoiced monthly and paid by bank transfer within 14 days.
+
+## Samples
+
+New wholesale customers get two free 250 g sample bags before their first order.`,
+  }),
+];
 
 export const seedConversations = (): Conversation[] => [
   conversation(

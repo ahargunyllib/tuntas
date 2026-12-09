@@ -4,7 +4,6 @@ import {
   conversationsTable,
   customersTable,
   internalNotesTable,
-  knowledgeDocumentsTable,
   messagesTable,
   operatorsTable,
   ticketsTable,
@@ -12,7 +11,6 @@ import {
 import type {
   BusinessId,
   ConversationId,
-  KnowledgeDocumentId,
   SelectBusiness,
   TicketId,
 } from "@tuntas/db";
@@ -21,29 +19,6 @@ import { alias } from "drizzle-orm/pg-core";
 
 import type { Executor } from "../../shared/database.ts";
 import { QUEUED_TICKET_STATUSES } from "./policy.ts";
-
-export const findKnowledgeDocument = async (
-  db: Executor,
-  businessId: BusinessId
-) =>
-  await db.query.knowledgeDocumentsTable.findFirst({
-    where: { businessId },
-    orderBy: { createdAt: "asc", id: "asc" },
-  });
-
-export const updateKnowledgeBody = async (
-  db: Executor,
-  documentId: KnowledgeDocumentId,
-  body: string
-) => {
-  const [document] = await db
-    .update(knowledgeDocumentsTable)
-    .set({ body })
-    .where(eq(knowledgeDocumentsTable.id, documentId))
-    .returning();
-
-  return document;
-};
 
 export const updateCustomerTexts = async (
   db: Executor,
@@ -57,20 +32,6 @@ export const updateCustomerTexts = async (
     .returning();
 
   return business;
-};
-
-export const insertKnowledgeDocument = async (
-  db: Executor,
-  businessId: BusinessId,
-  title: string,
-  body: string
-) => {
-  const [document] = await db
-    .insert(knowledgeDocumentsTable)
-    .values({ businessId, title, body })
-    .returning();
-
-  return document;
 };
 
 const latestTicketNumber = sql<number | null>`(

@@ -83,14 +83,14 @@ export const hangingModel = () =>
 export const REPLY = {
   action: "reply",
   message: "Pesanan dikirim dalam 2 hari kerja.",
-  sources: ["Pengiriman"],
+  sources: [{ ref: "D1", section: "Pengiriman" }],
   handoff: null,
 } satisfies ModelDecision;
 
 export const ESCALATION = {
   action: "escalate",
   message: "Tim kami akan membantu Anda di sini.",
-  sources: ["Pengembalian"],
+  sources: [{ ref: "D1", section: "Pengembalian" }],
   handoff: {
     customerWants: "Refund for a damaged blender",
     aiChecked: [

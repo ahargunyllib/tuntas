@@ -1,0 +1,37 @@
+import { ORPCError } from "@orpc/client";
+import { z } from "zod";
+
+const SAVE_FAILED = "We couldn't save the document. Try again.";
+
+const limitReachedSchema = z.object({
+  limit: z.number(),
+  characters: z.number(),
+});
+
+export const formatCharacters = (value: number) =>
+  value.toLocaleString("en-US");
+
+const limitMessage = (limit: z.infer<typeof limitReachedSchema> | undefined) =>
+  limit === undefined
+    ? "This would take your knowledge over its limit. Shorten it or remove another document."
+    : `This would bring your knowledge to ${formatCharacters(limit.characters)} characters, over the limit of ${formatCharacters(limit.limit)}. Shorten it or remove another document.`;
+
+export const knowledgeSaveErrorMessage = (failure: Error) => {
+  if (!(failure instanceof ORPCError) || !failure.defined) {
+    return SAVE_FAILED;
+  }
+
+  switch (failure.code) {
+    case "KNOWLEDGE_LIMIT_REACHED": {
+      return limitMessage(limitReachedSchema.safeParse(failure.data).data);
+    }
+
+    case "KNOWLEDGE_DOCUMENT_NOT_FOUND": {
+      return "This document was removed. Copy your text, then add it as a new document.";
+    }
+
+    default: {
+      return SAVE_FAILED;
+    }
+  }
+};

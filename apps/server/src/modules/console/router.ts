@@ -3,6 +3,13 @@ import {
   removeIdentityEndpoint,
   saveIdentityEndpoint,
 } from "../identity/service.ts";
+import {
+  addKnowledgeDocument,
+  editKnowledgeDocument,
+  getKnowledgeDocument,
+  listKnowledge,
+  removeKnowledgeDocument,
+} from "../knowledge/service.ts";
 import { toMcpServerView, toMcpToolView } from "../mcp/policy.ts";
 import {
   addMcpServer,
@@ -17,60 +24,138 @@ import { toToolView } from "../tools/policy.ts";
 import { listTools, registerTool, removeTool } from "../tools/service.ts";
 import { consoleBusiness } from "./business.ts";
 import {
-  emptyKnowledgeDocument,
   toConversationPage,
   toCustomerTexts,
   toKnowledgeDocument,
+  toKnowledgeDocumentSummary,
   toQueuedTicket,
 } from "./policy.ts";
 import {
-  findKnowledgeDocument,
   listConversationSummaries,
   listQueuedTickets,
   updateCustomerTexts,
 } from "./repository.ts";
-import {
-  getConversation,
-  getTicket,
-  replaceKnowledgeDocument,
-} from "./service.ts";
+import { getConversation, getTicket } from "./service.ts";
 
 const consoleOs = os.console.use(signedInBusinessAdmin);
 
 export const consoleRouter = {
   knowledge: {
-    get: consoleOs.knowledge.get
+    list: consoleOs.knowledge.list
       .use(consoleBusiness)
       .handler(async ({ context }) => {
-        const document = await findKnowledgeDocument(
-          context.db,
-          context.business.id
-        );
-
-        if (document === undefined) {
-          context.log.set({ knowledgeDocument: { found: false } });
-
-          return emptyKnowledgeDocument(context.business);
-        }
-
-        context.log.set({ knowledgeDocument: { id: document.id } });
-
-        return toKnowledgeDocument(document);
-      }),
-    replace: consoleOs.knowledge.replace
-      .use(consoleBusiness)
-      .handler(async ({ context, input }) => {
-        const { documentId, document } = await replaceKnowledgeDocument(
-          context.db,
-          context.business,
-          input.body
-        );
+        const knowledge = await listKnowledge(context.db, context.business.id);
 
         context.log.set({
-          knowledgeDocument: { id: documentId, length: input.body.length },
+          knowledge: {
+            documents: knowledge.documents.length,
+            characters: knowledge.characters,
+          },
         });
 
-        return document;
+        return {
+          documents: knowledge.documents.map(toKnowledgeDocumentSummary),
+          characters: knowledge.characters,
+          limit: knowledge.limit,
+        };
+      }),
+    get: consoleOs.knowledge.get
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          knowledgeDocument: { id: input.knowledgeDocumentId },
+        });
+
+        const found = await getKnowledgeDocument(
+          context.db,
+          context.business.id,
+          input.knowledgeDocumentId
+        );
+
+        if (found.isErr()) {
+          throw found.error.match({
+            KnowledgeDocumentNotFound: () =>
+              errors.KNOWLEDGE_DOCUMENT_NOT_FOUND(),
+          });
+        }
+
+        return toKnowledgeDocument(found.value);
+      }),
+    create: consoleOs.knowledge.create
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const added = await addKnowledgeDocument(
+          context.db,
+          context.business.id,
+          { ...input, origin: "manual" }
+        );
+
+        if (added.isErr()) {
+          throw added.error.match({
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        context.log.set({
+          knowledgeDocument: {
+            id: added.value.id,
+            origin: added.value.origin,
+            length: added.value.body.length,
+          },
+        });
+
+        return toKnowledgeDocument(added.value);
+      }),
+    update: consoleOs.knowledge.update
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const { knowledgeDocumentId, ...changes } = input;
+
+        context.log.set({
+          knowledgeDocument: {
+            id: knowledgeDocumentId,
+            length: changes.body.length,
+          },
+        });
+
+        const edited = await editKnowledgeDocument(
+          context.db,
+          context.business.id,
+          knowledgeDocumentId,
+          changes
+        );
+
+        if (edited.isErr()) {
+          throw edited.error.match({
+            KnowledgeDocumentNotFound: () =>
+              errors.KNOWLEDGE_DOCUMENT_NOT_FOUND(),
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        return toKnowledgeDocument(edited.value);
+      }),
+    remove: consoleOs.knowledge.remove
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          knowledgeDocument: { id: input.knowledgeDocumentId },
+        });
+
+        const removed = await removeKnowledgeDocument(
+          context.db,
+          context.business.id,
+          input.knowledgeDocumentId
+        );
+
+        if (removed.isErr()) {
+          throw removed.error.match({
+            KnowledgeDocumentNotFound: () =>
+              errors.KNOWLEDGE_DOCUMENT_NOT_FOUND(),
+          });
+        }
       }),
   },
   customerTexts: {

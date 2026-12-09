@@ -89,11 +89,14 @@ const seedConversation = async (
     .values({ name: "Toko Contoh", ...customerTexts })
     .returning();
 
-  await db.insert(knowledgeDocumentsTable).values({
-    businessId: business.id,
-    title: "Kebijakan toko",
-    body: KNOWLEDGE,
-  });
+  const [knowledgeDocument] = await db
+    .insert(knowledgeDocumentsTable)
+    .values({
+      businessId: business.id,
+      title: "Kebijakan toko",
+      body: KNOWLEDGE,
+    })
+    .returning();
 
   const [customer] = await db
     .insert(customersTable)
@@ -125,7 +128,7 @@ const seedConversation = async (
     }))
   );
 
-  return { business, customer, conversation };
+  return { business, customer, conversation, knowledgeDocument };
 };
 
 const customerSendsDuringRun =
@@ -400,7 +403,7 @@ describe(runConversation, () => {
     ]);
   });
 
-  it("records the sources each run used and the Message it sent", async () => {
+  it("records the Knowledge document and section each run named as its sources, and the Message it sent", async () => {
     const replied = await seedConversation([
       customerAsked("Kapan pesanan saya dikirim?"),
     ]);
@@ -412,11 +415,65 @@ describe(runConversation, () => {
     await run(replied.conversation.id, modelAnswering(REPLY));
     await run(escalated.conversation.id, modelAnswering(ESCALATION));
 
+    const sourceOf = (
+      { knowledgeDocument }: Awaited<ReturnType<typeof seedConversation>>,
+      section: string
+    ) => ({
+      kind: "knowledge_document",
+      knowledgeDocumentId: knowledgeDocument.id,
+      title: "Kebijakan toko",
+      section,
+    });
+
     await expect(sentBy(replied.conversation.id)).resolves.toStrictEqual([
-      { sources: REPLY.sources, author: "ai", body: REPLY.message },
+      {
+        sources: [sourceOf(replied, "Pengiriman")],
+        author: "ai",
+        body: REPLY.message,
+      },
     ]);
     await expect(sentBy(escalated.conversation.id)).resolves.toStrictEqual([
-      { sources: ESCALATION.sources, author: "ai", body: ESCALATION.message },
+      {
+        sources: [sourceOf(escalated, "Pengembalian")],
+        author: "ai",
+        body: ESCALATION.message,
+      },
+    ]);
+  });
+
+  it("drops sources that name no Knowledge document and sections that aren't headings", async () => {
+    const seeded = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?"),
+    ]);
+
+    await run(
+      seeded.conversation.id,
+      modelAnswering({
+        ...REPLY,
+        sources: [
+          { ref: "D7", section: "Pengiriman" },
+          { ref: "d1", section: "## pengiriman" },
+          { ref: "D1", section: "Garansi" },
+          { ref: "D1", section: "Pengiriman" },
+        ],
+      })
+    );
+
+    const [sent] = await sentBy(seeded.conversation.id);
+
+    expect(sent?.sources).toStrictEqual([
+      {
+        kind: "knowledge_document",
+        knowledgeDocumentId: seeded.knowledgeDocument.id,
+        title: "Kebijakan toko",
+        section: "Pengiriman",
+      },
+      {
+        kind: "knowledge_document",
+        knowledgeDocumentId: seeded.knowledgeDocument.id,
+        title: "Kebijakan toko",
+        section: null,
+      },
     ]);
   });
 
