@@ -17,6 +17,7 @@ import { RemoveKnowledgeButton } from "../components/remove-knowledge-button";
 import { useKnowledgeDocumentForm } from "../hooks/use-knowledge-document-form";
 import { useRemoveKnowledgeDocument } from "../hooks/use-remove-knowledge-document";
 import { KNOWLEDGE_ORIGIN_TITLES } from "../utils/knowledge-origins";
+import { KnowledgeWarningsContainer } from "./knowledge-warnings-container";
 
 const KnowledgeDocumentFormContainer = ({
   document,
@@ -65,6 +66,9 @@ const KnowledgeDocumentFormContainer = ({
           title={document.title}
         />
       </div>
+      <KnowledgeWarningsContainer
+        knowledgeDocumentId={document.knowledgeDocumentId}
+      />
       <KnowledgeDocumentEditor
         document={document}
         form={form}

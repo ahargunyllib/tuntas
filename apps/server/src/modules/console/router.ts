@@ -4,6 +4,10 @@ import {
   saveIdentityEndpoint,
 } from "../identity/service.ts";
 import {
+  dismissKnowledgeWarning,
+  knowledgeHealth,
+} from "../knowledge/check-service.ts";
+import {
   addKnowledgeDocument,
   addQaEntry,
   editKnowledgeDocument,
@@ -33,8 +37,10 @@ import { consoleBusiness } from "./business.ts";
 import {
   toConversationPage,
   toCustomerTexts,
+  toKnowledgeCheck,
   toKnowledgeDocument,
   toKnowledgeDocumentSummary,
+  toKnowledgeWarning,
   toQaEntry,
   toQueuedTicket,
 } from "./policy.ts";
@@ -53,12 +59,15 @@ export const consoleRouter = {
       .use(consoleBusiness)
       .handler(async ({ context }) => {
         const knowledge = await listKnowledge(context.db, context.business.id);
+        const health = await knowledgeHealth(context.db, context.business.id);
 
         context.log.set({
           knowledge: {
             documents: knowledge.documents.length,
             qaEntries: knowledge.qaEntries.length,
             characters: knowledge.characters,
+            warnings: health.warnings.length,
+            check: health.check?.status ?? "none",
           },
         });
 
@@ -67,6 +76,8 @@ export const consoleRouter = {
           qaEntries: knowledge.qaEntries.map(toQaEntry),
           characters: knowledge.characters,
           limit: knowledge.limit,
+          check: toKnowledgeCheck(health.check),
+          warnings: health.warnings.map(toKnowledgeWarning),
         };
       }),
     get: consoleOs.knowledge.get
@@ -249,6 +260,29 @@ export const consoleRouter = {
         });
 
         return toKnowledgeDocument(imported.value);
+      }),
+    dismissWarning: consoleOs.knowledge.dismissWarning
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          knowledgeWarning: { id: input.knowledgeWarningId },
+        });
+
+        const dismissed = await dismissKnowledgeWarning(
+          context.db,
+          context.business.id,
+          input.knowledgeWarningId,
+          context.businessAdmin.id
+        );
+
+        if (dismissed.isErr()) {
+          throw dismissed.error.match({
+            KnowledgeWarningNotFound: () =>
+              errors.KNOWLEDGE_WARNING_NOT_FOUND(),
+          });
+        }
+
+        context.log.set({ knowledgeWarning: { kind: dismissed.value.kind } });
       }),
   },
   onboarding: {

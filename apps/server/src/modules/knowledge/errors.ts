@@ -39,3 +39,9 @@ export class KnowledgeSourceUnsupported extends TaggedError(
 export class KnowledgeSourceEmpty extends TaggedError("KnowledgeSourceEmpty")<{
   message: string;
 }> {}
+
+export class KnowledgeWarningNotFound extends TaggedError(
+  "KnowledgeWarningNotFound"
+)<{
+  message: string;
+}> {}

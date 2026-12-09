@@ -5,14 +5,18 @@ import type {
   CustomerTexts,
   InternalNote,
   KnowledgeDocument,
+  KnowledgeCheck,
   KnowledgeDocumentSummary,
+  KnowledgeWarning,
   QaEntry,
   QueuedTicket,
   Ticket,
 } from "@tuntas/contracts";
 import type {
   SelectBusiness,
+  SelectKnowledgeCheck,
   SelectKnowledgeDocument,
+  SelectKnowledgeWarning,
   SelectQaEntry,
 } from "@tuntas/db";
 
@@ -57,6 +61,27 @@ export const toKnowledgeDocument = (
 ): KnowledgeDocument => ({
   ...toKnowledgeDocumentSummary(document),
   body: document.body,
+});
+
+export const toKnowledgeCheck = (
+  check: Pick<SelectKnowledgeCheck, "status" | "finishedAt"> | null
+): KnowledgeCheck | null =>
+  check === null
+    ? null
+    : {
+        status: check.status,
+        finishedAt: check.finishedAt?.toISOString() ?? null,
+      };
+
+export const toKnowledgeWarning = (
+  warning: SelectKnowledgeWarning
+): KnowledgeWarning => ({
+  knowledgeWarningId: warning.id,
+  kind: warning.kind,
+  sources: warning.sources,
+  passage: warning.passage,
+  reason: warning.reason,
+  createdAt: warning.createdAt.toISOString(),
 });
 
 export const toCustomerTexts = (

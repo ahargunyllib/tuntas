@@ -11,14 +11,18 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 
+import { KnowledgeWarningBadge } from "./knowledge-warning-badge";
+
 export const QaEntriesCard = ({
   entries,
   addButton,
   actionsFor,
+  warningCounts,
 }: {
   entries: QaEntry[];
   addButton: ReactNode;
   actionsFor: (entry: QaEntry) => ReactNode;
+  warningCounts: ReadonlyMap<string, number>;
 }) => (
   <Card>
     <CardHeader>
@@ -43,7 +47,12 @@ export const QaEntriesCard = ({
               key={entry.qaEntryId}
             >
               <div className="flex min-w-0 flex-col gap-1">
-                <p className="font-medium">{entry.question}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">{entry.question}</p>
+                  <KnowledgeWarningBadge
+                    count={warningCounts.get(entry.qaEntryId) ?? 0}
+                  />
+                </div>
                 <p className="text-muted-foreground whitespace-pre-line">
                   {entry.answer}
                 </p>

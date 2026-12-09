@@ -18,6 +18,11 @@ import { AGENT_RUN_TIMEOUT_MS } from "./modules/agent-runs/policy.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
 import { findSeededBusiness } from "./modules/console/business.ts";
 import { startIdleCloseWorker } from "./modules/conversations/service.ts";
+import {
+  KNOWLEDGE_CHECK_RETRY_DELAYS_MS,
+  KNOWLEDGE_CHECK_TIMEOUT_MS,
+} from "./modules/knowledge/check-policy.ts";
+import { startKnowledgeCheckWorker } from "./modules/knowledge/check-service.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import { createOutboxRelay } from "./modules/outbox/relay.ts";
 import { consoleSignInFrom } from "./modules/sign-in/auth.ts";
@@ -36,6 +41,7 @@ const AGENT_RUN_RETRY_DELAYS_MS = [10_000, 30_000];
 const AGENT_RUN_LANES = 4;
 const AGENT_RUN_SWEEP_MS = 5000;
 const AGENT_RUN_WAKE_MARGIN_MS = 250;
+const KNOWLEDGE_CHECK_SWEEP_MS = 10_000;
 const IDLE_CLOSE_SWEEP_MS = 60_000;
 const NO_REPLY_SWEEP_MS = 60_000;
 
@@ -49,20 +55,39 @@ interface AgentRunSetup {
   shutdown: AbortSignal;
 }
 
-const startAgentRuns = async (setup: AgentRunSetup) => {
+const startModelWorkers = async (setup: AgentRunSetup) => {
   if (setup.apiKey === undefined) {
     const log = createRequestLogger({ operation: "agent_runs" });
 
-    log.warn("Agent runs are disabled: OPENROUTER_API_KEY is not set");
+    log.warn(
+      "Agent runs and Knowledge checks are disabled: OPENROUTER_API_KEY is not set"
+    );
     log.emit();
 
     return null;
   }
 
+  const model = createOpenRouterModel(setup.apiKey, setup.modelId);
+
+  setup.resources.use(
+    await startKnowledgeCheckWorker(
+      {
+        db: setup.db,
+        model,
+        settings: {
+          timeoutMs: KNOWLEDGE_CHECK_TIMEOUT_MS,
+          retryDelaysMs: KNOWLEDGE_CHECK_RETRY_DELAYS_MS,
+        },
+      },
+      { lanes: 1, sweepMs: KNOWLEDGE_CHECK_SWEEP_MS, wakeDelayMs: 0 },
+      setup.shutdown
+    )
+  );
+
   const worker = await startAgentRunWorker(
     {
       db: setup.db,
-      model: createOpenRouterModel(setup.apiKey, setup.modelId),
+      model,
       outboxRelay: setup.outboxRelay,
       tools: setup.tools,
       settings: {
@@ -140,7 +165,7 @@ const startServer = async () => {
     )
   );
 
-  const wakeAgentRuns = await startAgentRuns({
+  const wakeAgentRuns = await startModelWorkers({
     apiKey: env.OPENROUTER_API_KEY,
     modelId: env.AI_MODEL,
     db,

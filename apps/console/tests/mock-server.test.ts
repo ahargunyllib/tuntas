@@ -89,6 +89,21 @@ describe(createMockRouter, () => {
     expect(documents.map(({ title }) => title)).not.toContain("Returns");
   });
 
+  it("lists a seeded Knowledge warning until it is dismissed", async () => {
+    const client = createClient();
+    const { warnings } = await client.console.knowledge.list();
+
+    expect(warnings.map(({ kind }) => kind)).toStrictEqual(["conflict"]);
+
+    await client.console.knowledge.dismissWarning({
+      knowledgeWarningId: warnings[0].knowledgeWarningId,
+    });
+
+    await expect(client.console.knowledge.list()).resolves.toMatchObject({
+      warnings: [],
+    });
+  });
+
   it("answers TICKET_NOT_FOUND for a ticket number it doesn't know", async () => {
     await expect(
       createClient().console.tickets.get({ ticketNumber: "TCK-9999" })

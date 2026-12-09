@@ -4,6 +4,7 @@ import {
   contract,
   conversationIdSchema,
   knowledgeDocumentIdSchema,
+  knowledgeWarningIdSchema,
   mcpServerIdSchema,
   qaEntryIdSchema,
   toolIdSchema,
@@ -35,6 +36,8 @@ const CUSTOMER_TEXT = "Thanks for waiting. Someone will reply soon.";
 const MISSING_DOCUMENT = knowledgeDocumentIdSchema.parse("kdoc_missing");
 
 const MISSING_QA_ENTRY = qaEntryIdSchema.parse("qa_missing");
+
+const MISSING_WARNING = knowledgeWarningIdSchema.parse("kwarn_missing");
 
 const consoleCalls = (client: ServerClient) => ({
   "knowledge.list": async () => {
@@ -71,6 +74,11 @@ const consoleCalls = (client: ServerClient) => ({
   "knowledge.upload": async () => {
     await client.console.knowledge.upload({
       file: new File(["## Returns\n30 days."], "returns.md"),
+    });
+  },
+  "knowledge.dismissWarning": async () => {
+    await client.console.knowledge.dismissWarning({
+      knowledgeWarningId: MISSING_WARNING,
     });
   },
   "onboarding.get": async () => {

@@ -38,6 +38,8 @@ describe("the console's knowledge", () => {
         qaEntries: [],
         characters: 0,
         limit: KNOWLEDGE_LIMIT,
+        check: null,
+        warnings: [],
       });
 
       const returns = await client.console.knowledge.create({
@@ -66,6 +68,8 @@ describe("the console's knowledge", () => {
         qaEntries: [],
         characters: returns.characters + shipping.characters,
         limit: KNOWLEDGE_LIMIT,
+        check: { status: "pending", finishedAt: null },
+        warnings: [],
       });
     });
 

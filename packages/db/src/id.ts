@@ -15,6 +15,8 @@ const ID_PREFIXES = {
   event: "evt",
   knowledgeDocument: "kdoc",
   qaEntry: "qa",
+  knowledgeCheck: "kchk",
+  knowledgeWarning: "kwarn",
   tool: "tool",
   toolCall: "tcall",
   approval: "apv",
@@ -52,6 +54,10 @@ export type KnowledgeDocumentId = IdOf<"knowledgeDocument">;
 
 export type QaEntryId = IdOf<"qaEntry">;
 
+export type KnowledgeCheckId = IdOf<"knowledgeCheck">;
+
+export type KnowledgeWarningId = IdOf<"knowledgeWarning">;
+
 export type ToolId = IdOf<"tool">;
 
 export type ToolCallId = IdOf<"toolCall">;
@@ -76,6 +82,8 @@ const idSchemas: IdSchemas = {
   event: z.string().brand<"EventId">(),
   knowledgeDocument: z.string().brand<"KnowledgeDocumentId">(),
   qaEntry: z.string().brand<"QaEntryId">(),
+  knowledgeCheck: z.string().brand<"KnowledgeCheckId">(),
+  knowledgeWarning: z.string().brand<"KnowledgeWarningId">(),
   tool: z.string().brand<"ToolId">(),
   toolCall: z.string().brand<"ToolCallId">(),
   approval: z.string().brand<"ApprovalId">(),
