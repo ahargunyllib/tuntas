@@ -12,7 +12,7 @@ import {
 import type { BusinessId, ConversationId, SelectTicket } from "@tuntas/db";
 import { and, asc, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
@@ -137,6 +137,16 @@ const setUpConversation = async (lastMessageAt: Date) => {
   };
 };
 
+const nextDeliveryOnceTheDatabaseClockCatchesUp = async (
+  businessId: BusinessId
+) =>
+  await vi.waitFor(async () => {
+    const next = await nextDelivery(db, { businessId, channel: "telegram" });
+    expect(next.status).toBe("ready");
+
+    return next;
+  });
+
 describe("closing a Conversation", () => {
   afterAll(async () => {
     await close();
@@ -196,7 +206,7 @@ describe("closing a Conversation", () => {
       },
     ]);
     await expect(
-      nextDelivery(db, { businessId: business.id, channel: "telegram" })
+      nextDeliveryOnceTheDatabaseClockCatchesUp(business.id)
     ).resolves.toMatchObject({
       status: "ready",
       command: {
