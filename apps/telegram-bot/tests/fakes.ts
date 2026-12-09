@@ -32,6 +32,10 @@ type LinkIdentityHandler = Parameters<
   typeof os.customerChannel.linkIdentity.handler
 >[0];
 
+type RateConversationHandler = Parameters<
+  typeof os.customerChannel.rateConversation.handler
+>[0];
+
 type StreamHandler = Parameters<typeof os.outbox.stream.handler>[0];
 
 type AckHandler = Parameters<typeof os.outbox.ack.handler>[0];
@@ -39,6 +43,7 @@ type AckHandler = Parameters<typeof os.outbox.ack.handler>[0];
 interface FakeServerHandlers {
   receiveMessage?: ReceiveMessageHandler;
   linkIdentity?: LinkIdentityHandler;
+  rateConversation?: RateConversationHandler;
   stream?: StreamHandler;
   ack?: AckHandler;
 }
@@ -50,6 +55,7 @@ const notCalled = () => {
 export const fakeServer = ({
   receiveMessage = notCalled,
   linkIdentity = notCalled,
+  rateConversation = notCalled,
   stream = notCalled,
   ack = notCalled,
 }: FakeServerHandlers): ChannelServer =>
@@ -57,6 +63,8 @@ export const fakeServer = ({
     customerChannel: {
       receiveMessage: os.customerChannel.receiveMessage.handler(receiveMessage),
       linkIdentity: os.customerChannel.linkIdentity.handler(linkIdentity),
+      rateConversation:
+        os.customerChannel.rateConversation.handler(rateConversation),
     },
     outbox: {
       stream: os.outbox.stream.handler(stream),
@@ -93,9 +101,28 @@ export const createTestBot = (
 const sentMessageSchema = z.object({
   chat_id: z.union([z.string(), z.number()]),
   text: z.string(),
+  reply_markup: z
+    .object({
+      inline_keyboard: z.array(
+        z.array(z.object({ text: z.string(), callback_data: z.string() }))
+      ),
+    })
+    .optional(),
 });
 
 export type SentMessage = z.infer<typeof sentMessageSchema>;
+
+const otherCallSchema = z.object({
+  callback_query_id: z.string().optional(),
+  chat_id: z.union([z.string(), z.number()]).optional(),
+  message_id: z.number().optional(),
+  text: z.string().optional(),
+});
+
+export interface OtherCall {
+  method: string;
+  body: z.infer<typeof otherCallSchema>;
+}
 
 export type TelegramReply =
   | { ok: true; messageId: number }
@@ -138,8 +165,22 @@ const replyBody = (reply: TelegramReply, message: SentMessage) => {
 
 export const startFakeTelegram = async (replies: TelegramReply[]) => {
   const sent: SentMessage[] = [];
+  const otherCalls: OtherCall[] = [];
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
+    const path = request.url ?? "";
+
+    if (!path.endsWith("/sendMessage")) {
+      otherCalls.push({
+        method: path.slice(path.lastIndexOf("/") + 1),
+        body: otherCallSchema.parse(await json(request)),
+      });
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ ok: true, result: true }));
+
+      return;
+    }
+
     const message = sentMessageSchema.parse(await json(request));
     sent.push(message);
     const body = replyBody(replies.shift() ?? "connection_reset", message);
@@ -168,6 +209,7 @@ export const startFakeTelegram = async (replies: TelegramReply[]) => {
   return {
     apiRoot: await listening,
     sent,
+    otherCalls,
     [Symbol.asyncDispose]: async () => {
       const closed = once(server, "close");
       server.close();

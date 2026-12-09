@@ -6,14 +6,22 @@ import {
   messagesTable,
   ticketsTable,
 } from "@tuntas/db";
-import type { ConversationId, CONVERSATION_OUTCOMES, DB } from "@tuntas/db";
+import type {
+  BusinessId,
+  ConversationId,
+  CONVERSATION_OUTCOMES,
+  CUSTOMER_CHANNELS,
+  DB,
+} from "@tuntas/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { createRequestLogger } from "evlog";
 
 import type { Executor } from "../../shared/database.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
-import { outcomeAfterIdleTime } from "./policy.ts";
+import type { OutboxRelay, OutboxTarget } from "../outbox/relay.ts";
+import { enqueueOutboxCommand } from "../outbox/service.ts";
+import { asksForRating, outcomeAfterIdleTime } from "./policy.ts";
 
 type ConversationOutcome = (typeof CONVERSATION_OUTCOMES)[number];
 
@@ -21,12 +29,51 @@ type CloseReason = "idle_time" | "ticket_closed";
 
 const IDLE_CLOSE_BATCH = 100;
 
+interface ClosedConversation {
+  id: ConversationId;
+  businessId: BusinessId;
+  channel: (typeof CUSTOMER_CHANNELS)[number];
+  externalChatId: string;
+  outcome: ConversationOutcome;
+}
+
+const customerTargetOf = (conversation: ClosedConversation): OutboxTarget => ({
+  businessId: conversation.businessId,
+  channel: conversation.channel,
+});
+
+const askForRating = async (
+  tx: Executor,
+  conversation: ClosedConversation,
+  prompt: string
+) => {
+  if (!asksForRating(conversation.outcome)) {
+    return;
+  }
+
+  await enqueueOutboxCommand(tx, customerTargetOf(conversation), {
+    kind: "ask_for_rating",
+    chatId: conversation.externalChatId,
+    conversationId: conversation.id,
+    text: prompt,
+  });
+};
+
+const ratingPromptOf = async (tx: Executor, businessId: BusinessId) => {
+  const [business] = await tx
+    .select({ prompt: businessesTable.customerRatingPrompt })
+    .from(businessesTable)
+    .where(eq(businessesTable.id, businessId));
+
+  return business.prompt;
+};
+
 export const closeConversation = async (
   tx: Executor,
   conversationId: ConversationId,
   outcome: ConversationOutcome,
   reason: CloseReason
-) => {
+): Promise<OutboxTarget | null> => {
   const [closed] = await tx
     .update(conversationsTable)
     .set({ status: "closed", outcome, closedAt: sql`now()` })
@@ -36,10 +83,14 @@ export const closeConversation = async (
         eq(conversationsTable.status, "open")
       )
     )
-    .returning({ businessId: conversationsTable.businessId });
+    .returning({
+      businessId: conversationsTable.businessId,
+      channel: conversationsTable.channel,
+      externalChatId: conversationsTable.externalChatId,
+    });
 
   if (closed === undefined) {
-    return false;
+    return null;
   }
 
   await tx.insert(eventsTable).values({
@@ -49,7 +100,14 @@ export const closeConversation = async (
     data: { outcome, reason },
   });
 
-  return true;
+  const conversation = { ...closed, id: conversationId, outcome };
+  await askForRating(
+    tx,
+    conversation,
+    await ratingPromptOf(tx, closed.businessId)
+  );
+
+  return customerTargetOf(conversation);
 };
 
 const lastFinishedRun = sql`(
@@ -74,6 +132,9 @@ export const closeIdleConversations = async (db: DB) =>
       .select({
         id: conversationsTable.id,
         businessId: conversationsTable.businessId,
+        channel: conversationsTable.channel,
+        externalChatId: conversationsTable.externalChatId,
+        ratingPrompt: businessesTable.customerRatingPrompt,
         hasTicket: sql<boolean>`exists (
           select 1 from ${ticketsTable}
           where ${ticketsTable.conversationId} = ${conversationsTable.id}
@@ -109,6 +170,9 @@ export const closeIdleConversations = async (db: DB) =>
     const closing = idle.map((conversation) => ({
       id: conversation.id,
       businessId: conversation.businessId,
+      channel: conversation.channel,
+      externalChatId: conversation.externalChatId,
+      ratingPrompt: conversation.ratingPrompt,
       outcome: outcomeAfterIdleTime(conversation),
     }));
 
@@ -140,11 +204,23 @@ export const closeIdleConversations = async (db: DB) =>
       }))
     );
 
+    await Promise.all(
+      closing.map(async (conversation) => {
+        await askForRating(tx, conversation, conversation.ratingPrompt);
+      })
+    );
+
     return closing;
   });
 
-const closeIdleBatch = async (db: DB) => {
+const closeIdleBatch = async (db: DB, outboxRelay: OutboxRelay) => {
   const closed = await closeIdleConversations(db);
+
+  for (const conversation of closed) {
+    if (asksForRating(conversation.outcome)) {
+      outboxRelay.notify(customerTargetOf(conversation));
+    }
+  }
 
   if (closed.length > 0) {
     const log = createRequestLogger({ operation: "conversation_idle_close" });
@@ -170,11 +246,12 @@ const closeIdleBatch = async (db: DB) => {
 
 export const startIdleCloseWorker = (
   db: DB,
+  outboxRelay: OutboxRelay,
   options: Omit<WorkerOptions, "name" | "lanes" | "wakeDelayMs">,
   shutdown: AbortSignal
 ) =>
   startWorker(
-    async () => await closeIdleBatch(db),
+    async () => await closeIdleBatch(db, outboxRelay),
     { ...options, name: "conversation_idle_close", lanes: 1, wakeDelayMs: 0 },
     shutdown
   );

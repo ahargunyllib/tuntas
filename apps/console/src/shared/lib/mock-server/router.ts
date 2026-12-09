@@ -146,6 +146,8 @@ export const createMockRouter = () => {
     customerChannel: {
       receiveMessage: os.customerChannel.receiveMessage.handler(notImplemented),
       linkIdentity: os.customerChannel.linkIdentity.handler(notImplemented),
+      rateConversation:
+        os.customerChannel.rateConversation.handler(notImplemented),
     },
     operatorChannel: {
       claimTicket: os.operatorChannel.claimTicket.handler(notImplemented),

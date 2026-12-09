@@ -4,11 +4,19 @@ import {
   eventsTable,
   messagesTable,
 } from "@tuntas/db";
-import type { AI_REPLY_RATINGS, BusinessId, DB, MessageId } from "@tuntas/db";
+import type {
+  AI_REPLY_RATINGS,
+  BusinessId,
+  ConversationId,
+  DB,
+  MessageId,
+} from "@tuntas/db";
 import { Result } from "better-result";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
+import type { CustomerConnection } from "../customer-channel/service.ts";
 import { AiReplyNotFound } from "./errors.ts";
+import type { CustomerRatingOutcome } from "./policy.ts";
 
 export interface AiReplyRatingInput {
   messageId: MessageId;
@@ -63,4 +71,61 @@ export const rateAiReply = async (
     });
 
     return Result.ok(saved);
+  });
+
+export interface CustomerRatingInput {
+  chat: { externalId: string };
+  conversationId: ConversationId;
+  score: number;
+}
+
+export const rateConversation = async (
+  db: DB,
+  connection: CustomerConnection,
+  { chat, conversationId, score }: CustomerRatingInput
+): Promise<CustomerRatingOutcome> =>
+  await db.transaction(async (tx) => {
+    const [conversation] = await tx
+      .select({ id: conversationsTable.id })
+      .from(conversationsTable)
+      .where(
+        and(
+          eq(conversationsTable.id, conversationId),
+          eq(conversationsTable.businessId, connection.businessId),
+          eq(conversationsTable.channel, connection.channel),
+          eq(conversationsTable.externalChatId, chat.externalId),
+          eq(conversationsTable.status, "closed"),
+          ne(conversationsTable.outcome, "abandoned")
+        )
+      )
+      .for("update")
+      .limit(1);
+
+    if (conversation === undefined) {
+      return "not_rateable";
+    }
+
+    const [rated] = await tx
+      .select({ id: eventsTable.id })
+      .from(eventsTable)
+      .where(
+        and(
+          eq(eventsTable.subjectId, conversationId),
+          eq(eventsTable.type, "conversation.rated")
+        )
+      )
+      .limit(1);
+
+    if (rated !== undefined) {
+      return "already_rated";
+    }
+
+    await tx.insert(eventsTable).values({
+      businessId: connection.businessId,
+      type: "conversation.rated",
+      subjectId: conversationId,
+      data: { score },
+    });
+
+    return "rated";
   });

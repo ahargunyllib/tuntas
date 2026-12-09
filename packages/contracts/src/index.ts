@@ -29,6 +29,8 @@ export {
   ticketStatusSchema,
 } from "./outbox.ts";
 
+export { customerRatingScoreSchema } from "./customer-channel.ts";
+
 export { ticketUrgencySchema } from "./operator-channel.ts";
 
 export type {

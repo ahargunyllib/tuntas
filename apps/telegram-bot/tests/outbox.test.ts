@@ -81,6 +81,39 @@ describe(deliverOutbox, () => {
     ]);
   });
 
+  it("asks for a rating with one button per score", async () => {
+    const { acks, sent } = await deliverAndStop(
+      [
+        {
+          commandId: "cmd_1",
+          kind: "ask_for_rating",
+          chatId: "5001",
+          conversationId: "cnv_1",
+          text: "Seberapa membantu layanan kami tadi?",
+        },
+      ],
+      [{ ok: true, messageId: 900 }]
+    );
+
+    expect(sent).toStrictEqual([
+      {
+        chat_id: "5001",
+        text: "Seberapa membantu layanan kami tadi?",
+        reply_markup: {
+          inline_keyboard: [
+            [1, 2, 3, 4, 5].map((score) => ({
+              text: String(score),
+              callback_data: `rate:cnv_1:${score}`,
+            })),
+          ],
+        },
+      },
+    ]);
+    expect(acks).toStrictEqual([
+      { commandId: "cmd_1", outcome: { ok: true, externalId: "5001:900" } },
+    ]);
+  });
+
   it("acknowledges each command before sending the next", async () => {
     const { acks, sent } = await deliverAndStop(
       [sendMessage("cmd_1", "First"), sendMessage("cmd_2", "Second")],

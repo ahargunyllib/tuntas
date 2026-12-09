@@ -4,7 +4,8 @@ The **Channel adapter** for Telegram, the first **Customer channel** ([ADR-006](
 
 - A Customer's private text message goes to `customerChannel.receiveMessage`. Other kinds of messages and a bare `/start` are ignored.
 - `/start <token>`, from a Business's account-linking deep link, goes to `customerChannel.linkIdentity`, and the bot replies with the server's text ([ADR-024](../../docs/adr/0024-verify-customers-by-account-linking.md)). A token the server rejects gets no reply.
-- `outbox.stream` delivers **Outbox commands**. The bot sends each `send_message` to the Customer's chat and acknowledges it with `outbox.ack`.
+- `outbox.stream` delivers **Outbox commands**. The bot sends each `send_message` to the Customer's chat and acknowledges it with `outbox.ack`. An `ask_for_rating` is sent the same way, with buttons 1 to 5 under it.
+- Pressing a rating button goes to `customerChannel.rateConversation` with the Conversation the button names. The bot replaces the prompt with the server's reply, which also removes the buttons. A button it doesn't know, or a score the server rejects, only stops the button's spinner.
 - It receives updates by long polling, so it needs no public URL ([ADR-003](../../docs/adr/0003-one-app-per-process.md)).
 
 ## Environment
@@ -35,6 +36,7 @@ Use one bot per environment. Telegram lets only one process poll a token, so a s
 
 - **The server can't take a message:** the bot retries twice, then stops without confirming the update and exits. After a restart Telegram delivers the update again, and the server answers `duplicate` for a message it already stored.
 - **The server rejects a message** (a 4xx other than 401): the bot logs it and moves on.
+- **The server can't take a rating:** the same as a message: two retries, then the bot stops without confirming the update.
 - **The server refuses the connection key** (`UNAUTHORIZED` for a wrong key, `FORBIDDEN` for an operator channel's key): this is a configuration problem, so the bot doesn't retry. It logs one `connection_key` event, stops polling without confirming the update, and stays idle until it restarts with the right key. Telegram then delivers the update again.
 - **Sending a reply fails:** a rate limit longer than 5 seconds, a network error, or a Telegram 5xx is acknowledged as retryable. Anything else, such as a Customer who blocked the bot, is permanent.
 - **The stream drops:** the bot reconnects after 1 second, doubling up to 30 seconds while the server stays unreachable.

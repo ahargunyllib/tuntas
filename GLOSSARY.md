@@ -36,6 +36,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Outcome**: How a **Conversation** ended: answered by the AI, escalated, or abandoned. A Conversation with a **Ticket** is escalated. One that closes after the idle time without a Ticket is answered by the AI when the AI answered the Customer's last Message, and abandoned otherwise. _Avoid_: Result, resolution
 
+**Customer rating**: A **Customer**'s score from 1 to 5 for how helpful the support was in one closed **Conversation**. The **Customer channel** asks once when a Conversation closes, unless its **Outcome** is abandoned. Only the first answer counts, even one that arrives after a new Conversation started. It is stored as an **Event**. _Avoid_: CSAT, feedback, review
+
 **Ticket**: The record of a **Conversation** that needs an **Operator**, for an **Escalation** or an **Approval**. People see it by its **Ticket number**. _Avoid_: Case, issue
 
 **Ticket number**: A Ticket's number for people, counted per **Business** and shown as `TCK-1001`. It is not the Ticket's ID.

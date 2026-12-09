@@ -1,15 +1,14 @@
-import { ORPCError } from "@orpc/client";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import type { Message, User } from "grammy/types";
 
 import type { ChannelServer } from "./channel-server.ts";
-import { ServerCallFailed, telegramMessageId } from "./channel-server.ts";
-import type { ConnectionKeyRefused } from "./connection-refused.ts";
 import {
-  connectionKeyRefused,
-  connectionRefusal,
-} from "./connection-refused.ts";
+  serverCallError,
+  ServerCallFailed,
+  telegramMessageId,
+} from "./channel-server.ts";
+import type { ConnectionKeyRefused } from "./connection-refused.ts";
 
 type ReceiveMessageInput = Parameters<
   ChannelServer["customerChannel"]["receiveMessage"]
@@ -20,9 +19,6 @@ export type CustomerTextMessage = Message.TextMessage & { from: User };
 const RECEIVE_TIMEOUT_MS = 2000;
 const RECEIVE_RETRIES = 2;
 const RECEIVE_RETRY_DELAY_MS = 250;
-const HTTP_UNAUTHORIZED = 401;
-const HTTP_CLIENT_ERROR_MIN = 400;
-const HTTP_SERVER_ERROR_MIN = 500;
 
 export const displayName = (user: User) =>
   user.last_name === undefined
@@ -68,18 +64,7 @@ export const receiveCustomerMessage = async (
         await server.customerChannel.receiveMessage(input, {
           signal: AbortSignal.timeout(RECEIVE_TIMEOUT_MS),
         }),
-      catch: (cause) =>
-        connectionRefusal.safeParse(cause).success
-          ? connectionKeyRefused()
-          : new ServerCallFailed({
-              message: cause instanceof Error ? cause.message : String(cause),
-              cause,
-              rejected:
-                cause instanceof ORPCError &&
-                cause.status >= HTTP_CLIENT_ERROR_MIN &&
-                cause.status < HTTP_SERVER_ERROR_MIN &&
-                cause.status !== HTTP_UNAUTHORIZED,
-            }),
+      catch: serverCallError,
     },
     {
       retry: {

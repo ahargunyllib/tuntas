@@ -9,6 +9,9 @@ export const DEFAULT_DELAY_NOTICE =
 export const DEFAULT_AI_UNAVAILABLE_HANDOVER =
   "Pertanyaan Anda kami teruskan ke tim kami. Seseorang akan membalas di sini secepatnya.";
 
+export const DEFAULT_CUSTOMER_RATING_PROMPT =
+  "Seberapa membantu layanan kami tadi? Pilih 1 (tidak membantu) sampai 5 (sangat membantu).";
+
 export const businessesTable = pgTable("businesses", (t) => ({
   id: id("business"),
   name: t.text().notNull(),
@@ -21,6 +24,10 @@ export const businessesTable = pgTable("businesses", (t) => ({
     .text()
     .notNull()
     .default(DEFAULT_AI_UNAVAILABLE_HANDOVER),
+  customerRatingPrompt: t
+    .text()
+    .notNull()
+    .default(DEFAULT_CUSTOMER_RATING_PROMPT),
   identityEndpoint: t.text(),
   identityCredentials: t.jsonb().$type<EncryptedCredentials>(),
   identityCredentialHeaderNames: t

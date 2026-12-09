@@ -4,11 +4,12 @@ import type { OutboxCommand } from "@tuntas/contracts";
 import { Result, TaggedError } from "better-result";
 import { createRequestLogger } from "evlog";
 import { GrammyError, HttpError } from "grammy";
-import type { Api } from "grammy";
+import type { Api, InlineKeyboard } from "grammy";
 
 import type { ChannelServer } from "./channel-server.ts";
 import { ServerCallFailed, telegramMessageId } from "./channel-server.ts";
 import { connectionRefusal } from "./connection-refused.ts";
+import { ratingKeyboard } from "./rating.ts";
 
 type AckOutcome = Parameters<ChannelServer["outbox"]["ack"]>[0]["outcome"];
 
@@ -38,10 +39,16 @@ class TelegramSendFailed extends TaggedError("TelegramSendFailed")<{
 const sendMessage = async (
   api: Api,
   chatId: string,
-  text: string
+  text: string,
+  buttons?: InlineKeyboard
 ): Promise<AckOutcome> => {
   const sent = await Result.tryPromise({
-    try: async () => await api.sendMessage(chatId, text),
+    try: async () =>
+      await api.sendMessage(
+        chatId,
+        text,
+        buttons === undefined ? undefined : { reply_markup: buttons }
+      ),
     catch: (cause) =>
       new TelegramSendFailed({
         message: cause instanceof Error ? cause.message : String(cause),
@@ -73,6 +80,15 @@ const carryOut = async (
 ): Promise<AckOutcome> => {
   if (command.kind === "send_message") {
     return await sendMessage(api, command.chatId, command.text);
+  }
+
+  if (command.kind === "ask_for_rating") {
+    return await sendMessage(
+      api,
+      command.chatId,
+      command.text,
+      ratingKeyboard(command.conversationId)
+    );
   }
 
   return {
