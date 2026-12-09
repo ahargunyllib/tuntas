@@ -35,7 +35,7 @@ import {
   enqueueOutboxCommands,
 } from "../outbox/service.ts";
 import { MAX_HANDOFF_RESULT_CHARACTERS, cutText } from "../tools/policy.ts";
-import { callApprovedTool } from "../tools/service.ts";
+import { callApprovedTool, findRunnableTool } from "../tools/service.ts";
 import type { ApprovedCallResult, ToolAccess } from "../tools/service.ts";
 import {
   ApprovalAlreadyDecided,
@@ -439,7 +439,7 @@ const makeApprovedCall = async (
     access,
     approval.toolId === null
       ? undefined
-      : await tx.query.toolsTable.findFirst({ where: { id: approval.toolId } }),
+      : await findRunnableTool(tx, approval.toolId),
     {
       approvalId: approval.id,
       input: approval.input,

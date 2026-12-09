@@ -10,6 +10,7 @@ import { signIn } from "./sign-in.ts";
 
 export {
   conversationIdSchema,
+  mcpServerIdSchema,
   messageIdSchema,
   TOOL_RISK_LEVELS,
   toolIdSchema,
@@ -34,7 +35,11 @@ export type {
   IdentityEndpoint,
   InternalNote,
   KnowledgeDocument,
+  McpServer,
+  McpSync,
+  McpTool,
   NewIdentityEndpoint,
+  NewMcpServer,
   NewTool,
   QueuedTicket,
   Ticket,

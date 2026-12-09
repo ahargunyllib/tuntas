@@ -3,6 +3,7 @@ import { traverseContractProcedures } from "@orpc/server";
 import {
   contract,
   conversationIdSchema,
+  mcpServerIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
 import type { ServerClient } from "@tuntas/contracts";
@@ -68,6 +69,31 @@ const consoleCalls = (client: ServerClient) => ({
   "tools.delete": async () => {
     await client.console.tools.delete({
       toolId: toolIdSchema.parse("tool_missing"),
+    });
+  },
+  "mcpServers.list": async () => {
+    await client.console.mcpServers.list();
+  },
+  "mcpServers.add": async () => {
+    await client.console.mcpServers.add({
+      name: "Order system",
+      url: "https://tools.example.com/mcp",
+    });
+  },
+  "mcpServers.refresh": async () => {
+    await client.console.mcpServers.refresh({
+      mcpServerId: mcpServerIdSchema.parse("mcp_missing"),
+    });
+  },
+  "mcpServers.configureTool": async () => {
+    await client.console.mcpServers.configureTool({
+      toolId: toolIdSchema.parse("tool_missing"),
+      riskLevel: "read",
+    });
+  },
+  "mcpServers.remove": async () => {
+    await client.console.mcpServers.remove({
+      mcpServerId: mcpServerIdSchema.parse("mcp_missing"),
     });
   },
   "identityEndpoint.get": async () => {

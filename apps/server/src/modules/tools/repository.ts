@@ -1,19 +1,48 @@
-import { toolCallsTable, toolsTable } from "@tuntas/db";
+import { mcpServersTable, toolCallsTable, toolsTable } from "@tuntas/db";
 import type {
   BusinessId,
   InsertTool,
   InsertToolCall,
   ToolId,
 } from "@tuntas/db";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import type { Executor } from "../../shared/database.ts";
 
-export const findTools = async (db: Executor, businessId: BusinessId) =>
+export const findHttpTools = async (db: Executor, businessId: BusinessId) =>
   await db.query.toolsTable.findMany({
-    where: { businessId },
+    where: { businessId, source: "http" },
     orderBy: { name: "asc" },
   });
+
+const toolsWithServers = (db: Executor) =>
+  db
+    .select({
+      tool: toolsTable,
+      server: {
+        id: mcpServersTable.id,
+        url: mcpServersTable.url,
+        credentials: mcpServersTable.credentials,
+      },
+    })
+    .from(toolsTable)
+    .leftJoin(mcpServersTable, eq(mcpServersTable.id, toolsTable.mcpServerId));
+
+export const findToolsWithServers = async (
+  db: Executor,
+  businessId: BusinessId
+) =>
+  await toolsWithServers(db)
+    .where(eq(toolsTable.businessId, businessId))
+    .orderBy(asc(toolsTable.name));
+
+export const findToolWithServer = async (db: Executor, toolId: ToolId) => {
+  const [row] = await toolsWithServers(db)
+    .where(eq(toolsTable.id, toolId))
+    .limit(1);
+
+  return row;
+};
 
 export const insertToolUnlessNameTaken = async (
   db: Executor,
@@ -59,7 +88,11 @@ export const deleteTool = async (
   const [deleted] = await db
     .delete(toolsTable)
     .where(
-      and(eq(toolsTable.businessId, businessId), eq(toolsTable.id, toolId))
+      and(
+        eq(toolsTable.businessId, businessId),
+        eq(toolsTable.id, toolId),
+        eq(toolsTable.source, "http")
+      )
     )
     .returning({ id: toolsTable.id });
 

@@ -21,6 +21,7 @@ export type {
   TicketId,
   ToolCallId,
   ApprovalId,
+  McpServerId,
   ToolId,
 } from "./id.ts";
 

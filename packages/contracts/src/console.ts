@@ -186,6 +186,57 @@ const newIdentityEndpointSchema = z.object({
   secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
 });
 
+export const mcpServerIdSchema = z.string().min(1).brand<"McpServerId">();
+
+const mcpToolSchema = z.object({
+  toolId: toolIdSchema,
+  name: z.string().min(1),
+  description: z.string(),
+  inputSchema: toolInputSchemaSchema.nullable(),
+  riskLevel: z.enum(TOOL_RISK_LEVELS).nullable(),
+  requiresVerifiedIdentity: z.boolean(),
+  offeredTo: z.enum(["every_customer", "verified_customers"]).nullable(),
+});
+
+const mcpServerSchema = z.object({
+  mcpServerId: mcpServerIdSchema,
+  name: z.string().min(1),
+  url: z.url(),
+  credentialHeaderNames: z.array(z.string()),
+  syncedAt: z.iso.datetime().nullable(),
+  tools: z.array(mcpToolSchema),
+});
+
+const skippedMcpToolSchema = z.object({
+  name: z.string(),
+  reason: z.enum(["name_taken", "invalid_name"]),
+});
+
+const mcpSyncSchema = z.object({
+  added: z.array(z.string()),
+  updated: z.array(z.string()),
+  removed: z.array(z.string()),
+  skipped: z.array(skippedMcpToolSchema),
+  unsupported: z.array(z.string()),
+});
+
+const syncedMcpServerSchema = z.object({
+  server: mcpServerSchema,
+  sync: mcpSyncSchema,
+});
+
+const newMcpServerSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  url: z.url({ protocol: /^https?$/u }),
+  secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
+});
+
+const mcpToolRulesSchema = z.object({
+  toolId: toolIdSchema,
+  riskLevel: z.enum(TOOL_RISK_LEVELS).nullable(),
+  requiresVerifiedIdentity: z.boolean().default(false),
+});
+
 const consoleProcedure = oc.errors({ UNAUTHORIZED: { status: 401 } });
 
 export const consoleProcedures = {
@@ -228,6 +279,35 @@ export const consoleProcedures = {
     delete: consoleProcedure
       .errors({ TOOL_NOT_FOUND: { status: 404 } })
       .input(z.object({ toolId: toolIdSchema })),
+  },
+  mcpServers: {
+    list: consoleProcedure.output(z.array(mcpServerSchema)),
+    add: consoleProcedure
+      .errors({
+        MCP_SERVER_NAME_TAKEN: { status: 409 },
+        MCP_SERVER_UNREACHABLE: { status: 502 },
+        ENDPOINT_NOT_ALLOWED: { status: 400 },
+        CREDENTIALS_UNAVAILABLE: { status: 503 },
+      })
+      .input(newMcpServerSchema)
+      .output(syncedMcpServerSchema),
+    refresh: consoleProcedure
+      .errors({
+        MCP_SERVER_NOT_FOUND: { status: 404 },
+        MCP_SERVER_UNREACHABLE: { status: 502 },
+      })
+      .input(z.object({ mcpServerId: mcpServerIdSchema }))
+      .output(syncedMcpServerSchema),
+    configureTool: consoleProcedure
+      .errors({
+        TOOL_NOT_FOUND: { status: 404 },
+        TOOL_INPUT_UNSUPPORTED: { status: 400 },
+      })
+      .input(mcpToolRulesSchema)
+      .output(mcpToolSchema),
+    remove: consoleProcedure
+      .errors({ MCP_SERVER_NOT_FOUND: { status: 404 } })
+      .input(z.object({ mcpServerId: mcpServerIdSchema })),
   },
   identityEndpoint: {
     get: consoleProcedure.output(identityEndpointSchema.nullable()),
@@ -272,6 +352,14 @@ export type Tool = z.infer<typeof toolSchema>;
 export type ToolInputSchema = z.infer<typeof toolInputSchemaSchema>;
 
 export type NewTool = z.input<typeof newToolSchema>;
+
+export type McpServer = z.infer<typeof mcpServerSchema>;
+
+export type McpTool = z.infer<typeof mcpToolSchema>;
+
+export type McpSync = z.infer<typeof mcpSyncSchema>;
+
+export type NewMcpServer = z.input<typeof newMcpServerSchema>;
 
 export type IdentityEndpoint = z.infer<typeof identityEndpointSchema>;
 
