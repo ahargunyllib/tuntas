@@ -20,6 +20,11 @@ type PostToTicket = Extract<OutboxCommand, { kind: "post_to_ticket" }>;
 
 type UpdateTicket = Extract<OutboxCommand, { kind: "update_ticket" }>;
 
+type RemindUnclaimedTicket = Extract<
+  OutboxCommand,
+  { kind: "remind_unclaimed_ticket" }
+>;
+
 type ChangeTicketUrgency = Extract<
   OutboxCommand,
   { kind: "change_ticket_urgency" }
@@ -47,6 +52,10 @@ export interface TicketCard {
 
 export interface ThreadPost {
   embeds: APIEmbed[];
+}
+
+export interface QueuePost {
+  content: string;
 }
 
 export const CLAIM_BUTTON_ID = "ticket:claim";
@@ -428,4 +437,22 @@ export const renderThreadPost = (command: PostToTicket): ThreadPost => ({
       color: AUTHOR_COLORS[command.author],
     },
   ],
+});
+
+const MINUTES_PER_HOUR = 60;
+
+const waitedText = (minutes: number) => {
+  if (minutes % MINUTES_PER_HOUR !== 0) {
+    return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  }
+
+  const hours = minutes / MINUTES_PER_HOUR;
+
+  return hours === 1 ? "1 hour" : `${hours} hours`;
+};
+
+export const renderUnclaimedReminder = (
+  command: RemindUnclaimedTicket
+): QueuePost => ({
+  content: `**${command.ticketNumber}** has waited ${waitedText(command.waitedMinutes)} without an owner: <#${command.threadId}>`,
 });

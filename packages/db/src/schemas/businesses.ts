@@ -14,6 +14,7 @@ export const businessesTable = pgTable("businesses", (t) => ({
   name: t.text().notNull(),
   conversationIdleHours: t.integer().notNull().default(24),
   ticketNoReplyDays: t.integer().notNull().default(3),
+  ticketUnclaimedMinutes: t.integer().notNull().default(30),
   lastTicketNumber: t.integer().notNull().default(1000),
   delayNotice: t.text().notNull().default(DEFAULT_DELAY_NOTICE),
   aiUnavailableHandover: t

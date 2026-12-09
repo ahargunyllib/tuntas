@@ -3,6 +3,7 @@ import type { Result } from "better-result";
 
 import type {
   CardContent,
+  QueuePost,
   ThreadPost,
   TicketCard,
   UrgencyChange,
@@ -25,6 +26,7 @@ export interface QueueChannel {
     threadId: string,
     card: CardContent
   ) => Promise<Result<void, DiscordRequestFailed>>;
+  postInQueue: (post: QueuePost) => Promise<Result<void, DiscordRequestFailed>>;
   changeTicketUrgency: (
     threadId: string,
     change: UrgencyChange

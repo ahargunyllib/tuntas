@@ -48,6 +48,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Queue**: The **Tickets** that need a person: Open and In progress, ordered by urgency, then oldest first. The AI suggests the urgency, and any **Operator** can change it. _Avoid_: Inbox
 
+**Unclaimed reminder**: A post in the **Operator channel** about a **Ticket** left Open without an **Owner** longer than its **Business** allows, 30 minutes by default. It is sent once each time the Ticket enters the **Queue**, so a **Released** Ticket gets another. _Avoid_: Alert, escalation
+
 **Claim**: An **Operator** taking an Open **Ticket**, which makes them its **Owner**. _Avoid_: Assign (an Operator assigns a Ticket to someone else)
 
 **Assign**: An **Operator** making another Operator the **Owner** of a **Ticket**. Any Operator assigns an Open Ticket; only the Owner assigns an In progress one. _Avoid_: Transfer, reassign

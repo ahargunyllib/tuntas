@@ -14,6 +14,7 @@ import {
   renderCardUpdate,
   renderThreadPost,
   renderTicketCard,
+  renderUnclaimedReminder,
 } from "./render.ts";
 
 type AckOutcome = Parameters<ServerClient["outbox"]["ack"]>[0]["outcome"];
@@ -81,6 +82,12 @@ const deliver = async (
       });
 
       return toAckOutcome(changed.andThen(() => Result.ok(null)));
+    }
+
+    case "remind_unclaimed_ticket": {
+      const posted = await queue.postInQueue(renderUnclaimedReminder(command));
+
+      return toAckOutcome(posted.andThen(() => Result.ok(null)));
     }
 
     case "send_message": {

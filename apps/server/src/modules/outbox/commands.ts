@@ -48,6 +48,11 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     urgency: ticketUrgencySchema,
     changedBy: z.string().min(1),
   }),
+  z.object({
+    kind: z.literal("remind_unclaimed_ticket"),
+    ...ticketReference,
+    waitedMinutes: z.int().positive(),
+  }),
 ]);
 
 export type StoredOutboxCommand = z.infer<typeof storedOutboxCommandSchema>;

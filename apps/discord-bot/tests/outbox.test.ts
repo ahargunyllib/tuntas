@@ -230,6 +230,36 @@ describe(runOutbox, () => {
     ]);
   });
 
+  it("posts a reminder about an unclaimed Ticket in the queue channel, outside its thread", async () => {
+    const opened = await deliverAll([openTicket("cmd_open")]);
+    const [threadId = ""] = opened.discord.threads.keys();
+
+    await deliverAll(
+      [
+        {
+          commandId: "cmd_remind",
+          kind: "remind_unclaimed_ticket",
+          threadId,
+          ticketNumber: "TCK-1042",
+          waitedMinutes: 30,
+        },
+      ],
+      { discord: opened.discord }
+    );
+
+    expect({
+      queue: opened.discord.queuePosts,
+      thread: opened.discord.threads.get(threadId)?.posts,
+    }).toStrictEqual({
+      queue: [
+        {
+          content: `**TCK-1042** has waited 30 minutes without an owner: <#${threadId}>`,
+        },
+      ],
+      thread: [],
+    });
+  });
+
   it("acks each command before it handles the next", async () => {
     const { server } = await deliverAll([
       openTicket("cmd_first"),

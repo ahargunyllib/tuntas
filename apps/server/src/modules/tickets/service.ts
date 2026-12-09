@@ -13,7 +13,7 @@ import type {
   TicketId,
 } from "@tuntas/db";
 import { Result } from "better-result";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { createRequestLogger } from "evlog";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
@@ -341,5 +341,98 @@ export const startNoReplyWorker = (
   startWorker(
     async () => await moveNextAndNotify(db, outboxRelay),
     { ...options, name: "ticket_no_reply", lanes: 1, wakeDelayMs: 0 },
+    shutdown
+  );
+
+export interface RemindedTicket {
+  ticketId: TicketId;
+  businessId: BusinessId;
+  waitedMinutes: number;
+}
+
+export const remindNextUnclaimedTicket = async (
+  db: DB
+): Promise<RemindedTicket | null> =>
+  await db.transaction(async (tx) => {
+    const [ticket] = await tx
+      .select({
+        id: ticketsTable.id,
+        businessId: ticketsTable.businessId,
+        number: ticketsTable.number,
+        waitedMinutes: businessesTable.ticketUnclaimedMinutes,
+      })
+      .from(ticketsTable)
+      .innerJoin(
+        businessesTable,
+        eq(businessesTable.id, ticketsTable.businessId)
+      )
+      .where(
+        and(
+          eq(ticketsTable.status, "open"),
+          isNull(ticketsTable.ownerId),
+          isNull(ticketsTable.unclaimedReminderAt),
+          sql`${ticketsTable.queuedAt} < now() - make_interval(mins => ${businessesTable.ticketUnclaimedMinutes})`
+        )
+      )
+      .orderBy(asc(ticketsTable.queuedAt))
+      .limit(1)
+      .for("update", { of: ticketsTable, skipLocked: true });
+
+    if (ticket === undefined) {
+      return null;
+    }
+
+    await tx
+      .update(ticketsTable)
+      .set({ unclaimedReminderAt: sql`now()` })
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: ticket.businessId,
+      type: "ticket.unclaimed_reminder_sent",
+      subjectId: ticket.id,
+      data: { waitedMinutes: ticket.waitedMinutes },
+    });
+    await enqueueOutboxCommand(tx, operatorTarget(ticket.businessId), {
+      kind: "remind_unclaimed_ticket",
+      ticketId: ticket.id,
+      ticketNumber: formatTicketNumber(ticket.number),
+      waitedMinutes: ticket.waitedMinutes,
+    });
+
+    return {
+      ticketId: ticket.id,
+      businessId: ticket.businessId,
+      waitedMinutes: ticket.waitedMinutes,
+    };
+  });
+
+const remindNextAndNotify = async (db: DB, outboxRelay: OutboxRelay) => {
+  const reminded = await remindNextUnclaimedTicket(db);
+
+  if (reminded === null) {
+    return false;
+  }
+
+  outboxRelay.notify(operatorTarget(reminded.businessId));
+
+  const log = createRequestLogger({ operation: "ticket_unclaimed_reminder" });
+  log.set({
+    business: { id: reminded.businessId },
+    ticket: { id: reminded.ticketId, waitedMinutes: reminded.waitedMinutes },
+  });
+  log.emit();
+
+  return true;
+};
+
+export const startUnclaimedReminderWorker = (
+  db: DB,
+  outboxRelay: OutboxRelay,
+  options: Omit<WorkerOptions, "name" | "lanes" | "wakeDelayMs">,
+  shutdown: AbortSignal
+) =>
+  startWorker(
+    async () => await remindNextAndNotify(db, outboxRelay),
+    { ...options, name: "ticket_unclaimed_reminder", lanes: 1, wakeDelayMs: 0 },
     shutdown
   );
