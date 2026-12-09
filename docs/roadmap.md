@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Last updated:** 2026-12-09
+> **Last updated:** 2026-12-10
 
 The order in which the scope of [`docs/product.md`](product.md) gets built, and why. Each item is a GitHub issue; the issue's state is the item's status, and its blockers are GitHub issue dependencies.
 
@@ -59,7 +59,8 @@ Fixes the scenario runs and production pointed to, before more features build on
 - #152 Discord outbox tests sometimes time out
 - #133 Record what every Agent run attempt costs, in the run record and the wide event
 - #126 Tell the AI when to answer and when to escalate a request it can answer
-- #107, deferred out of phase 4, is triaged again once #133 shows cost per run.
+- #160 The AI replies "I'll check" without calling the tool
+- #107, deferred out of phase 4, is triaged again now that #133 records cost per run.
 
 ## 7. Knowledge gaps
 
