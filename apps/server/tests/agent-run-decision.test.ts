@@ -4,19 +4,26 @@ import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 import { decide } from "../src/modules/agent-runs/model.ts";
+import { DECISION_TOOL } from "../src/modules/agent-runs/policy.ts";
 import { buildPrompt } from "../src/modules/agent-runs/prompt.ts";
 import { labelKnowledge } from "../src/modules/knowledge/policy.ts";
+import { MAX_TOOL_STEPS } from "../src/modules/tools/policy.ts";
 import {
+  decisionCall,
+  decisionStep,
   ESCALATION,
   failingModel,
   FAKE_COST_USD,
   FAKE_USAGE,
+  generated,
   hangingModel,
   modelAnswering,
   modelAnsweringInvalidly,
   modelCallingToolThen,
   modelCallingToolThenHanging,
+  modelStepping,
   REPLY,
+  toolCallsStep,
 } from "./fake-model.ts";
 import type { FakeModel } from "./fake-model.ts";
 
@@ -142,15 +149,74 @@ describe(decide, () => {
     expect(answer.unwrap().decision).toStrictEqual(ESCALATION);
   });
 
-  it("refuses an escalation without a Handoff summary, and keeps what the call cost", async () => {
+  it("refuses an escalation without a Handoff summary on every step, and keeps what the steps cost", async () => {
     const answer = await decideWith(
       modelAnswering({ ...ESCALATION, handoff: null })
     );
 
     expect(answer.isErr() && answer.error).toMatchObject({
       _tag: "InvalidDecision",
-      usage: { model: "fake/decider", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
+      usage: { model: "fake/decider", costUsd: FAKE_COST_USD * 6 },
     });
+  });
+
+  it("lets the model correct an invalid decision in the same run", async () => {
+    const model = modelStepping([
+      decisionStep({ ...REPLY, message: "" }),
+      decisionStep(REPLY),
+    ]);
+
+    const answer = await decideWith(model);
+
+    expect(answer.unwrap()).toMatchObject({
+      decision: { action: "reply", message: REPLY.message },
+      usage: { costUsd: FAKE_COST_USD * 2 },
+    });
+  });
+
+  it("doesn't take a decision written as text instead of sent with the decision tool", async () => {
+    const answer = await decideWith(
+      modelStepping([generated(JSON.stringify(REPLY))])
+    );
+
+    expect(answer.isErr() && answer.error).toMatchObject({
+      _tag: "InvalidDecision",
+      usage: { model: "fake/stepper", ...FAKE_USAGE, costUsd: FAKE_COST_USD },
+    });
+  });
+
+  it("doesn't take a decision sent together with another tool, and waits for the one sent after the tool's result", async () => {
+    const model = modelStepping([
+      toolCallsStep([
+        { toolName: "lookup", input: {} },
+        decisionCall({ ...REPLY, message: "Baik, saya cek dulu." }),
+      ]),
+      decisionStep(REPLY),
+    ]);
+
+    const answer = await decideWithLookup(model);
+
+    expect(answer.unwrap().decision.message).toBe(REPLY.message);
+    expect(model.doGenerateCalls).toHaveLength(2);
+  });
+
+  it("offers only the decision tool once the tool steps run out", async () => {
+    const model = modelStepping([
+      ...Array.from({ length: MAX_TOOL_STEPS }, () =>
+        toolCallsStep([{ toolName: "lookup", input: {} }])
+      ),
+      decisionStep(REPLY),
+    ]);
+
+    const answer = await decideWithLookup(model);
+
+    const offered = model.doGenerateCalls.map(({ tools }) =>
+      tools?.map(({ name }) => name)
+    );
+
+    expect(answer.unwrap().decision.message).toBe(REPLY.message);
+    expect(offered.at(0)).toStrictEqual(["lookup", DECISION_TOOL]);
+    expect(offered.at(-1)).toStrictEqual([DECISION_TOOL]);
   });
 
   it("refuses output that isn't a decision, and keeps what the call cost", async () => {

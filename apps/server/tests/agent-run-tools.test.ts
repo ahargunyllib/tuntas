@@ -15,7 +15,12 @@ import { afterAll, describe, expect, it } from "vite-plus/test";
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import { registerTool } from "../src/modules/tools/service.ts";
 import type { NewTool } from "../src/modules/tools/service.ts";
-import { ESCALATION, modelCallingToolThen, REPLY } from "./fake-model.ts";
+import {
+  businessToolsOffered,
+  ESCALATION,
+  modelCallingToolThen,
+  REPLY,
+} from "./fake-model.ts";
 import { createHarness } from "./harness.ts";
 import { startStubToolServer } from "./stub-tool-server.ts";
 
@@ -256,9 +261,10 @@ describe("an Agent run with the Business's tools", () => {
       new AbortController().signal
     );
 
-    expect(
-      model.doGenerateCalls[0]?.tools?.map((tool) => tool.name)
-    ).toStrictEqual(["get_order_status", "refund_order"]);
+    expect(businessToolsOffered(model)).toStrictEqual([
+      "get_order_status",
+      "refund_order",
+    ]);
     await expect(toolCallsOf(business.id)).resolves.toStrictEqual([]);
   });
 

@@ -1,13 +1,22 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { generateText, isStepCount, NoObjectGeneratedError, Output } from "ai";
-import type { LanguageModel, LanguageModelUsage, ToolSet } from "ai";
+import { generateText, isStepCount, NoObjectGeneratedError, tool } from "ai";
+import type {
+  LanguageModel,
+  LanguageModelUsage,
+  StopCondition,
+  ToolSet,
+} from "ai";
 import { Result } from "better-result";
 import { z } from "zod";
 
 import { MAX_TOOL_STEPS } from "../tools/policy.ts";
 import { InvalidDecision, ModelCallFailed, RunTimedOut } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
-import { agentDecisionSchema, modelDecisionSchema } from "./policy.ts";
+import {
+  agentDecisionSchema,
+  DECISION_TOOL,
+  modelDecisionSchema,
+} from "./policy.ts";
 import type { AgentDecision } from "./policy.ts";
 import type { AgentPrompt } from "./prompt.ts";
 
@@ -106,6 +115,42 @@ export const usageSoFar = (steps: readonly ModelStep[]) => {
   return last === undefined ? null : usageOf(last.response.modelId, steps);
 };
 
+const NOT_SENT_WITH_OTHER_TOOLS =
+  "Not sent. Wait for the results of the other tools, then call this tool on its own.";
+
+const decisionTool = tool({
+  description:
+    "Send your decision to the customer. Call it once, on its own, as your last step. The customer reads only its message and nothing after it, so call the tools you need first, and never send a message that only says you will check.",
+  inputSchema: modelDecisionSchema.superRefine((decision, context) => {
+    for (const { message, path } of agentDecisionSchema.safeParse(decision)
+      .error?.issues ?? []) {
+      context.addIssue({ code: "custom", message, path });
+    }
+  }),
+  execute: () => NOT_SENT_WITH_OTHER_TOOLS,
+});
+
+interface StepWithToolCalls {
+  toolCalls: readonly {
+    toolName: string;
+    input: unknown;
+    invalid?: boolean | undefined;
+  }[];
+}
+
+const decisionOf = (step: StepWithToolCalls | undefined) => {
+  const [only, ...others] = step?.toolCalls ?? [];
+
+  return only?.toolName === DECISION_TOOL &&
+    only.invalid !== true &&
+    others.length === 0
+    ? agentDecisionSchema.safeParse(only.input).data
+    : undefined;
+};
+
+const decisionSent: StopCondition<ToolSet> = ({ steps }) =>
+  decisionOf(steps.at(-1)) !== undefined;
+
 export const toModelError = (
   cause: unknown,
   timedOut: boolean,
@@ -144,11 +189,10 @@ export const decide = async (
         model,
         instructions: prompt.instructions,
         messages: prompt.messages,
-        output: Output.object({ schema: modelDecisionSchema }),
-        tools,
-        stopWhen: isStepCount(MAX_TOOL_STEPS + 1),
+        tools: { ...tools, [DECISION_TOOL]: decisionTool },
+        stopWhen: [decisionSent, isStepCount(MAX_TOOL_STEPS + 1)],
         prepareStep: ({ stepNumber }) =>
-          stepNumber >= MAX_TOOL_STEPS ? { toolChoice: "none" } : {},
+          stepNumber >= MAX_TOOL_STEPS ? { activeTools: [DECISION_TOOL] } : {},
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         maxRetries: MODEL_CALL_RETRIES,
         abortSignal: AbortSignal.any([signal, timeout]),
@@ -168,15 +212,15 @@ export const decide = async (
   return generated.andThen((result) => {
     const usage = usageOf(result.finalStep.response.modelId, result.steps);
 
-    const decision = agentDecisionSchema.safeParse(result.output);
+    const decision = decisionOf(result.finalStep);
 
-    return decision.success
-      ? Result.ok({ decision: decision.data, usage })
-      : Result.err(
+    return decision === undefined
+      ? Result.err(
           new InvalidDecision({
-            message: truncated(z.prettifyError(decision.error)),
+            message: `Ended without a valid ${DECISION_TOOL} call`,
             usage,
           })
-        );
+        )
+      : Result.ok({ decision, usage });
   });
 };
