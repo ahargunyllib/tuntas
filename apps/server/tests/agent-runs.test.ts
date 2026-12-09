@@ -1,4 +1,5 @@
 import {
+  eventsTable,
   agentRunsTable,
   businessesTable,
   conversationsTable,
@@ -294,6 +295,14 @@ describe(runConversation, () => {
       urgency,
       handoffSummary: summary,
     });
+    await expect(
+      db
+        .select({ type: eventsTable.type, data: eventsTable.data })
+        .from(eventsTable)
+        .where(eq(eventsTable.subjectId, ticket.id))
+    ).resolves.toStrictEqual([
+      { type: "ticket.opened", data: { reason: "escalation", urgency } },
+    ]);
 
     await expect(commandsOf(business.id)).resolves.toStrictEqual([
       {
