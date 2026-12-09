@@ -28,12 +28,14 @@ export const modelDecisionSchema = z.object({
       z.object({
         ref: z
           .string()
-          .describe("The ref of a knowledge document you used, such as D1"),
+          .describe(
+            "The ref of a knowledge document or Q&A entry you used, such as D1 or Q2"
+          ),
         section: z
           .string()
           .nullable()
           .describe(
-            "The heading of the section you used in that document, or null"
+            "The heading of the section you used in that document, or null for a Q&A entry"
           ),
       })
     )

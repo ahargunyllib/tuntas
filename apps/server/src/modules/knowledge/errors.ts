@@ -6,6 +6,10 @@ export class KnowledgeDocumentNotFound extends TaggedError(
   message: string;
 }> {}
 
+export class QaEntryNotFound extends TaggedError("QaEntryNotFound")<{
+  message: string;
+}> {}
+
 export class KnowledgeLimitReached extends TaggedError(
   "KnowledgeLimitReached"
 )<{

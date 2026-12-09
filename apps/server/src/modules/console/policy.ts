@@ -6,10 +6,15 @@ import type {
   InternalNote,
   KnowledgeDocument,
   KnowledgeDocumentSummary,
+  QaEntry,
   QueuedTicket,
   Ticket,
 } from "@tuntas/contracts";
-import type { SelectBusiness, SelectKnowledgeDocument } from "@tuntas/db";
+import type {
+  SelectBusiness,
+  SelectKnowledgeDocument,
+  SelectQaEntry,
+} from "@tuntas/db";
 
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import { sectionsOf } from "../knowledge/policy.ts";
@@ -36,6 +41,13 @@ export const toKnowledgeDocumentSummary = (
   characters: document.body.length,
   sections: sectionsOf(document.body),
   updatedAt: document.updatedAt.toISOString(),
+});
+
+export const toQaEntry = (entry: SelectQaEntry): QaEntry => ({
+  qaEntryId: entry.id,
+  question: entry.question,
+  answer: entry.answer,
+  updatedAt: entry.updatedAt.toISOString(),
 });
 
 export const toKnowledgeDocument = (

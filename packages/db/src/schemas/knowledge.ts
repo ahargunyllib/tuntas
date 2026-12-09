@@ -33,3 +33,25 @@ export type SelectKnowledgeDocument =
 
 export type InsertKnowledgeDocument =
   typeof knowledgeDocumentsTable.$inferInsert;
+
+export const qaEntriesTable = pgTable(
+  "qa_entries",
+  (t) => ({
+    id: id("qaEntry"),
+    businessId: t
+      .text()
+      .$type<BusinessId>()
+      .notNull()
+      .references(() => businessesTable.id),
+    question: t.text().notNull(),
+    answer: t.text().notNull(),
+    ...timestamps(),
+  }),
+  (table) => [
+    index("qa_entries_business_idx").on(table.businessId, table.createdAt),
+  ]
+);
+
+export type SelectQaEntry = typeof qaEntriesTable.$inferSelect;
+
+export type InsertQaEntry = typeof qaEntriesTable.$inferInsert;

@@ -1,8 +1,14 @@
-import { businessesTable, knowledgeDocumentsTable } from "@tuntas/db";
+import {
+  businessesTable,
+  knowledgeDocumentsTable,
+  qaEntriesTable,
+} from "@tuntas/db";
 import type {
   BusinessId,
   InsertKnowledgeDocument,
+  InsertQaEntry,
   KnowledgeDocumentId,
+  QaEntryId,
 } from "@tuntas/db";
 import { and, eq } from "drizzle-orm";
 
@@ -83,6 +89,65 @@ export const deleteKnowledgeDocument = async (
       )
     )
     .returning({ id: knowledgeDocumentsTable.id });
+
+  return deleted.length > 0;
+};
+
+export const listQaEntries = async (db: Executor, businessId: BusinessId) =>
+  await db.query.qaEntriesTable.findMany({
+    where: { businessId },
+    orderBy: { createdAt: "asc", id: "asc" },
+  });
+
+export const findQaEntry = async (
+  db: Executor,
+  businessId: BusinessId,
+  qaEntryId: QaEntryId
+) =>
+  await db.query.qaEntriesTable.findFirst({
+    where: { id: qaEntryId, businessId },
+  });
+
+export const insertQaEntry = async (db: Executor, entry: InsertQaEntry) => {
+  const [inserted] = await db.insert(qaEntriesTable).values(entry).returning();
+
+  return inserted;
+};
+
+export const updateQaEntry = async (
+  db: Executor,
+  businessId: BusinessId,
+  qaEntryId: QaEntryId,
+  changes: Pick<InsertQaEntry, "question" | "answer">
+) => {
+  const [updated] = await db
+    .update(qaEntriesTable)
+    .set(changes)
+    .where(
+      and(
+        eq(qaEntriesTable.id, qaEntryId),
+        eq(qaEntriesTable.businessId, businessId)
+      )
+    )
+    .returning();
+
+  return updated;
+};
+
+export const deleteQaEntry = async (
+  db: Executor,
+  businessId: BusinessId,
+  qaEntryId: QaEntryId
+) => {
+  const deleted = await db
+    .delete(qaEntriesTable)
+    .where(
+      and(
+        eq(qaEntriesTable.id, qaEntryId),
+        eq(qaEntriesTable.businessId, businessId)
+      )
+    )
+    .returning({ id: qaEntriesTable.id });
 
   return deleted.length > 0;
 };

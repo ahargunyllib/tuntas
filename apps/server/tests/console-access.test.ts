@@ -5,6 +5,7 @@ import {
   conversationIdSchema,
   knowledgeDocumentIdSchema,
   mcpServerIdSchema,
+  qaEntryIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
 import type { ServerClient } from "@tuntas/contracts";
@@ -33,6 +34,8 @@ const CUSTOMER_TEXT = "Thanks for waiting. Someone will reply soon.";
 
 const MISSING_DOCUMENT = knowledgeDocumentIdSchema.parse("kdoc_missing");
 
+const MISSING_QA_ENTRY = qaEntryIdSchema.parse("qa_missing");
+
 const consoleCalls = (client: ServerClient) => ({
   "knowledge.list": async () => {
     await client.console.knowledge.list();
@@ -59,6 +62,22 @@ const consoleCalls = (client: ServerClient) => ({
     await client.console.knowledge.remove({
       knowledgeDocumentId: MISSING_DOCUMENT,
     });
+  },
+  "qaEntries.create": async () => {
+    await client.console.qaEntries.create({
+      question: "Do you ship abroad?",
+      answer: "No.",
+    });
+  },
+  "qaEntries.update": async () => {
+    await client.console.qaEntries.update({
+      qaEntryId: MISSING_QA_ENTRY,
+      question: "Do you ship abroad?",
+      answer: "No.",
+    });
+  },
+  "qaEntries.remove": async () => {
+    await client.console.qaEntries.remove({ qaEntryId: MISSING_QA_ENTRY });
   },
   "customerTexts.get": async () => {
     await client.console.customerTexts.get();

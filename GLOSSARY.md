@@ -64,9 +64,11 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. A Business has many; together they count toward its **Knowledge limit**. _Avoid_: Article, FAQ
 
+**Q&A entry**: A short question and the answer the AI should give to it, which a **Business admin** writes. The AI answers from it like a **Knowledge document**. _Avoid_: FAQ, snippet
+
 **Knowledge limit**: The most text a **Business**'s knowledge may hold, 100,000 characters, so every **Agent run** can still read all of it.
 
-**Source**: A **Knowledge document**, and the section in it, that an **Agent run** answered from. The model names it by the label the prompt gave it, and the server checks it. _Avoid_: Citation, reference
+**Source**: A **Knowledge document**, and the section in it, or a **Q&A entry** that an **Agent run** answered from. The model names it by the label the prompt gave it, and the server checks it. _Avoid_: Citation, reference
 
 **Tool**: An HTTP endpoint a **Business** registers, or a tool from its **MCP server**, so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function
 

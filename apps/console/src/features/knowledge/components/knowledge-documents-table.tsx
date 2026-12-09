@@ -8,7 +8,7 @@ import { Badge } from "@/shared/components/ui/badge";
 
 import { formatCharacters } from "../utils/knowledge-errors";
 import { KNOWLEDGE_ORIGIN_TITLES } from "../utils/knowledge-origins";
-import { RemoveKnowledgeDocumentButton } from "./remove-knowledge-document-button";
+import { RemoveKnowledgeButton } from "./remove-knowledge-button";
 
 const columnsFor = (
   removingId: string | null,
@@ -62,7 +62,8 @@ const columnsFor = (
     header: () => <span className="sr-only">Actions</span>,
     enableSorting: false,
     cell: ({ row }) => (
-      <RemoveKnowledgeDocumentButton
+      <RemoveKnowledgeButton
+        kind="document"
         isRemoving={removingId === row.original.knowledgeDocumentId}
         onRemove={() => {
           onRemove(row.original);

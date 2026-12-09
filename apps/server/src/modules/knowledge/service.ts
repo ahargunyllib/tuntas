@@ -3,12 +3,18 @@ import type {
   DB,
   InsertKnowledgeDocument,
   KnowledgeDocumentId,
+  QaEntryId,
   SelectKnowledgeDocument,
+  SelectQaEntry,
 } from "@tuntas/db";
 import { Result } from "better-result";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
-import { KnowledgeDocumentNotFound, KnowledgeLimitReached } from "./errors.ts";
+import {
+  KnowledgeDocumentNotFound,
+  KnowledgeLimitReached,
+  QaEntryNotFound,
+} from "./errors.ts";
 import {
   exceedsKnowledgeLimit,
   KNOWLEDGE_LIMIT,
@@ -17,27 +23,51 @@ import {
 } from "./policy.ts";
 import {
   deleteKnowledgeDocument,
+  deleteQaEntry,
   findKnowledgeDocument,
+  findQaEntry,
   insertKnowledgeDocument,
+  insertQaEntry,
   listKnowledgeDocuments,
+  listQaEntries,
   lockBusinessKnowledge,
   updateKnowledgeDocument,
+  updateQaEntry,
 } from "./repository.ts";
 
 type DocumentText = Pick<SelectKnowledgeDocument, "title" | "body">;
 
+type QaEntryText = Pick<SelectQaEntry, "question" | "answer">;
+
+type KnowledgeChange =
+  | { kind: "document"; replacing: KnowledgeDocumentId | null; body: string }
+  | { kind: "qa_entry"; replacing: QaEntryId | null; entry: QaEntryText };
+
 export const loadKnowledge = async (db: Executor, businessId: BusinessId) =>
-  labelKnowledge(await listKnowledgeDocuments(db, businessId));
+  labelKnowledge(
+    await listKnowledgeDocuments(db, businessId),
+    await listQaEntries(db, businessId)
+  );
 
 export const listKnowledge = async (db: Executor, businessId: BusinessId) => {
   const documents = await listKnowledgeDocuments(db, businessId);
+  const qaEntries = await listQaEntries(db, businessId);
 
   return {
     documents,
-    characters: knowledgeCharacters(documents),
+    qaEntries,
+    characters: knowledgeCharacters(documents, qaEntries),
     limit: KNOWLEDGE_LIMIT,
   };
 };
+
+const documentNotFound = (documentId: KnowledgeDocumentId) =>
+  new KnowledgeDocumentNotFound({
+    message: `No Knowledge document ${documentId}`,
+  });
+
+const qaEntryNotFound = (qaEntryId: QaEntryId) =>
+  new QaEntryNotFound({ message: `No Q&A entry ${qaEntryId}` });
 
 export const getKnowledgeDocument = async (
   db: Executor,
@@ -47,25 +77,31 @@ export const getKnowledgeDocument = async (
   const document = await findKnowledgeDocument(db, businessId, documentId);
 
   return document === undefined
-    ? Result.err(notFound(documentId))
+    ? Result.err(documentNotFound(documentId))
     : Result.ok(document);
 };
 
-const notFound = (documentId: KnowledgeDocumentId) =>
-  new KnowledgeDocumentNotFound({
-    message: `No Knowledge document ${documentId}`,
-  });
-
-const charactersWith = async (
+const charactersAfter = async (
   tx: Transaction,
   businessId: BusinessId,
-  replacing: KnowledgeDocumentId | null,
-  body: string
+  change: KnowledgeChange
 ) => {
   const documents = await listKnowledgeDocuments(tx, businessId);
-  const others = documents.filter(({ id }) => id !== replacing);
+  const qaEntries = await listQaEntries(tx, businessId);
 
-  const characters = knowledgeCharacters(others) + body.length;
+  const characters =
+    change.kind === "document"
+      ? knowledgeCharacters(
+          [
+            ...documents.filter(({ id }) => id !== change.replacing),
+            { body: change.body },
+          ],
+          qaEntries
+        )
+      : knowledgeCharacters(documents, [
+          ...qaEntries.filter(({ id }) => id !== change.replacing),
+          change.entry,
+        ]);
 
   return exceedsKnowledgeLimit(characters)
     ? Result.err(
@@ -86,7 +122,11 @@ export const addKnowledgeDocument = async (
   await db.transaction(async (tx) => {
     await lockBusinessKnowledge(tx, businessId);
 
-    const room = await charactersWith(tx, businessId, null, document.body);
+    const room = await charactersAfter(tx, businessId, {
+      kind: "document",
+      replacing: null,
+      body: document.body,
+    });
 
     if (room.isErr()) {
       return Result.err(room.error);
@@ -106,13 +146,17 @@ export const editKnowledgeDocument = async (
   await db.transaction(async (tx) => {
     await lockBusinessKnowledge(tx, businessId);
 
-    const current = await findKnowledgeDocument(tx, businessId, documentId);
-
-    if (current === undefined) {
-      return Result.err(notFound(documentId));
+    if (
+      (await findKnowledgeDocument(tx, businessId, documentId)) === undefined
+    ) {
+      return Result.err(documentNotFound(documentId));
     }
 
-    const room = await charactersWith(tx, businessId, documentId, changes.body);
+    const room = await charactersAfter(tx, businessId, {
+      kind: "document",
+      replacing: documentId,
+      body: changes.body,
+    });
 
     if (room.isErr()) {
       return Result.err(room.error);
@@ -130,4 +174,60 @@ export const removeKnowledgeDocument = async (
 ) =>
   (await deleteKnowledgeDocument(db, businessId, documentId))
     ? Result.ok(documentId)
-    : Result.err(notFound(documentId));
+    : Result.err(documentNotFound(documentId));
+
+export const addQaEntry = async (
+  db: DB,
+  businessId: BusinessId,
+  entry: QaEntryText
+) =>
+  await db.transaction(async (tx) => {
+    await lockBusinessKnowledge(tx, businessId);
+
+    const room = await charactersAfter(tx, businessId, {
+      kind: "qa_entry",
+      replacing: null,
+      entry,
+    });
+
+    if (room.isErr()) {
+      return Result.err(room.error);
+    }
+
+    return Result.ok(await insertQaEntry(tx, { ...entry, businessId }));
+  });
+
+export const editQaEntry = async (
+  db: DB,
+  businessId: BusinessId,
+  qaEntryId: QaEntryId,
+  entry: QaEntryText
+) =>
+  await db.transaction(async (tx) => {
+    await lockBusinessKnowledge(tx, businessId);
+
+    if ((await findQaEntry(tx, businessId, qaEntryId)) === undefined) {
+      return Result.err(qaEntryNotFound(qaEntryId));
+    }
+
+    const room = await charactersAfter(tx, businessId, {
+      kind: "qa_entry",
+      replacing: qaEntryId,
+      entry,
+    });
+
+    if (room.isErr()) {
+      return Result.err(room.error);
+    }
+
+    return Result.ok(await updateQaEntry(tx, businessId, qaEntryId, entry));
+  });
+
+export const removeQaEntry = async (
+  db: DB,
+  businessId: BusinessId,
+  qaEntryId: QaEntryId
+) =>
+  (await deleteQaEntry(db, businessId, qaEntryId))
+    ? Result.ok(qaEntryId)
+    : Result.err(qaEntryNotFound(qaEntryId));

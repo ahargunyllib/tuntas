@@ -32,8 +32,21 @@ const knowledgeDocumentSchema = knowledgeDocumentSummarySchema.extend({
   body: z.string(),
 });
 
+export const qaEntryIdSchema = z.string().min(1).brand<"QaEntryId">();
+
+const qaEntryInputSchema = z.object({
+  question: z.string().trim().min(1).max(500),
+  answer: z.string().trim().min(1).max(2000),
+});
+
+const qaEntrySchema = qaEntryInputSchema.extend({
+  qaEntryId: qaEntryIdSchema,
+  updatedAt: z.iso.datetime(),
+});
+
 const knowledgeSchema = z.object({
   documents: z.array(knowledgeDocumentSummarySchema),
+  qaEntries: z.array(qaEntrySchema),
   characters: z.int().nonnegative(),
   limit: z.int().positive(),
 });
@@ -51,12 +64,19 @@ const knowledgeLimitReachedError = {
   }),
 } as const;
 
-const agentRunSourceSchema = z.object({
-  kind: z.literal("knowledge_document"),
-  knowledgeDocumentId: knowledgeDocumentIdSchema,
-  title: z.string().min(1),
-  section: z.string().min(1).nullable(),
-});
+const agentRunSourceSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("knowledge_document"),
+    knowledgeDocumentId: knowledgeDocumentIdSchema,
+    title: z.string().min(1),
+    section: z.string().min(1).nullable(),
+  }),
+  z.object({
+    kind: z.literal("qa_entry"),
+    qaEntryId: qaEntryIdSchema,
+    question: z.string().min(1),
+  }),
+]);
 
 const customerTextSchema = z.string().trim().min(1).max(1000);
 
@@ -305,6 +325,22 @@ export const consoleProcedures = {
       .errors({ KNOWLEDGE_DOCUMENT_NOT_FOUND: { status: 404 } })
       .input(z.object({ knowledgeDocumentId: knowledgeDocumentIdSchema })),
   },
+  qaEntries: {
+    create: consoleProcedure
+      .errors({ KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError })
+      .input(qaEntryInputSchema)
+      .output(qaEntrySchema),
+    update: consoleProcedure
+      .errors({
+        QA_ENTRY_NOT_FOUND: { status: 404 },
+        KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError,
+      })
+      .input(qaEntryInputSchema.extend({ qaEntryId: qaEntryIdSchema }))
+      .output(qaEntrySchema),
+    remove: consoleProcedure
+      .errors({ QA_ENTRY_NOT_FOUND: { status: 404 } })
+      .input(z.object({ qaEntryId: qaEntryIdSchema })),
+  },
   customerTexts: {
     get: consoleProcedure.output(customerTextsSchema),
     replace: consoleProcedure
@@ -401,6 +437,10 @@ export type KnowledgeDocumentInput = z.infer<
 >;
 
 export type AgentRunSource = z.infer<typeof agentRunSourceSchema>;
+
+export type QaEntry = z.infer<typeof qaEntrySchema>;
+
+export type QaEntryInput = z.infer<typeof qaEntryInputSchema>;
 
 export type CustomerTexts = z.infer<typeof customerTextsSchema>;
 

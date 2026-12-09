@@ -170,6 +170,11 @@ export const createFakeServer = ({
         update: os.console.knowledge.update.handler(notImplemented),
         remove: os.console.knowledge.remove.handler(notImplemented),
       },
+      qaEntries: {
+        create: os.console.qaEntries.create.handler(notImplemented),
+        update: os.console.qaEntries.update.handler(notImplemented),
+        remove: os.console.qaEntries.remove.handler(notImplemented),
+      },
       customerTexts: {
         get: os.console.customerTexts.get.handler(notImplemented),
         replace: os.console.customerTexts.replace.handler(notImplemented),

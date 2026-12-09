@@ -31,6 +31,23 @@ const authorName = (message: ConversationMessage, customerName: string) => {
   }
 };
 
+type Source = AiMessage["agentRun"]["sources"][number];
+
+const sourceKey = (source: Source) =>
+  source.kind === "qa_entry"
+    ? source.qaEntryId
+    : `${source.knowledgeDocumentId}-${source.section ?? ""}`;
+
+const sourceLabel = (source: Source) => {
+  if (source.kind === "qa_entry") {
+    return `Q&A › ${source.question}`;
+  }
+
+  return source.section === null
+    ? source.title
+    : `${source.title} › ${source.section}`;
+};
+
 const AgentRunSources = ({ agentRun }: { agentRun: AiMessage["agentRun"] }) => (
   <div className="text-small text-muted-foreground flex flex-wrap items-center justify-end gap-1.5">
     <BookOpenIcon aria-hidden="true" className="size-4" />
@@ -39,13 +56,8 @@ const AgentRunSources = ({ agentRun }: { agentRun: AiMessage["agentRun"] }) => (
       <span>none</span>
     ) : (
       agentRun.sources.map((source) => (
-        <Badge
-          key={`${source.knowledgeDocumentId}-${source.section ?? ""}`}
-          variant="outline"
-        >
-          {source.section === null
-            ? source.title
-            : `${source.title} › ${source.section}`}
+        <Badge key={sourceKey(source)} variant="outline">
+          {sourceLabel(source)}
         </Badge>
       ))
     )}

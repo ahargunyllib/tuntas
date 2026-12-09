@@ -1,4 +1,9 @@
-import { businessesTable, createDB, knowledgeDocumentsTable } from "@tuntas/db";
+import {
+  businessesTable,
+  createDB,
+  knowledgeDocumentsTable,
+  qaEntriesTable,
+} from "@tuntas/db";
 import { testDatabaseUrl } from "@tuntas/db/testing";
 import { eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
@@ -81,5 +86,25 @@ describe("simulated Businesses", () => {
       ).toStrictEqual([]);
       expect(decisions).toStrictEqual(new Set(["reply", "escalate"]));
     }
+  });
+
+  it("seeds each Business's Q&A entries and restores a changed answer", async () => {
+    const tagihin = SIMULATED_BUSINESSES.find(({ name }) => name === "Tagihin");
+    const [entry] = tagihin?.qaEntries ?? [];
+
+    await seedSimulatedBusinesses(db);
+    await db
+      .update(qaEntriesTable)
+      .set({ answer: "" })
+      .where(eq(qaEntriesTable.id, entry.id));
+    await seedSimulatedBusinesses(db);
+
+    await expect(
+      db.query.qaEntriesTable.findFirst({ where: { id: entry.id } })
+    ).resolves.toMatchObject({
+      businessId: tagihin?.id,
+      question: entry.question,
+      answer: entry.answer,
+    });
   });
 });
