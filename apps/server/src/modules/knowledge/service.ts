@@ -23,6 +23,8 @@ import {
   titleFromFileName,
   uploadKindOf,
 } from "./extract.ts";
+import { onboardingDocument } from "./onboarding.ts";
+import type { OnboardingForm } from "./onboarding.ts";
 import { fetchPage, PAGE_TIMEOUT_MS } from "./page.ts";
 import {
   exceedsKnowledgeLimit,
@@ -34,6 +36,7 @@ import {
   deleteKnowledgeDocument,
   deleteQaEntry,
   findKnowledgeDocument,
+  findOnboardingDocument,
   findQaEntry,
   insertKnowledgeDocument,
   insertQaEntry,
@@ -306,3 +309,44 @@ export const importKnowledgeFromFile = async (
     fileName: file.name,
   });
 };
+
+export const getOnboarding = async (db: Executor, businessId: BusinessId) => {
+  const document = await findOnboardingDocument(db, businessId);
+
+  return {
+    answers: document?.onboardingAnswers ?? {},
+    knowledgeDocumentId: document?.id ?? null,
+  };
+};
+
+export const saveOnboarding = async (
+  db: DB,
+  businessId: BusinessId,
+  answers: OnboardingForm
+) =>
+  await db.transaction(async (tx) => {
+    await lockBusinessKnowledge(tx, businessId);
+
+    const current = await findOnboardingDocument(tx, businessId);
+    const document = onboardingDocument(answers);
+
+    const room = await charactersAfter(tx, businessId, {
+      kind: "document",
+      replacing: current?.id ?? null,
+      body: document.body,
+    });
+
+    if (room.isErr()) {
+      return Result.err(room.error);
+    }
+
+    return Result.ok(
+      current === undefined
+        ? await insertKnowledgeDocument(tx, {
+            ...document,
+            businessId,
+            origin: "onboarding",
+          })
+        : await updateKnowledgeDocument(tx, businessId, current.id, document)
+    );
+  });

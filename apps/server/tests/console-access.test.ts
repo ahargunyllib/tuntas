@@ -73,6 +73,12 @@ const consoleCalls = (client: ServerClient) => ({
       file: new File(["## Returns\n30 days."], "returns.md"),
     });
   },
+  "onboarding.get": async () => {
+    await client.console.onboarding.get();
+  },
+  "onboarding.save": async () => {
+    await client.console.onboarding.save({ contact: "hello@example.com" });
+  },
   "qaEntries.create": async () => {
     await client.console.qaEntries.create({
       question: "Do you ship abroad?",

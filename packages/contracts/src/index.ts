@@ -48,6 +48,7 @@ export type {
   NewIdentityEndpoint,
   NewMcpServer,
   NewTool,
+  OnboardingAnswers,
   QaEntry,
   QaEntryInput,
   QueuedTicket,

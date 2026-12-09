@@ -172,6 +172,10 @@ export const createFakeServer = ({
         importUrl: os.console.knowledge.importUrl.handler(notImplemented),
         upload: os.console.knowledge.upload.handler(notImplemented),
       },
+      onboarding: {
+        get: os.console.onboarding.get.handler(notImplemented),
+        save: os.console.onboarding.save.handler(notImplemented),
+      },
       qaEntries: {
         create: os.console.qaEntries.create.handler(notImplemented),
         update: os.console.qaEntries.update.handler(notImplemented),

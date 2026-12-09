@@ -1,0 +1,2 @@
+ALTER TABLE "knowledge_documents" ADD COLUMN "onboarding_answers" jsonb;--> statement-breakpoint
+CREATE UNIQUE INDEX "knowledge_documents_one_onboarding_idx" ON "knowledge_documents" ("business_id") WHERE "origin" = 'onboarding';

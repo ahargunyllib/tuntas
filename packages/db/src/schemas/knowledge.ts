@@ -1,10 +1,28 @@
-import { index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, uniqueIndex } from "drizzle-orm/pg-core";
 
 import type { BusinessId } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { id, pgTable, timestamps } from "./table.ts";
 
-export const KNOWLEDGE_ORIGINS = ["manual", "url", "upload"] as const;
+export const KNOWLEDGE_ORIGINS = [
+  "manual",
+  "url",
+  "upload",
+  "onboarding",
+] as const;
+
+export const ONBOARDING_QUESTIONS = [
+  "openingHours",
+  "contact",
+  "returnsAndCancellations",
+  "delivery",
+  "payment",
+] as const;
+
+export type OnboardingAnswers = Partial<
+  Record<(typeof ONBOARDING_QUESTIONS)[number], string>
+>;
 
 export const knowledgeDocumentsTable = pgTable(
   "knowledge_documents",
@@ -20,6 +38,7 @@ export const knowledgeDocumentsTable = pgTable(
     origin: t.text({ enum: KNOWLEDGE_ORIGINS }).notNull().default("manual"),
     sourceUrl: t.text(),
     fileName: t.text(),
+    onboardingAnswers: t.jsonb().$type<OnboardingAnswers>(),
     ...timestamps(),
   }),
   (table) => [
@@ -27,6 +46,9 @@ export const knowledgeDocumentsTable = pgTable(
       table.businessId,
       table.createdAt
     ),
+    uniqueIndex("knowledge_documents_one_onboarding_idx")
+      .on(table.businessId)
+      .where(sql`${table.origin} = 'onboarding'`),
   ]
 );
 

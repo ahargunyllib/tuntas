@@ -17,7 +17,25 @@ export const knowledgeDocumentIdSchema = z
   .min(1)
   .brand<"KnowledgeDocumentId">();
 
-const knowledgeOriginSchema = z.enum(["manual", "url", "upload"]);
+const knowledgeOriginSchema = z.enum(["manual", "url", "upload", "onboarding"]);
+
+const onboardingAnswerSchema = z.string().trim().max(2000).optional();
+
+const onboardingAnswersSchema = z.object({
+  openingHours: onboardingAnswerSchema,
+  contact: onboardingAnswerSchema,
+  returnsAndCancellations: onboardingAnswerSchema,
+  delivery: onboardingAnswerSchema,
+  payment: onboardingAnswerSchema,
+});
+
+const newOnboardingAnswersSchema = onboardingAnswersSchema.refine(
+  (answers) =>
+    Object.values(answers).some(
+      (answer) => answer !== undefined && answer.length > 0
+    ),
+  "Answer at least one question"
+);
 
 export const MAX_KNOWLEDGE_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -347,6 +365,18 @@ export const consoleProcedures = {
       .input(z.object({ file: z.file().max(MAX_KNOWLEDGE_UPLOAD_BYTES) }))
       .output(knowledgeDocumentSchema),
   },
+  onboarding: {
+    get: consoleProcedure.output(
+      z.object({
+        answers: onboardingAnswersSchema,
+        knowledgeDocumentId: knowledgeDocumentIdSchema.nullable(),
+      })
+    ),
+    save: consoleProcedure
+      .errors({ KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError })
+      .input(newOnboardingAnswersSchema)
+      .output(knowledgeDocumentSchema),
+  },
   qaEntries: {
     create: consoleProcedure
       .errors({ KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError })
@@ -461,6 +491,8 @@ export type KnowledgeDocumentInput = z.infer<
 export type AgentRunSource = z.infer<typeof agentRunSourceSchema>;
 
 export type QaEntry = z.infer<typeof qaEntrySchema>;
+
+export type OnboardingAnswers = z.infer<typeof onboardingAnswersSchema>;
 
 export type QaEntryInput = z.infer<typeof qaEntryInputSchema>;
 

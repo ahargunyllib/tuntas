@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5d6d779c-e647-4e33-b0a1-1ceb4b2587ef",
+  "prevIds": [
+    "f4420345-8e3e-4268-b891-4a4469f9a492"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "knowledge_documents",
+        "onboarding_answers"
+      ],
+      "writes": [
+        "s|col|public.knowledge_documents.onboarding_answers",
+        "n|col|public.knowledge_documents.onboarding_answers",
+        "e|col|public.knowledge_documents.onboarding_answers"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_documents",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "knowledge_documents",
+        "knowledge_documents_one_onboarding_idx"
+      ],
+      "writes": [
+        "s|idx|public.knowledge_documents_one_onboarding_idx",
+        "n|idx|public.knowledge_documents_one_onboarding_idx",
+        "e|idx|public.knowledge_documents_one_onboarding_idx",
+        "n|rel|public.knowledge_documents_one_onboarding_idx"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_documents",
+        "n|sch|public",
+        "n|col|public.knowledge_documents.business_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_documents",
+        "name": "onboarding_answers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_documents",
+        "name": "knowledge_documents_one_onboarding_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"origin\" = 'onboarding'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}
