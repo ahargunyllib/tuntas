@@ -7,6 +7,7 @@ import type {
   Conversation,
   ConversationMessage,
   CustomerTexts,
+  IdentityEndpoint,
   InternalNote,
   KnowledgeDocument,
   Ticket,
@@ -124,6 +125,11 @@ const ORDER_NUMBER_INPUT: Tool["inputSchema"] = {
   required: ["orderNumber"],
 };
 
+export const seedIdentityEndpoint = (): IdentityEndpoint | null => ({
+  endpoint: "https://api.kopinusantara.example/tuntas/identity/redeem",
+  credentialHeaderNames: ["Authorization"],
+});
+
 export const seedTools = (): Tool[] => [
   {
     toolId: toolIdSchema.parse("tool_seed00000000000000001"),
@@ -133,9 +139,9 @@ export const seedTools = (): Tool[] => [
     inputSchema: ORDER_NUMBER_INPUT,
     endpoint: "https://api.kopinusantara.example/tuntas/order-status",
     riskLevel: "read",
-    requiresVerifiedIdentity: false,
+    requiresVerifiedIdentity: true,
     credentialHeaderNames: ["Authorization"],
-    offeredToAi: true,
+    offeredTo: "verified_customers",
     createdAt: minutesAgo(60 * 24 * 3),
   },
   {
@@ -145,9 +151,9 @@ export const seedTools = (): Tool[] => [
     inputSchema: ORDER_NUMBER_INPUT,
     endpoint: "https://api.kopinusantara.example/tuntas/resend-invoice",
     riskLevel: "safe_write",
-    requiresVerifiedIdentity: false,
+    requiresVerifiedIdentity: true,
     credentialHeaderNames: ["Authorization"],
-    offeredToAi: true,
+    offeredTo: "verified_customers",
     createdAt: minutesAgo(60 * 24 * 2),
   },
   {
@@ -167,7 +173,7 @@ export const seedTools = (): Tool[] => [
     riskLevel: "needs_approval",
     requiresVerifiedIdentity: true,
     credentialHeaderNames: ["Authorization", "X-Shop-Id"],
-    offeredToAi: false,
+    offeredTo: "no_one",
     createdAt: minutesAgo(60 * 24),
   },
 ];

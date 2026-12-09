@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
+import { saveIdentityEndpoint } from "../src/modules/identity/service.ts";
 import { createToolHttpClient } from "../src/modules/tools/http.ts";
 import { registerTool } from "../src/modules/tools/service.ts";
 import type { NewTool } from "../src/modules/tools/service.ts";
@@ -49,7 +50,7 @@ describe("the console's tools", () => {
       name: "get_order_status",
       riskLevel: "read",
       credentialHeaderNames: ["Authorization"],
-      offeredToAi: true,
+      offeredTo: "every_customer",
     });
 
     const listed = await client.console.tools.list();
@@ -75,7 +76,7 @@ describe("the console's tools", () => {
         name: "refund_order",
         riskLevel: "needs_approval",
       })
-    ).resolves.toMatchObject({ offeredToAi: false });
+    ).resolves.toMatchObject({ offeredTo: "no_one" });
   });
 
   it("refuses a second tool with the same name in one Business", async () => {
@@ -160,5 +161,48 @@ describe("the console's tools", () => {
     });
 
     expect(withoutSecrets.isOk()).toBeTruthy();
+  });
+
+  it("sets, reads, and removes the identity endpoint without its secret values", async () => {
+    const { business, client } = await createBusiness();
+
+    await expect(client.console.identityEndpoint.get()).resolves.toBeNull();
+
+    const saved = await client.console.identityEndpoint.replace({
+      endpoint: "https://api.example.com/tuntas/identity",
+      secretHeaders: [{ name: "Authorization", value: "Bearer identity-456" }],
+    });
+
+    expect(saved).toStrictEqual({
+      endpoint: "https://api.example.com/tuntas/identity",
+      credentialHeaderNames: ["Authorization"],
+    });
+    await expect(client.console.identityEndpoint.get()).resolves.toStrictEqual(
+      saved
+    );
+
+    const stored = await db.query.businessesTable.findFirst({
+      where: { id: business.id },
+    });
+
+    expect(JSON.stringify(stored)).not.toContain("identity-456");
+
+    await client.console.identityEndpoint.remove();
+
+    await expect(client.console.identityEndpoint.get()).resolves.toBeNull();
+  });
+
+  it("refuses an identity endpoint that isn't public when private endpoints are not allowed", async () => {
+    const { business } = await createBusiness();
+    await using http = createToolHttpClient(false);
+
+    const saved = await saveIdentityEndpoint(
+      db,
+      { credentials: null, http },
+      business.id,
+      { endpoint: "http://api.example.com/tuntas/identity", secretHeaders: [] }
+    );
+
+    expect(saved.isErr() && saved.error._tag).toBe("ToolEndpointNotAllowed");
   });
 });

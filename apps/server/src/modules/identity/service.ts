@@ -21,6 +21,7 @@ import {
   findRedeemedToken,
   insertRedeemedToken,
   markCustomerVerified,
+  clearIdentityEndpoint,
   updateIdentityEndpoint,
 } from "./repository.ts";
 
@@ -35,7 +36,10 @@ export const saveIdentityEndpoint = async (
   businessId: BusinessId,
   { endpoint, secretHeaders }: IdentityEndpoint
 ): Promise<
-  Result<BusinessId, ToolEndpointNotAllowed | ToolCredentialsUnavailable>
+  Result<
+    { endpoint: string; credentialHeaderNames: string[] },
+    ToolEndpointNotAllowed | ToolCredentialsUnavailable
+  >
 > => {
   const checked = checkEndpoint(endpoint, access.http.allowPrivateEndpoints);
 
@@ -54,16 +58,28 @@ export const saveIdentityEndpoint = async (
     );
   }
 
+  const saved = {
+    endpoint: checked.value.toString(),
+    credentialHeaderNames: secretHeaders.map(({ name }) => name),
+  };
+
   await updateIdentityEndpoint(db, businessId, {
-    identityEndpoint: checked.value.toString(),
+    identityEndpoint: saved.endpoint,
     identityCredentials:
       cipher === null || secretHeaders.length === 0
         ? null
         : cipher.encrypt(secretHeaders, identityCredentialBinding(businessId)),
-    identityCredentialHeaderNames: secretHeaders.map(({ name }) => name),
+    identityCredentialHeaderNames: saved.credentialHeaderNames,
   });
 
-  return Result.ok(businessId);
+  return Result.ok(saved);
+};
+
+export const removeIdentityEndpoint = async (
+  db: Executor,
+  businessId: BusinessId
+) => {
+  await clearIdentityEndpoint(db, businessId);
 };
 
 export interface LinkRequest {

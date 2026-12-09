@@ -9,6 +9,7 @@ import { z } from "zod";
 import { toast } from "@/shared/components/ui/toast";
 import { orpc } from "@/shared/lib/orpc";
 
+import { offeredToLabels } from "../utils/risk-levels";
 import {
   emptyToolForm,
   TOOL_FIELD_TYPES,
@@ -25,6 +26,7 @@ const RESERVED_HEADERS = new Set([
   "content-type",
   "host",
   "idempotency-key",
+  "tuntas-customer-ref",
 ]);
 
 const hasUniqueNames = (items: { name: string }[]) => {
@@ -147,9 +149,7 @@ export const useRegisterToolForm = () => {
         toast.add({
           type: "success",
           title: `${tool.name} registered`,
-          description: tool.offeredToAi
-            ? "The AI can call it from the next Agent run."
-            : "The AI won't call it yet.",
+          description: offeredToLabels[tool.offeredTo].registered,
         });
         await navigate({ to: "/tools" });
       },

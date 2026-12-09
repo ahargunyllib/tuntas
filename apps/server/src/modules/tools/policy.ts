@@ -102,8 +102,15 @@ type ToolRules = Pick<SelectTool, "riskLevel" | "requiresVerifiedIdentity">;
 const runsWithoutApproval = ({ riskLevel }: ToolRules) =>
   riskLevel === "read" || riskLevel === "safe_write";
 
-export const isOfferedToAi = (tool: ToolRules) =>
-  runsWithoutApproval(tool) && !tool.requiresVerifiedIdentity;
+export const offeredTo = (tool: ToolRules) => {
+  if (!runsWithoutApproval(tool)) {
+    return "no_one";
+  }
+
+  return tool.requiresVerifiedIdentity
+    ? "verified_customers"
+    : "every_customer";
+};
 
 export const isOfferedForCustomer = (
   tool: ToolRules,
@@ -215,6 +222,6 @@ export const toToolView = (tool: SelectTool): Tool => ({
   riskLevel: tool.riskLevel,
   requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
   credentialHeaderNames: tool.credentialHeaderNames,
-  offeredToAi: isOfferedToAi(tool),
+  offeredTo: offeredTo(tool),
   createdAt: tool.createdAt.toISOString(),
 });

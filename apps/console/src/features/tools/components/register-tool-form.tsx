@@ -164,7 +164,9 @@ const ToolRisk = ({ form }: { form: RegisterToolFormApi }) => (
             </FieldLabel>
             <FieldDescription>
               Turn this on for tools that read or change personal data. The AI
-              won't call them until Customer identity verification arrives.
+              calls them only for a Customer who linked their account through
+              your identity endpoint, and sends your customer reference in the
+              Tuntas-Customer-Ref header.
             </FieldDescription>
           </FieldContent>
           <Switch

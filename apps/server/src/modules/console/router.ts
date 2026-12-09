@@ -1,4 +1,8 @@
 import { os } from "../../orpc.ts";
+import {
+  removeIdentityEndpoint,
+  saveIdentityEndpoint,
+} from "../identity/service.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { toToolView } from "../tools/policy.ts";
 import { listTools, registerTool, removeTool } from "../tools/service.ts";
@@ -194,6 +198,55 @@ export const consoleRouter = {
         }
 
         context.log.set({ tool: { id: removed.value, deleted: true } });
+      }),
+  },
+  identityEndpoint: {
+    get: consoleOs.identityEndpoint.get
+      .use(consoleBusiness)
+      .handler(({ context }) =>
+        context.business.identityEndpoint === null
+          ? null
+          : {
+              endpoint: context.business.identityEndpoint,
+              credentialHeaderNames:
+                context.business.identityCredentialHeaderNames,
+            }
+      ),
+    replace: consoleOs.identityEndpoint.replace
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const saved = await saveIdentityEndpoint(
+          context.db,
+          context.tools,
+          context.business.id,
+          input
+        );
+
+        if (saved.isErr()) {
+          context.log.set({ identityEndpoint: { refused: saved.error._tag } });
+
+          throw saved.error.match({
+            ToolEndpointNotAllowed: (error) =>
+              errors.ENDPOINT_NOT_ALLOWED({ message: error.message }),
+            ToolCredentialsUnavailable: () => errors.CREDENTIALS_UNAVAILABLE(),
+          });
+        }
+
+        context.log.set({
+          identityEndpoint: { secretHeaders: input.secretHeaders.length },
+        });
+
+        return {
+          endpoint: saved.value.endpoint,
+          credentialHeaderNames: saved.value.credentialHeaderNames,
+        };
+      }),
+    remove: consoleOs.identityEndpoint.remove
+      .use(consoleBusiness)
+      .handler(async ({ context }) => {
+        await removeIdentityEndpoint(context.db, context.business.id);
+
+        context.log.set({ identityEndpoint: { removed: true } });
       }),
   },
   tickets: {

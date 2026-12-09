@@ -131,6 +131,11 @@ export const createFakeServer = ({
         create: os.console.tools.create.handler(notImplemented),
         delete: os.console.tools.delete.handler(notImplemented),
       },
+      identityEndpoint: {
+        get: os.console.identityEndpoint.get.handler(notImplemented),
+        replace: os.console.identityEndpoint.replace.handler(notImplemented),
+        remove: os.console.identityEndpoint.remove.handler(notImplemented),
+      },
       knowledge: {
         get: os.console.knowledge.get.handler(notImplemented),
         replace: os.console.knowledge.replace.handler(notImplemented),

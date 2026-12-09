@@ -70,6 +70,17 @@ const consoleCalls = (client: ServerClient) => ({
       toolId: toolIdSchema.parse("tool_missing"),
     });
   },
+  "identityEndpoint.get": async () => {
+    await client.console.identityEndpoint.get();
+  },
+  "identityEndpoint.replace": async () => {
+    await client.console.identityEndpoint.replace({
+      endpoint: "https://tools.example.com/identity",
+    });
+  },
+  "identityEndpoint.remove": async () => {
+    await client.console.identityEndpoint.remove();
+  },
   "tickets.queue": async () => {
     await client.console.tickets.queue();
   },
