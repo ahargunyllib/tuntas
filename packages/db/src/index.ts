@@ -3,7 +3,7 @@ export { createDB, LOCAL_DATABASE_URL } from "./db.ts";
 
 export type { DB } from "./db.ts";
 
-export { createId } from "./id.ts";
+export { createId, parseId } from "./id.ts";
 
 export type {
   AgentRunId,

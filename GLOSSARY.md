@@ -59,3 +59,9 @@ Customer support for a business: an AI answers its customers, and operators take
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. _Avoid_: Article, FAQ
 
 **Event**: An append-only record of something that happened, such as `conversation.escalated` or `ticket.claimed`. Metrics are computed from Events. _Avoid_: Log, wide event
+
+## Simulation
+
+**Simulated Business**: A fictional **Business** that checks Tuntas works for any industry: Rumah Rapi (an online store), Tagihin (a SaaS product), and Klinik Sehat Sentosa (a clinic). They differ only in data, never in code. _Avoid_: Demo business, test tenant
+
+**Test scenario**: A **Customer**'s **Messages** to a **Simulated Business**, with the decision the AI should make: reply, stating given facts and not others, or escalate. _Avoid_: Test case, eval case
