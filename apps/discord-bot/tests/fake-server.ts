@@ -17,6 +17,10 @@ type DecideInput = Parameters<
   ServerClient["operatorChannel"]["decideApproval"]
 >[0];
 
+type UrgencyInput = Parameters<
+  ServerClient["operatorChannel"]["setTicketUrgency"]
+>[0];
+
 type AckInput = Parameters<ServerClient["outbox"]["ack"]>[0];
 
 const os = implement(contract);
@@ -26,6 +30,10 @@ type ClaimHandler = Parameters<
 >[0];
 
 type MoveHandler = Parameters<typeof os.operatorChannel.moveTicket.handler>[0];
+
+type UrgencyHandler = Parameters<
+  typeof os.operatorChannel.setTicketUrgency.handler
+>[0];
 
 type PostHandler = Parameters<typeof os.operatorChannel.postMessage.handler>[0];
 
@@ -47,6 +55,7 @@ export interface FakeServerOptions {
   moveTicket?: MoveHandler | undefined;
   postMessage?: PostHandler | undefined;
   decideApproval?: DecideHandler | undefined;
+  setTicketUrgency?: UrgencyHandler | undefined;
   timeline?: string[];
 }
 
@@ -58,6 +67,7 @@ export const createFakeServer = ({
   moveTicket = notImplemented,
   postMessage = notImplemented,
   decideApproval = notImplemented,
+  setTicketUrgency = notImplemented,
   timeline = [],
 }: FakeServerOptions = {}) => {
   const authorizations: (string | null)[] = [];
@@ -66,6 +76,7 @@ export const createFakeServer = ({
   const moves: MoveInput[] = [];
   const posts: PostInput[] = [];
   const decisions: DecideInput[] = [];
+  const urgencyChanges: UrgencyInput[] = [];
   let streamsOpened = 0;
 
   const router = os.router({
@@ -103,6 +114,14 @@ export const createFakeServer = ({
           timeline.push(`${call.input.decision} requested`);
 
           return await decideApproval(call);
+        }
+      ),
+      setTicketUrgency: os.operatorChannel.setTicketUrgency.handler(
+        async (call) => {
+          urgencyChanges.push(call.input);
+          timeline.push(`${call.input.urgency} urgency requested`);
+
+          return await setTicketUrgency(call);
         }
       ),
     },
@@ -224,6 +243,7 @@ export const createFakeServer = ({
     moves,
     posts,
     decisions,
+    urgencyChanges,
     streamsOpened: () => streamsOpened,
   };
 };

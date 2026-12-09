@@ -42,6 +42,12 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     ownerName: z.string().min(1).nullable(),
     approvalPending: z.boolean().default(false),
   }),
+  z.object({
+    kind: z.literal("change_ticket_urgency"),
+    ticketId: ticketIdSchema,
+    urgency: ticketUrgencySchema,
+    changedBy: z.string().min(1),
+  }),
 ]);
 
 export type StoredOutboxCommand = z.infer<typeof storedOutboxCommandSchema>;

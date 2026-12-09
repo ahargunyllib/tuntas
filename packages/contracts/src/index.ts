@@ -27,8 +27,9 @@ export {
   outboxCommandSchema,
   proposedActionSchema,
   ticketStatusSchema,
-  ticketUrgencySchema,
 } from "./outbox.ts";
+
+export { ticketUrgencySchema } from "./operator-channel.ts";
 
 export type {
   AgentRunSource,
@@ -61,7 +62,11 @@ export type {
   ToolInputSchema,
 } from "./console.ts";
 
-export type { ApprovalDecision, OperatorMove } from "./operator-channel.ts";
+export type {
+  ApprovalDecision,
+  OperatorMove,
+  TicketUrgency,
+} from "./operator-channel.ts";
 
 export type { OutboxCommand } from "./outbox.ts";
 

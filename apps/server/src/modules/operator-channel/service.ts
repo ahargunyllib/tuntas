@@ -1,4 +1,8 @@
-import type { ApprovalDecision, OperatorMove } from "@tuntas/contracts";
+import type {
+  ApprovalDecision,
+  OperatorMove,
+  TicketUrgency,
+} from "@tuntas/contracts";
 import {
   channelRefsTable,
   conversationsTable,
@@ -44,6 +48,7 @@ import {
   TicketNotClaimable,
   TicketNotFound,
   TicketNotInProgress,
+  TicketNotInQueue,
   TicketOwnedByAnotherOperator,
 } from "./errors.ts";
 
@@ -72,6 +77,7 @@ const findTicketByThread = async (
       id: ticketsTable.id,
       number: ticketsTable.number,
       status: ticketsTable.status,
+      urgency: ticketsTable.urgency,
       ownerId: ticketsTable.ownerId,
       conversationId: ticketsTable.conversationId,
     })
@@ -361,6 +367,99 @@ export const moveTicket = async (
       ticketNumber,
       status: changes.status,
       operatorId: mover.id,
+    });
+  });
+
+const URGENCY_LABELS: Record<TicketUrgency, string> = {
+  low: "Low",
+  normal: "Normal",
+  high: "High",
+};
+
+export type ChangedUrgency =
+  | {
+      changed: true;
+      ticketId: TicketId;
+      ticketNumber: string;
+      urgency: TicketUrgency;
+      operatorId: OperatorId;
+    }
+  | {
+      changed: false;
+      ticketId: TicketId;
+      ticketNumber: string;
+      urgency: TicketUrgency;
+    };
+
+export const changeTicketUrgency = async (
+  db: DB,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator,
+  urgency: TicketUrgency
+): Promise<Result<ChangedUrgency, TicketNotFound | TicketNotInQueue>> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const ticketNumber = formatTicketNumber(ticket.number);
+
+    if (ticket.status !== "open" && ticket.status !== "in_progress") {
+      return Result.err(
+        new TicketNotInQueue({
+          ticketNumber,
+          status: ticket.status,
+          message: `Only a ticket in the queue changes urgency, and this one is ${ticket.status}`,
+        })
+      );
+    }
+
+    if (ticket.urgency === urgency) {
+      return Result.ok({
+        changed: false as const,
+        ticketId: ticket.id,
+        ticketNumber,
+        urgency,
+      });
+    }
+
+    const operatorId = await registerOperator(tx, connection, operator);
+
+    await tx
+      .update(ticketsTable)
+      .set({ urgency })
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: connection.businessId,
+      type: "ticket.urgency_changed",
+      subjectId: ticket.id,
+      data: { from: ticket.urgency, to: urgency, operatorId },
+    });
+    await enqueueOutboxCommands(tx, connection, [
+      {
+        kind: "change_ticket_urgency",
+        ticketId: ticket.id,
+        urgency,
+        changedBy: operator.displayName,
+      },
+      {
+        kind: "post_to_ticket",
+        ticketId: ticket.id,
+        author: "system",
+        authorName: "Tuntas",
+        text: `${operator.displayName} changed the urgency from ${URGENCY_LABELS[ticket.urgency]} to ${URGENCY_LABELS[urgency]}.`,
+      },
+    ]);
+
+    return Result.ok({
+      changed: true as const,
+      ticketId: ticket.id,
+      ticketNumber,
+      urgency,
+      operatorId,
     });
   });
 

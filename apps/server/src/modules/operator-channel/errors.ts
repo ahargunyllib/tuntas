@@ -31,6 +31,12 @@ export class TicketOwnedByAnotherOperator extends TaggedError(
   message: string;
 }> {}
 
+export class TicketNotInQueue extends TaggedError("TicketNotInQueue")<{
+  ticketNumber: string;
+  status: Exclude<SelectTicket["status"], "open" | "in_progress">;
+  message: string;
+}> {}
+
 export class ApprovalNotFound extends TaggedError("ApprovalNotFound")<{
   ticketNumber: string;
   message: string;

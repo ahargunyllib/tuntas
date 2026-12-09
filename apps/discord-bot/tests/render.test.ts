@@ -6,6 +6,9 @@ import {
   moveOfButton,
   renderCardUpdate,
   renderTicketCard,
+  restyleTicketSummary,
+  URGENCY_SELECT_ID,
+  urgencyOfSelect,
 } from "../src/render.ts";
 import { openTicket } from "./fixtures.ts";
 
@@ -177,20 +180,30 @@ const buttonsOn = (
   );
 
 describe(renderCardUpdate, () => {
-  it("offers Claim on an Open Ticket without an Owner", () => {
-    expect(buttonsOn("open", null)).toStrictEqual([CLAIM_BUTTON_ID]);
+  it("offers Claim and the urgency on an Open Ticket without an Owner", () => {
+    expect(buttonsOn("open", null)).toStrictEqual([
+      CLAIM_BUTTON_ID,
+      URGENCY_SELECT_ID,
+    ]);
   });
 
-  it("offers the Owner's three moves on an In progress Ticket", () => {
-    expect(
-      buttonsOn("in_progress", "Ayu").map((customId) =>
-        moveOfButton.parse(customId)
-      )
-    ).toStrictEqual(["release", "wait_on_customer", "resolve"]);
+  it("offers the Owner's three moves, then the urgency, on an In progress Ticket", () => {
+    const buttons = buttonsOn("in_progress", "Ayu");
+
+    expect({
+      moves: buttons
+        .slice(0, -1)
+        .map((customId) => moveOfButton.parse(customId)),
+      last: buttons.at(-1),
+    }).toStrictEqual({
+      moves: ["release", "wait_on_customer", "resolve"],
+      last: URGENCY_SELECT_ID,
+    });
   });
 
   it("offers Approve and Reject before the moves while an action waits for approval", () => {
-    const [approve, reject, ...moves] = buttonsOn("in_progress", "Ayu", true);
+    const [approve, reject, ...rest] = buttonsOn("in_progress", "Ayu", true);
+    const moves = rest.filter((customId) => customId !== URGENCY_SELECT_ID);
 
     expect({
       decisions: [approve, reject].map((customId) =>
@@ -203,8 +216,11 @@ describe(renderCardUpdate, () => {
     });
   });
 
-  it("offers only Claim on an Open Ticket that waits for approval", () => {
-    expect(buttonsOn("open", null, true)).toStrictEqual([CLAIM_BUTTON_ID]);
+  it("offers only Claim and the urgency on an Open Ticket that waits for approval", () => {
+    expect(buttonsOn("open", null, true)).toStrictEqual([
+      CLAIM_BUTTON_ID,
+      URGENCY_SELECT_ID,
+    ]);
   });
 
   it("offers nothing while a Ticket waits on the Customer, is Resolved, or is Closed", () => {
@@ -213,5 +229,45 @@ describe(renderCardUpdate, () => {
       ...buttonsOn("resolved", "Ayu"),
       ...buttonsOn("closed", "Ayu"),
     ]).toStrictEqual([]);
+  });
+});
+
+describe(restyleTicketSummary, () => {
+  it("adds who set the urgency when the AI gave no reason", () => {
+    const [embed] = renderTicketCard(
+      openTicket("cmd_open", {
+        summary: {
+          ...openTicket("cmd_open").summary,
+          urgencyReason: "",
+        },
+      })
+    ).message.embeds;
+
+    const restyled = restyleTicketSummary(embed ?? {}, {
+      urgency: "normal",
+      changedBy: "Budi",
+    });
+
+    expect({
+      color: restyled.color,
+      fields: restyled.fields?.slice(0, 3).map(({ name }) => name),
+      urgency: restyled.fields?.[0]?.value,
+      reason: restyled.fields?.[1]?.value,
+    }).toStrictEqual({
+      color: 0xfe_e7_5c,
+      fields: ["Urgency", "Why this urgency", "What the AI checked"],
+      urgency: "Normal",
+      reason: "Set by Budi",
+    });
+  });
+});
+
+describe("the urgency menu", () => {
+  it("reads one known urgency from the select menu", () => {
+    expect({
+      high: urgencyOfSelect.safeParse(["high"]).data,
+      unknown: urgencyOfSelect.safeParse(["urgent"]).success,
+      several: urgencyOfSelect.safeParse(["low", "high"]).success,
+    }).toStrictEqual({ high: "high", unknown: false, several: false });
   });
 });

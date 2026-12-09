@@ -151,6 +151,8 @@ export const createMockRouter = () => {
       moveTicket: os.operatorChannel.moveTicket.handler(notImplemented),
       postMessage: os.operatorChannel.postMessage.handler(notImplemented),
       decideApproval: os.operatorChannel.decideApproval.handler(notImplemented),
+      setTicketUrgency:
+        os.operatorChannel.setTicketUrgency.handler(notImplemented),
     },
     outbox: {
       stream: os.outbox.stream.handler(notImplemented),

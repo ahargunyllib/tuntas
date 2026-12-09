@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { runOutbox } from "../src/outbox.ts";
 import { DiscordRequestFailed } from "../src/queue-channel.ts";
-import { CLAIM_BUTTON_ID } from "../src/render.ts";
+import { CLAIM_BUTTON_ID, URGENCY_SELECT_ID } from "../src/render.ts";
 import { createFakeQueueChannel } from "./fake-queue-channel.ts";
 import { CONNECTION_KEY, createFakeServer } from "./fake-server.ts";
 import { openTicket } from "./fixtures.ts";
@@ -66,6 +66,21 @@ describe(runOutbox, () => {
             type: 1,
             components: [
               { type: 2, custom_id: CLAIM_BUTTON_ID, style: 3, label: "Claim" },
+            ],
+          },
+          {
+            type: 1,
+            components: [
+              {
+                type: 3,
+                custom_id: URGENCY_SELECT_ID,
+                placeholder: "Change urgency",
+                options: [
+                  { label: "Low", value: "low" },
+                  { label: "Normal", value: "normal" },
+                  { label: "High", value: "high" },
+                ],
+              },
             ],
           },
         ],
@@ -148,10 +163,54 @@ describe(runOutbox, () => {
             { label: "Resolve" },
           ],
         },
+        { components: [{ custom_id: URGENCY_SELECT_ID }] },
       ],
     });
     expect(server.acks.map(({ outcome }) => outcome)).toStrictEqual([
       { ok: true },
+      { ok: true },
+    ]);
+  });
+
+  it("shows an Operator's urgency change on the card in place of the AI's reason", async () => {
+    const opened = await deliverAll([
+      openTicket("cmd_open", { previousTicketNumber: "TCK-1007" }),
+    ]);
+
+    const [threadId = ""] = opened.discord.threads.keys();
+
+    const { server } = await deliverAll(
+      [
+        {
+          commandId: "cmd_urgency",
+          kind: "change_ticket_urgency",
+          threadId,
+          urgency: "low",
+          changedBy: "Ayu",
+        },
+      ],
+      { discord: opened.discord }
+    );
+
+    const [embed] = opened.discord.threads.get(threadId)?.card.message
+      .embeds ?? [undefined];
+
+    expect({
+      color: embed?.color,
+      fields: embed?.fields?.slice(0, 4),
+    }).toStrictEqual({
+      color: 0x57_f2_87,
+      fields: [
+        { name: "Urgency", value: "Low", inline: true },
+        { name: "Previous ticket", value: "TCK-1007", inline: true },
+        { name: "Why this urgency", value: "Set by Ayu" },
+        {
+          name: "What the AI checked",
+          value: "• Order 7781 was delivered yesterday (orders)",
+        },
+      ],
+    });
+    expect(server.acks.map(({ outcome }) => outcome)).toStrictEqual([
       { ok: true },
     ]);
   });

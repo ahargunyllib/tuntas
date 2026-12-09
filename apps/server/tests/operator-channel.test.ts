@@ -555,4 +555,118 @@ describe("operator channel", () => {
       data: { ticketNumber: "TCK-1001", status: "resolved" },
     });
   });
+
+  it("lets any Operator change an Open Ticket's urgency and records who did", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+
+    await expect(
+      client.operatorChannel.setTicketUrgency({
+        threadId,
+        operator: ayu,
+        urgency: "high",
+      })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      urgency: "high",
+      changed: true,
+    });
+
+    const [registered] = await db
+      .select({ id: operatorsTable.id })
+      .from(operatorsTable)
+      .where(
+        and(
+          eq(operatorsTable.businessId, business.id),
+          eq(operatorsTable.externalUserId, ayu.externalId)
+        )
+      );
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "open",
+      ownerId: null,
+      urgency: "high",
+    });
+    await expect(eventsOn(ticket.id)).resolves.toStrictEqual([
+      {
+        type: "ticket.urgency_changed",
+        data: { from: "normal", to: "high", operatorId: registered.id },
+      },
+    ]);
+    await expect(commandsFor(business.id, "discord")).resolves.toMatchObject([
+      {
+        kind: "change_ticket_urgency",
+        payload: { ticketId: ticket.id, urgency: "high", changedBy: "Ayu" },
+      },
+      {
+        kind: "post_to_ticket",
+        payload: {
+          author: "system",
+          text: "Ayu changed the urgency from Normal to High.",
+        },
+      },
+    ]);
+  });
+
+  it("lets an Operator who isn't the Owner change an In progress Ticket's urgency", async () => {
+    const { client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+
+    await expect(
+      client.operatorChannel.setTicketUrgency({
+        threadId,
+        operator: budi,
+        urgency: "low",
+      })
+    ).resolves.toMatchObject({ urgency: "low", changed: true });
+
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      status: "in_progress",
+      urgency: "low",
+    });
+  });
+
+  it("changes nothing when the Ticket already has that urgency", async () => {
+    const { business, client, ticket, threadId } = await setUp();
+
+    await expect(
+      client.operatorChannel.setTicketUrgency({
+        threadId,
+        operator: ayu,
+        urgency: "normal",
+      })
+    ).resolves.toStrictEqual({
+      ticketNumber: "TCK-1001",
+      urgency: "normal",
+      changed: false,
+    });
+
+    await expect(eventsOn(ticket.id)).resolves.toStrictEqual([]);
+    await expect(commandsFor(business.id, "discord")).resolves.toStrictEqual(
+      []
+    );
+  });
+
+  it("changes the urgency only of a Ticket in the Queue", async () => {
+    const { client, ticket, threadId } = await setUp();
+    await client.operatorChannel.claimTicket({ threadId, operator: ayu });
+    await client.operatorChannel.moveTicket({
+      threadId,
+      operator: ayu,
+      move: "resolve",
+    });
+
+    await expect(
+      client.operatorChannel.setTicketUrgency({
+        threadId,
+        operator: ayu,
+        urgency: "high",
+      })
+    ).rejects.toMatchObject({
+      code: "TICKET_NOT_IN_QUEUE",
+      data: { ticketNumber: "TCK-1001", status: "resolved" },
+    });
+    await expect(ticketRow(ticket.id)).resolves.toMatchObject({
+      urgency: "normal",
+    });
+  });
 });

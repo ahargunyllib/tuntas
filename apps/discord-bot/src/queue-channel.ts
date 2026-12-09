@@ -1,7 +1,12 @@
 import { TaggedError } from "better-result";
 import type { Result } from "better-result";
 
-import type { CardContent, ThreadPost, TicketCard } from "./render.ts";
+import type {
+  CardContent,
+  ThreadPost,
+  TicketCard,
+  UrgencyChange,
+} from "./render.ts";
 
 export class DiscordRequestFailed extends TaggedError("DiscordRequestFailed")<{
   retryable: boolean;
@@ -19,5 +24,9 @@ export interface QueueChannel {
   updateTicketCard: (
     threadId: string,
     card: CardContent
+  ) => Promise<Result<void, DiscordRequestFailed>>;
+  changeTicketUrgency: (
+    threadId: string,
+    change: UrgencyChange
   ) => Promise<Result<void, DiscordRequestFailed>>;
 }

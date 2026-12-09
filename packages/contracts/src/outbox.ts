@@ -2,7 +2,7 @@ import { eventIterator } from "@orpc/contract";
 import { z } from "zod";
 
 import { channelProcedure } from "./channel.ts";
-import { ticketNumberSchema } from "./operator-channel.ts";
+import { ticketNumberSchema, ticketUrgencySchema } from "./operator-channel.ts";
 
 const commandIdSchema = z.string().min(1);
 
@@ -13,8 +13,6 @@ export const ticketStatusSchema = z.enum([
   "resolved",
   "closed",
 ]);
-
-export const ticketUrgencySchema = z.enum(["low", "normal", "high"]);
 
 export const aiHandoffSummarySchema = z.object({
   customerWants: z.string(),
@@ -84,11 +82,20 @@ const updateTicketCommandSchema = z.object({
   approvalPending: z.boolean().default(false),
 });
 
+const changeTicketUrgencyCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("change_ticket_urgency"),
+  threadId: z.string().min(1),
+  urgency: ticketUrgencySchema,
+  changedBy: z.string().min(1),
+});
+
 export const outboxCommandSchema = z.discriminatedUnion("kind", [
   sendMessageCommandSchema,
   openTicketCommandSchema,
   postToTicketCommandSchema,
   updateTicketCommandSchema,
+  changeTicketUrgencyCommandSchema,
 ]);
 
 export type OutboxCommand = z.infer<typeof outboxCommandSchema>;
