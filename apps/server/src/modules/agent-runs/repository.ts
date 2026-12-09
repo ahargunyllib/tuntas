@@ -16,10 +16,12 @@ import type {
   TICKET_URGENCIES,
 } from "@tuntas/db";
 import { and, asc, desc, eq, gt, lte, max, sql } from "drizzle-orm";
+import type { Column } from "drizzle-orm";
 
 import type { Transaction } from "../../shared/database.ts";
 import type { OutboxTarget } from "../outbox/relay.ts";
 import { enqueueOutboxCommand } from "../outbox/service.ts";
+import type { ModelUsage } from "./model.ts";
 
 const isDue = (quietMs: number) => sql`
   ${conversationsTable.status} = 'open'
@@ -291,10 +293,32 @@ export const openTicket = async (
   return { ticket, previousTicketNumber: previous?.number ?? null };
 };
 
-export type RunRecord = Pick<
-  InsertAgentRun,
-  "model" | "inputTokens" | "outputTokens" | "costUsd" | "durationMs" | "error"
->;
+export type RunRecord = ModelUsage & {
+  durationMs: number;
+  error: string | null;
+};
+
+const addedTo = (column: Column, attempt: number | null) =>
+  attempt === null ? sql`${column}` : sql`coalesce(${column}, 0) + ${attempt}`;
+
+const withAttemptAdded = (record: RunRecord) => ({
+  ...record,
+  inputTokens: addedTo(agentRunsTable.inputTokens, record.inputTokens),
+  outputTokens: addedTo(agentRunsTable.outputTokens, record.outputTokens),
+  reasoningTokens: addedTo(
+    agentRunsTable.reasoningTokens,
+    record.reasoningTokens
+  ),
+  cacheReadTokens: addedTo(
+    agentRunsTable.cacheReadTokens,
+    record.cacheReadTokens
+  ),
+  cacheWriteTokens: addedTo(
+    agentRunsTable.cacheWriteTokens,
+    record.cacheWriteTokens
+  ),
+  costUsd: addedTo(agentRunsTable.costUsd, record.costUsd),
+});
 
 export type RunEnd = Pick<
   InsertAgentRun,
@@ -309,7 +333,7 @@ export const finishRun = async (
 ) => {
   await tx
     .update(agentRunsTable)
-    .set({ ...record, ...end, finishedAt: sql`now()` })
+    .set({ ...withAttemptAdded(record), ...end, finishedAt: sql`now()` })
     .where(eq(agentRunsTable.id, runId));
 };
 
@@ -322,7 +346,7 @@ export const scheduleRetry = async (
   await tx
     .update(agentRunsTable)
     .set({
-      ...record,
+      ...withAttemptAdded(record),
       status: "pending",
       nextAttemptAt: sql`now() + make_interval(secs => ${retryInMs / 1000})`,
     })

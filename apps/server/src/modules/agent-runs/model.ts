@@ -1,6 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { generateText, isStepCount, NoObjectGeneratedError, Output } from "ai";
-import type { LanguageModel, ToolSet } from "ai";
+import type { LanguageModel, LanguageModelUsage, ToolSet } from "ai";
 import { Result } from "better-result";
 import { z } from "zod";
 
@@ -27,7 +27,16 @@ export interface ModelUsage {
   model: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  reasoningTokens: number | null;
+  cacheReadTokens: number | null;
+  cacheWriteTokens: number | null;
   costUsd: number | null;
+}
+
+export interface ModelStep {
+  response: { modelId: string };
+  usage: LanguageModelUsage;
+  providerMetadata: unknown;
 }
 
 export interface ModelAnswer {
@@ -49,38 +58,65 @@ export const createOpenRouterModel = (
     reasoning: { effort: REASONING_EFFORT },
   });
 
-const totalCost = (steps: readonly { providerMetadata: unknown }[]) => {
-  const costs = steps.map(
-    ({ providerMetadata }) =>
-      openRouterMetadataSchema.safeParse(providerMetadata).data?.openrouter
-        .usage.cost
-  );
-
-  return costs.every((cost) => cost === undefined)
+const sumOf = (values: readonly (number | undefined)[]) =>
+  values.every((value) => value === undefined)
     ? null
-    : costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0);
-};
+    : values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
 
 export const truncated = (text: string) => text.slice(0, ERROR_TEXT_LIMIT);
 
-export const usageOf = (result: {
-  finalStep: { response: { modelId: string } };
-  usage: { inputTokens: number | undefined; outputTokens: number | undefined };
-  steps: readonly { providerMetadata: unknown }[];
-}): ModelUsage => ({
-  model: result.finalStep.response.modelId,
-  inputTokens: result.usage.inputTokens ?? null,
-  outputTokens: result.usage.outputTokens ?? null,
-  costUsd: totalCost(result.steps),
+export const noUsage = (model: string): ModelUsage => ({
+  model,
+  inputTokens: null,
+  outputTokens: null,
+  reasoningTokens: null,
+  cacheReadTokens: null,
+  cacheWriteTokens: null,
+  costUsd: null,
 });
+
+export const usageOf = (
+  model: string,
+  steps: readonly ModelStep[]
+): ModelUsage => ({
+  model,
+  inputTokens: sumOf(steps.map(({ usage }) => usage.inputTokens)),
+  outputTokens: sumOf(steps.map(({ usage }) => usage.outputTokens)),
+  reasoningTokens: sumOf(
+    steps.map(({ usage }) => usage.outputTokenDetails.reasoningTokens)
+  ),
+  cacheReadTokens: sumOf(
+    steps.map(({ usage }) => usage.inputTokenDetails.cacheReadTokens)
+  ),
+  cacheWriteTokens: sumOf(
+    steps.map(({ usage }) => usage.inputTokenDetails.cacheWriteTokens)
+  ),
+  costUsd: sumOf(
+    steps.map(
+      ({ providerMetadata }) =>
+        openRouterMetadataSchema.safeParse(providerMetadata).data?.openrouter
+          .usage.cost
+    )
+  ),
+});
+
+export const usageSoFar = (steps: readonly ModelStep[]) => {
+  const last = steps.at(-1);
+
+  return last === undefined ? null : usageOf(last.response.modelId, steps);
+};
 
 export const toModelError = (
   cause: unknown,
   timedOut: boolean,
-  timeoutMs: number
+  timeoutMs: number,
+  usage: ModelUsage | null
 ) => {
   if (timedOut) {
-    return new RunTimedOut({ message: `No decision within ${timeoutMs} ms` });
+    return new RunTimedOut({
+      message: `Aborted after ${timeoutMs} ms without a decision`,
+      usage,
+    });
   }
 
   const message = truncated(
@@ -88,8 +124,8 @@ export const toModelError = (
   );
 
   return NoObjectGeneratedError.isInstance(cause)
-    ? new InvalidDecision({ message })
-    : new ModelCallFailed({ cause, message });
+    ? new InvalidDecision({ message, usage })
+    : new ModelCallFailed({ cause, message, usage });
 };
 
 export const decide = async (
@@ -100,6 +136,7 @@ export const decide = async (
   timeoutMs: number
 ): Promise<Result<ModelAnswer, DecideError>> => {
   const timeout = AbortSignal.timeout(timeoutMs);
+  const steps: ModelStep[] = [];
 
   const generated = await Result.tryPromise({
     try: async () =>
@@ -120,12 +157,16 @@ export const decide = async (
           recordInputs: false,
           recordOutputs: false,
         },
+        onStepEnd: (step) => {
+          steps.push(step);
+        },
       }),
-    catch: (cause) => toModelError(cause, timeout.aborted, timeoutMs),
+    catch: (cause) =>
+      toModelError(cause, timeout.aborted, timeoutMs, usageSoFar(steps)),
   });
 
   return generated.andThen((result) => {
-    const usage = usageOf(result);
+    const usage = usageOf(result.finalStep.response.modelId, result.steps);
 
     const decision = agentDecisionSchema.safeParse(result.output);
 
@@ -134,6 +175,7 @@ export const decide = async (
       : Result.err(
           new InvalidDecision({
             message: truncated(z.prettifyError(decision.error)),
+            usage,
           })
         );
   });

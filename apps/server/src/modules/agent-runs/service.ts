@@ -39,7 +39,7 @@ import type {
 } from "../tools/service.ts";
 import { BusinessNotFound, InvalidDecision } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
-import { decide } from "./model.ts";
+import { decide, noUsage } from "./model.ts";
 import type { AgentModel, ModelAnswer } from "./model.ts";
 import {
   AGENT_RUN_TIMEOUT_MS,
@@ -110,6 +110,7 @@ const requireEscalationForProposal = (
           new InvalidDecision({
             message:
               "The AI proposed an action that needs approval, then replied instead of escalating",
+            usage: value.usage,
           })
         )
       : Result.ok(value)
@@ -400,9 +401,15 @@ const execute = async (
   const answer = requireEscalationForProposal(decided, proposals);
   const durationMs = Math.round(performance.now() - startedAt);
 
+  const usage = answer.isOk()
+    ? answer.value.usage
+    : (answer.error.usage ?? noUsage(deps.model.modelId));
+
   log.set({
+    ai: { costUsd: usage.costUsd },
     agentRun: {
       durationMs,
+      costUsd: usage.costUsd,
       toolsOffered: Object.keys(tools).length,
       toolCalls: calls.length,
       proposedActions: proposals.length,
@@ -421,7 +428,7 @@ const execute = async (
           answer.value,
           calls,
           proposals[0] ?? null,
-          { ...answer.value.usage, durationMs, error: null },
+          { ...usage, durationMs, error: null },
           log
         )
       : await recordFailure(
@@ -431,10 +438,7 @@ const execute = async (
           answer.error,
           calls,
           {
-            model: deps.model.modelId,
-            inputTokens: null,
-            outputTokens: null,
-            costUsd: null,
+            ...usage,
             durationMs,
             error: `${answer.error._tag}: ${answer.error.message}`,
           },

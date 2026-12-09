@@ -5,8 +5,13 @@ import { z } from "zod";
 
 import { InvalidDecision } from "../agent-runs/errors.ts";
 import type { DecideError } from "../agent-runs/errors.ts";
-import { toModelError, truncated, usageOf } from "../agent-runs/model.ts";
-import type { ModelUsage } from "../agent-runs/model.ts";
+import {
+  toModelError,
+  truncated,
+  usageOf,
+  usageSoFar,
+} from "../agent-runs/model.ts";
+import type { ModelStep, ModelUsage } from "../agent-runs/model.ts";
 import {
   knowledgeWarningsSchema,
   modelWarningsSchema,
@@ -54,6 +59,7 @@ export const findKnowledgeWarnings = async (
   timeoutMs: number
 ): Promise<Result<KnowledgeCheckAnswer, DecideError>> => {
   const timeout = AbortSignal.timeout(timeoutMs);
+  const steps: ModelStep[] = [];
 
   const generated = await Result.tryPromise({
     try: async () =>
@@ -70,18 +76,24 @@ export const findKnowledgeWarnings = async (
           recordInputs: false,
           recordOutputs: false,
         },
+        onStepEnd: (step) => {
+          steps.push(step);
+        },
       }),
-    catch: (cause) => toModelError(cause, timeout.aborted, timeoutMs),
+    catch: (cause) =>
+      toModelError(cause, timeout.aborted, timeoutMs, usageSoFar(steps)),
   });
 
   return generated.andThen((result) => {
+    const usage = usageOf(result.finalStep.response.modelId, result.steps);
     const parsed = knowledgeWarningsSchema.safeParse(result.output);
 
     return parsed.success
-      ? Result.ok({ warnings: parsed.data.warnings, usage: usageOf(result) })
+      ? Result.ok({ warnings: parsed.data.warnings, usage })
       : Result.err(
           new InvalidDecision({
             message: truncated(z.prettifyError(parsed.error)),
+            usage,
           })
         );
   });
