@@ -48,6 +48,7 @@ vp run db:migrate # apply migrations to the local database
 vp run db:seed    # add or update the three Simulated Businesses (local databases only)
 vp run db:keys    # create the business if there is none, and print new channel connection keys
 vp run dev        # run every app in watch mode (the console proxies /rpc to the server on :3000)
+vp run evaluate   # run the Test scenarios against the real model (needs OPENROUTER_API_KEY and db:seed)
 vp run ready      # format, lint, unused code, types, and tests (same as CI)
 vp run build      # build every app
 ```

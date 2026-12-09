@@ -561,6 +561,9 @@ importers:
       '@tuntas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@tuntas/simulation':
+        specifier: workspace:*
+        version: link:../../packages/simulation
       ai:
         specifier: 'catalog:'
         version: 7.1.1(zod@4.6.7)

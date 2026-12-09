@@ -11,7 +11,7 @@ Tests protect behavior worth keeping: the contract, domain rules, state transiti
 | Database | Run against real PostgreSQL, in the checkout's test database. Never mock the database: constraints, partial unique indexes, and migrations are the point. | `packages/db/tests/schema.test.ts` |
 | Outside services | Not called from tests. Telegram, Discord, and OpenRouter are replaced at the boundary Tuntas owns: the contract for a bot, the AI SDK model for the agent. |  |
 
-Judging the quality of the AI's answers is evaluation, not testing. It gets its own setup.
+Judging the quality of the AI's answers is evaluation, not testing: `vp run evaluate` runs the Test scenarios against the real model ([ADR-020](../adr/0020-evaluate-agent-runs-with-fixed-checks.md)).
 
 ## Write a test when it checks
 

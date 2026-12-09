@@ -8,6 +8,8 @@
       "entry": ["src/shared/components/ui/*.tsx"],
     },
     "apps/server": {
+      // Run by the evaluate script through vpx.
+      "entry": ["src/evaluate.ts"],
       // Imported by the bundled @tuntas/contracts and @tuntas/db, so they must stay
       // external (see vite.config.ts).
       "ignoreDependencies": ["@orpc/contract", "nanoid"],

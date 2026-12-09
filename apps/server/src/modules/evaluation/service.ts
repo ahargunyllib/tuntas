@@ -1,0 +1,154 @@
+import { businessesTable } from "@tuntas/db";
+import type { DB } from "@tuntas/db";
+import type { SimulatedBusiness } from "@tuntas/simulation";
+import { Result } from "better-result";
+import { inArray } from "drizzle-orm";
+
+import type { AgentModel } from "../agent-runs/model.ts";
+import { decideAsBusiness } from "../agent-runs/service.ts";
+import { SimulatedBusinessesNotSeeded } from "./errors.ts";
+import { checkDecision, scenarioResult, summarize } from "./policy.ts";
+import type { ScenarioUnderTest } from "./policy.ts";
+import type { EvaluationReport, ScenarioRun } from "./report.ts";
+
+export interface EvaluationOptions {
+  repeat: number;
+  concurrency: number;
+}
+
+export interface EvaluationDeps {
+  db: DB;
+  model: AgentModel;
+}
+
+const runScenario = async (
+  { db, model }: EvaluationDeps,
+  { businessId, scenario }: ScenarioUnderTest,
+  signal: AbortSignal
+): Promise<ScenarioRun> => {
+  const startedAt = performance.now();
+
+  const answer = await decideAsBusiness(
+    db,
+    model,
+    { businessId, messages: scenario.messages },
+    signal
+  );
+
+  const durationMs = Math.round(performance.now() - startedAt);
+
+  if (answer.isErr()) {
+    return {
+      passed: false,
+      decision: null,
+      message: null,
+      failures: [`${answer.error._tag}: ${answer.error.message}`],
+      costUsd: null,
+      inputTokens: null,
+      outputTokens: null,
+      durationMs,
+    };
+  }
+
+  const { decision, usage } = answer.value;
+  const failures = checkDecision(scenario.expected, decision);
+
+  return {
+    passed: failures.length === 0,
+    decision: decision.action,
+    message: decision.message,
+    failures,
+    costUsd: usage.costUsd,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    durationMs,
+  };
+};
+
+const inLanes = async <T>(
+  tasks: (() => Promise<T>)[],
+  concurrency: number
+): Promise<T[]> => {
+  const results: T[] = [];
+  const queue = tasks.entries();
+
+  const lane = async (): Promise<void> => {
+    const next = queue.next();
+
+    if (next.done === true) {
+      return;
+    }
+
+    const [index, task] = next.value;
+    results[index] = await task();
+    await lane();
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, tasks.length) }, lane)
+  );
+
+  return results;
+};
+
+const findMissing = async (db: DB, businesses: SimulatedBusiness[]) => {
+  const seeded = await db
+    .select({ id: businessesTable.id })
+    .from(businessesTable)
+    .where(
+      inArray(
+        businessesTable.id,
+        businesses.map(({ id }) => id)
+      )
+    );
+
+  const seededIds = new Set(seeded.map(({ id }) => id));
+
+  return businesses.filter(({ id }) => !seededIds.has(id));
+};
+
+export const evaluateScenarios = async (
+  deps: EvaluationDeps,
+  businesses: SimulatedBusiness[],
+  { repeat, concurrency }: EvaluationOptions,
+  signal: AbortSignal
+): Promise<Result<EvaluationReport, SimulatedBusinessesNotSeeded>> => {
+  const missing = await findMissing(deps.db, businesses);
+
+  if (missing.length > 0) {
+    return Result.err(
+      new SimulatedBusinessesNotSeeded({
+        message: "Some Simulated Businesses are not in the database",
+        missing: missing.map(({ name }) => name),
+      })
+    );
+  }
+
+  const startedAt = new Date();
+
+  const underTest = businesses.flatMap((business) =>
+    business.scenarios.map((scenario) => ({
+      businessId: business.id,
+      businessName: business.name,
+      scenario,
+    }))
+  );
+
+  const runs = await inLanes(
+    underTest.flatMap((scenario) =>
+      Array.from(
+        { length: repeat },
+        () => async () => await runScenario(deps, scenario, signal)
+      )
+    ),
+    concurrency
+  );
+
+  const results = underTest.map((scenario, index) =>
+    scenarioResult(scenario, runs.slice(index * repeat, (index + 1) * repeat))
+  );
+
+  return Result.ok(
+    summarize({ startedAt, model: deps.model.modelId, repeat }, results)
+  );
+};

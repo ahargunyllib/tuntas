@@ -4,6 +4,8 @@ import { z } from "zod";
 
 export const MAX_ATTEMPTS = 3;
 
+export const AGENT_RUN_TIMEOUT_MS = 60_000;
+
 export const AI_UNAVAILABLE_REASON = "AI unavailable";
 
 const escalationHandoffSchema = handoffSummarySchema.extend({
