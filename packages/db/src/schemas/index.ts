@@ -21,6 +21,8 @@ export * from "./knowledge-checks.ts";
 
 export * from "./operators.ts";
 
+export * from "./ratings.ts";
+
 export * from "./tickets.ts";
 
 export * from "./tools.ts";

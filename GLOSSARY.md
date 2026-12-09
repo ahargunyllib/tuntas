@@ -66,6 +66,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Customer texts**: The two texts an **Agent run** sends word for word instead of the AI's own reply: the delay notice, when a run fails and will try again, and the handover text, when the AI stays unavailable and a **Ticket** opens. Each **Business** sets its own.
 
+**AI reply rating**: A **Business admin**'s verdict on one AI **Message**, good or bad, with an optional correction that can become a **Q&A entry**. Rating the Message again replaces it. _Avoid_: Feedback, review
+
 **Knowledge document**: A document the AI answers from, such as a **Business**'s policies. A Business has many; together they count toward its **Knowledge limit**. _Avoid_: Article, FAQ
 
 **Q&A entry**: A short question and the answer the AI should give to it, which a **Business admin** writes. The AI answers from it like a **Knowledge document**. _Avoid_: FAQ, snippet

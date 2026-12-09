@@ -33,6 +33,7 @@ export { ticketUrgencySchema } from "./operator-channel.ts";
 
 export type {
   AgentRunSource,
+  AiReplyRating,
   Conversation,
   ConversationMessage,
   ConversationPage,

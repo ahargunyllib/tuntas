@@ -1,0 +1,354 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1cba9e63-6662-4562-85c1-4eb1bf9ca04c",
+  "prevIds": [
+    "1c0f9410-2d62-44be-8f23-5ffc0831756a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_reply_ratings"
+      ],
+      "writes": [
+        "s|tbl|public.ai_reply_ratings",
+        "n|tbl|public.ai_reply_ratings",
+        "e|tbl|public.ai_reply_ratings",
+        "n|rel|public.ai_reply_ratings",
+        "n|type|public.ai_reply_ratings",
+        "n|rel|public.ai_reply_ratings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ai_reply_ratings",
+        "ai_reply_ratings_message_idx"
+      ],
+      "writes": [
+        "s|idx|public.ai_reply_ratings_message_idx",
+        "n|idx|public.ai_reply_ratings_message_idx",
+        "e|idx|public.ai_reply_ratings_message_idx",
+        "n|rel|public.ai_reply_ratings_message_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ai_reply_ratings",
+        "n|sch|public",
+        "n|col|public.ai_reply_ratings.message_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_reply_ratings"
+      ],
+      "writes": [
+        "s|fk|public.ai_reply_ratings.ai_reply_ratings_business_id_businesses_id_fkey",
+        "n|fk|public.ai_reply_ratings.ai_reply_ratings_business_id_businesses_id_fkey",
+        "e|fk|public.ai_reply_ratings.ai_reply_ratings_business_id_businesses_id_fkey",
+        "n|con|public.ai_reply_ratings.ai_reply_ratings_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ai_reply_ratings",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.ai_reply_ratings.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_reply_ratings"
+      ],
+      "writes": [
+        "s|fk|public.ai_reply_ratings.ai_reply_ratings_message_id_messages_id_fkey",
+        "n|fk|public.ai_reply_ratings.ai_reply_ratings_message_id_messages_id_fkey",
+        "e|fk|public.ai_reply_ratings.ai_reply_ratings_message_id_messages_id_fkey",
+        "n|con|public.ai_reply_ratings.ai_reply_ratings_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ai_reply_ratings",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.ai_reply_ratings.message_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_reply_ratings"
+      ],
+      "writes": [
+        "s|fk|public.ai_reply_ratings.ai_reply_ratings_rated_by_auth_users_id_fkey",
+        "n|fk|public.ai_reply_ratings.ai_reply_ratings_rated_by_auth_users_id_fkey",
+        "e|fk|public.ai_reply_ratings.ai_reply_ratings_rated_by_auth_users_id_fkey",
+        "n|con|public.ai_reply_ratings.ai_reply_ratings_rated_by_auth_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ai_reply_ratings",
+        "n|sch|public",
+        "n|tbl|public.auth_users",
+        "n|sch|public",
+        "n|col|public.ai_reply_ratings.rated_by",
+        "n|col|public.auth_users.id",
+        "e|uniqueness|public.auth_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ai_reply_ratings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "rating",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "correction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "rated_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "ai_reply_ratings_message_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "ai_reply_ratings_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "ai_reply_ratings_message_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "ai_reply_ratings_rated_by_auth_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "rated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "auth_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_reply_ratings",
+        "name": "ai_reply_ratings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

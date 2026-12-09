@@ -21,6 +21,7 @@ const ID_PREFIXES = {
   toolCall: "tcall",
   approval: "apv",
   mcpServer: "mcp",
+  aiReplyRating: "rate",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;
@@ -88,6 +89,7 @@ const idSchemas: IdSchemas = {
   toolCall: z.string().brand<"ToolCallId">(),
   approval: z.string().brand<"ApprovalId">(),
   mcpServer: z.string().brand<"McpServerId">(),
+  aiReplyRating: z.string().brand<"AiReplyRatingId">(),
 };
 
 const ALPHANUMERIC =

@@ -30,6 +30,7 @@ import {
   removeMcpServer,
   syncMcpServer,
 } from "../mcp/service.ts";
+import { rateAiReply } from "../ratings/service.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { toToolView } from "../tools/policy.ts";
 import { listTools, registerTool, removeTool } from "../tools/service.ts";
@@ -41,6 +42,7 @@ import {
   toKnowledgeDocument,
   toKnowledgeDocumentSummary,
   toKnowledgeWarning,
+  toAiReplyRating,
   toQaEntry,
   toQueuedTicket,
 } from "./policy.ts";
@@ -460,6 +462,32 @@ export const consoleRouter = {
         });
 
         return found.value;
+      }),
+    rateReply: consoleOs.conversations.rateReply
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          aiReply: {
+            messageId: input.messageId,
+            rating: input.rating,
+            hasCorrection: input.correction !== null,
+          },
+        });
+
+        const rated = await rateAiReply(
+          context.db,
+          context.business.id,
+          context.businessAdmin.id,
+          input
+        );
+
+        if (rated.isErr()) {
+          throw rated.error.match({
+            AiReplyNotFound: () => errors.AI_REPLY_NOT_FOUND(),
+          });
+        }
+
+        return toAiReplyRating(rated.value);
       }),
   },
   tools: {

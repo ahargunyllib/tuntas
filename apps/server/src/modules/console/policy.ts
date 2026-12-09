@@ -1,4 +1,5 @@
 import type {
+  AiReplyRating,
   ConversationMessage,
   ConversationPage,
   ConversationSummary,
@@ -13,6 +14,7 @@ import type {
   Ticket,
 } from "@tuntas/contracts";
 import type {
+  SelectAiReplyRating,
   SelectBusiness,
   SelectKnowledgeCheck,
   SelectKnowledgeDocument,
@@ -120,6 +122,24 @@ export const toConversationPage = (
   };
 };
 
+export const toAiReplyRating = ({
+  rating,
+  correction,
+  updatedAt,
+}: Pick<
+  SelectAiReplyRating,
+  "rating" | "correction" | "updatedAt"
+>): AiReplyRating => ({
+  rating,
+  correction,
+  ratedAt: updatedAt.toISOString(),
+});
+
+const ratingOf = ({ rating, correction, ratedAt }: MessageRow) =>
+  rating === null || ratedAt === null
+    ? null
+    : toAiReplyRating({ rating, correction, updatedAt: ratedAt });
+
 export const toConversationMessage = (row: MessageRow): ConversationMessage => {
   const fields = {
     messageId: row.messageId,
@@ -141,6 +161,7 @@ export const toConversationMessage = (row: MessageRow): ConversationMessage => {
           row.decision === null || row.sources === null
             ? AI_UNAVAILABLE_HANDOVER_RUN
             : { decision: row.decision, sources: row.sources },
+        rating: ratingOf(row),
       };
     }
 
