@@ -37,6 +37,7 @@ const openTicketCommandSchema = z.object({
   customerName: z.string().min(1),
   urgency: ticketUrgencySchema,
   summary: handoffSummarySchema,
+  previousTicketNumber: ticketNumberSchema.nullable().default(null),
 });
 
 const postToTicketCommandSchema = z.object({

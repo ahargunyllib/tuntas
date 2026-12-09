@@ -192,6 +192,15 @@ export const renderTicketCard = (command: OpenTicket): TicketCard => {
               value: URGENCY_LABELS[command.urgency],
               inline: true,
             },
+            ...(command.previousTicketNumber === null
+              ? []
+              : [
+                  {
+                    name: "Previous ticket",
+                    value: command.previousTicketNumber,
+                    inline: true,
+                  },
+                ]),
             { name: "What the AI checked", value: fieldValue(checked) },
             {
               name: "Why it escalated",

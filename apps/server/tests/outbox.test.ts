@@ -202,6 +202,7 @@ describe("outbox", () => {
       customerName: "Rina",
       urgency: "normal",
       summary: ticket.handoffSummary,
+      previousTicketNumber: null,
     });
 
     const posted = await enqueueOutboxCommand(db, target, {

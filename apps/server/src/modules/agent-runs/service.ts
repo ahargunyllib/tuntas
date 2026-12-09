@@ -82,7 +82,13 @@ const escalate = async (
 ) => {
   const { conversation, customer } = context;
   await lockConversation(tx, conversation.id);
-  const opened = await openTicket(tx, conversation, urgency, summary);
+
+  const { ticket: opened, previousTicketNumber } = await openTicket(
+    tx,
+    conversation,
+    urgency,
+    summary
+  );
 
   await enqueueOutboxCommand(tx, operatorTarget(conversation.businessId), {
     kind: "open_ticket",
@@ -91,6 +97,10 @@ const escalate = async (
     customerName: customer.displayName,
     urgency,
     summary,
+    previousTicketNumber:
+      previousTicketNumber === null
+        ? null
+        : formatTicketNumber(previousTicketNumber),
   });
 
   const sentWhileEscalating = await customerMessagesSince(
@@ -108,7 +118,14 @@ const escalate = async (
 
   const messageId = await sendToCustomer(tx, conversation, "ai", handover);
 
-  log.set({ ticket: { id: opened.id, number: opened.number, urgency } });
+  log.set({
+    ticket: {
+      id: opened.id,
+      number: opened.number,
+      urgency,
+      previousNumber: previousTicketNumber,
+    },
+  });
 
   return messageId;
 };

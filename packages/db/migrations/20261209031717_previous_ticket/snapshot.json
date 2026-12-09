@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "07b9d2ba-48f3-4341-a12b-0c73a2977343",
+  "prevIds": [
+    "7f707b80-7883-4848-9755-2642f8edf79d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "previous_ticket_id"
+      ],
+      "writes": [
+        "s|col|public.tickets.previous_ticket_id",
+        "n|col|public.tickets.previous_ticket_id",
+        "e|col|public.tickets.previous_ticket_id"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tickets"
+      ],
+      "writes": [
+        "s|fk|public.tickets.tickets_previous_ticket_id_tickets_id_fkey",
+        "n|fk|public.tickets.tickets_previous_ticket_id_tickets_id_fkey",
+        "e|fk|public.tickets.tickets_previous_ticket_id_tickets_id_fkey",
+        "n|con|public.tickets.tickets_previous_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.previous_ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "previous_ticket_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tickets_previous_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "previous_ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

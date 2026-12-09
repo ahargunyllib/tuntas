@@ -24,5 +24,6 @@ export const openTicket = (
     escalationReason: "Refunds above the limit need a person.",
     suggestedNextSteps: ["Ask for a photo", "Approve the refund"],
   },
+  previousTicketNumber: null,
   ...overrides,
 });

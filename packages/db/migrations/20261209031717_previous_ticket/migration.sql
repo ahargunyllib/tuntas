@@ -1,0 +1,2 @@
+ALTER TABLE "tickets" ADD COLUMN "previous_ticket_id" text;--> statement-breakpoint
+ALTER TABLE "tickets" ADD CONSTRAINT "tickets_previous_ticket_id_tickets_id_fkey" FOREIGN KEY ("previous_ticket_id") REFERENCES "tickets"("id");
