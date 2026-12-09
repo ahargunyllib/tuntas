@@ -12,6 +12,8 @@ import type { AgentPrompt } from "./prompt.ts";
 
 export type AgentModel = Exclude<LanguageModel, string>;
 
+export const DEFAULT_AI_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+
 const MODEL_CALL_RETRIES = 2;
 
 const ERROR_TEXT_LIMIT = 500;

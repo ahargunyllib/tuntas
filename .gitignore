@@ -43,3 +43,6 @@ infra/inventory/hosts.ini
 
 # Ansible vault password (infra/vars/secrets.yml is committed encrypted)
 infra/.vault-password
+
+# Scenario evaluation reports (apps/server/src/evaluate.ts)
+apps/server/evaluation-reports/

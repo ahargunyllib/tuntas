@@ -1,15 +1,18 @@
 import { isSpanContextValid, SpanStatusCode, trace } from "@opentelemetry/api";
 import type {
+  BusinessId,
   ConversationId,
   DB,
   SelectAgentRun,
   SelectConversation,
+  SelectMessage,
 } from "@tuntas/db";
+import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import type { RequestLogger } from "evlog";
 import { createAILogger } from "evlog/ai";
 
-import type { Transaction } from "../../shared/database.ts";
+import type { Executor, Transaction } from "../../shared/database.ts";
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
 import { startWorker } from "../../shared/worker.ts";
 import type { WorkerOptions } from "../../shared/worker.ts";
@@ -19,10 +22,12 @@ import {
   operatorTarget,
   postCustomerMessagesToTicket,
 } from "../tickets/service.ts";
+import { BusinessNotFound } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
 import { decide } from "./model.ts";
 import type { AgentModel, ModelAnswer } from "./model.ts";
 import {
+  AGENT_RUN_TIMEOUT_MS,
   aiUnavailableHandoff,
   MAX_ATTEMPTS,
   nextAttemptDelayMs,
@@ -32,6 +37,7 @@ import {
   claimRun,
   customerMessagesSince,
   customerTarget,
+  findKnowledgeDocument,
   finishRun,
   loadRunContext,
   lockConversation,
@@ -452,5 +458,36 @@ export const startAgentRunWorker = async (
     async (signal) => (await runNextConversation(deps, signal)) !== "not_due",
     { ...options, name: "agent_run" },
     shutdown
+  );
+};
+
+export interface BusinessDecisionRequest {
+  businessId: BusinessId;
+  messages: Pick<SelectMessage, "author" | "body">[];
+}
+
+export const decideAsBusiness = async (
+  db: Executor,
+  model: AgentModel,
+  { businessId, messages }: BusinessDecisionRequest,
+  signal: AbortSignal
+): Promise<Result<ModelAnswer, DecideError | BusinessNotFound>> => {
+  const business = await db.query.businessesTable.findFirst({
+    where: { id: businessId },
+  });
+
+  if (business === undefined) {
+    return Result.err(
+      new BusinessNotFound({ message: `No Business ${businessId}` })
+    );
+  }
+
+  const knowledge = await findKnowledgeDocument(db, businessId);
+
+  return await decide(
+    model,
+    buildPrompt({ businessName: business.name, knowledge, messages }),
+    signal,
+    AGENT_RUN_TIMEOUT_MS
   );
 };

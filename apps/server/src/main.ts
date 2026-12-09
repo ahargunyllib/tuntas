@@ -10,7 +10,11 @@ import { z } from "zod";
 import { createApp } from "./app.ts";
 import { issueConsoleBusinessKeys } from "./connection-keys.ts";
 import { migrateDatabase } from "./migrate.ts";
-import { createOpenRouterModel } from "./modules/agent-runs/model.ts";
+import {
+  createOpenRouterModel,
+  DEFAULT_AI_MODEL,
+} from "./modules/agent-runs/model.ts";
+import { AGENT_RUN_TIMEOUT_MS } from "./modules/agent-runs/policy.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
 import { findSeededBusiness } from "./modules/console/business.ts";
 import { startIdleCloseWorker } from "./modules/conversations/service.ts";
@@ -24,10 +28,8 @@ import { flushTelemetry } from "./telemetry.ts";
 
 const SHUTDOWN_DRAIN_MS = 6000;
 const SHUTDOWN_DEADLINE_MS = 8000;
-const DEFAULT_AI_MODEL = "deepseek/deepseek-v4.1-flash-1017";
 
 const AGENT_RUN_QUIET_MS = 3000;
-const AGENT_RUN_TIMEOUT_MS = 60_000;
 const AGENT_RUN_RETRY_DELAYS_MS = [10_000, 30_000];
 const AGENT_RUN_LANES = 4;
 const AGENT_RUN_SWEEP_MS = 5000;

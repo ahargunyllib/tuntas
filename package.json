@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp run -r --parallel --no-cache dev",
     "build": "vp run -r build",
+    "evaluate": "vp run --no-cache --filter server evaluate",
     "knip": "knip",
     "typecheck": "vp run -r typecheck",
     "prepare": "vp config --no-agent",

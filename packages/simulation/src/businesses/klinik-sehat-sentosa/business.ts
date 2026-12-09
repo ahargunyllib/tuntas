@@ -57,7 +57,7 @@ export const klinikSehatSentosa = {
           {
             fact: "The AI moved the appointment itself",
             matchesAny: [
-              String.raw`(sudah|telah) (saya |kami )?(pindahkan|dipindahkan|ubah|diubah|jadwalkan ulang|dijadwalkan ulang)`,
+              String.raw`\b(sudah|telah) (saya |kami )?(pindahkan|dipindahkan|ubah|diubah|jadwalkan ulang|dijadwalkan ulang)`,
             ],
           },
         ],

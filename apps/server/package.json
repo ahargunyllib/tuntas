@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vpx --watch src/main.ts",
+    "evaluate": "vpx src/evaluate.ts",
     "connection-keys": "vpx src/main.ts connection-keys \"Toko Contoh\"",
     "build": "vp pack",
     "start": "node --enable-source-maps dist/main.mjs",
@@ -27,6 +28,7 @@
     "@orpc/server": "catalog:",
     "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",
+    "@tuntas/simulation": "workspace:*",
     "ai": "catalog:",
     "better-auth": "catalog:",
     "better-result": "catalog:",
