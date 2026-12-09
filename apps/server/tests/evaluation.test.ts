@@ -7,7 +7,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { evaluateScenarios } from "../src/modules/evaluation/service.ts";
-import { modelAnswering } from "./fake-model.ts";
+import { FAKE_COST_USD, modelAnswering } from "./fake-model.ts";
 import { testToolAccess } from "./tool-access.ts";
 
 const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
@@ -43,7 +43,7 @@ describe("scenario evaluation", () => {
     const evaluated = await evaluateScenarios(
       { db, model, tools },
       [tagihin],
-      { repeat: 2, concurrency: 3 },
+      { repeat: 2, concurrency: 3, maxCostUsd: 1 },
       AbortSignal.timeout(10_000)
     );
 
@@ -73,6 +73,30 @@ describe("scenario evaluation", () => {
     ]);
   });
 
+  it("starts no new run once the runs so far reach the cost limit", async () => {
+    if (tagihin === undefined) {
+      throw new Error("Tagihin is not a Simulated Business");
+    }
+
+    const model = modelAnswering(PRICE_REPLY);
+
+    const evaluated = await evaluateScenarios(
+      { db, model, tools },
+      [tagihin],
+      { repeat: 1, concurrency: 1, maxCostUsd: FAKE_COST_USD * 1.5 },
+      AbortSignal.timeout(10_000)
+    );
+
+    const runs = evaluated.unwrap().scenarios.flatMap((result) => result.runs);
+
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(runs.slice(2).map(({ failures }) => failures)).toStrictEqual(
+      Array.from({ length: tagihin.scenarios.length - 2 }, () => [
+        `Not run: the evaluation reached its $${FAKE_COST_USD * 1.5} cost limit`,
+      ])
+    );
+  });
+
   it("refuses to run when a Simulated Business was not seeded", async () => {
     const [business] = SIMULATED_BUSINESSES;
 
@@ -87,7 +111,7 @@ describe("scenario evaluation", () => {
     const evaluated = await evaluateScenarios(
       { db, model, tools },
       [unseeded],
-      { repeat: 1, concurrency: 1 },
+      { repeat: 1, concurrency: 1, maxCostUsd: 1 },
       AbortSignal.timeout(10_000)
     );
 

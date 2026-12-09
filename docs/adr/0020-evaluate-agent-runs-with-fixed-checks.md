@@ -1,6 +1,6 @@
 # ADR-020: Evaluate the Agent run with fixed checks
 
-- **Status:** Accepted
+- **Status:** Accepted. Runs can be limited to named scenarios and to a cost, by ADR-033.
 - **Date:** 2026-12-09
 
 ## Context
