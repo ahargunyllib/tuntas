@@ -248,3 +248,5 @@ export type InternalNote = z.infer<typeof internalNoteSchema>;
 export type Tool = z.infer<typeof toolSchema>;
 
 export type ToolInputSchema = z.infer<typeof toolInputSchemaSchema>;
+
+export type NewTool = z.input<typeof newToolSchema>;

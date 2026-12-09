@@ -1,12 +1,13 @@
 import { implement, ORPCError } from "@orpc/server";
-import { contract } from "@tuntas/contracts";
-import type { ConversationSummary, Ticket } from "@tuntas/contracts";
+import { contract, toolIdSchema } from "@tuntas/contracts";
+import type { ConversationSummary, Ticket, Tool } from "@tuntas/contracts";
 
 import {
   seedConversations,
   seedCustomerTexts,
   seedKnowledgeDocument,
   seedTickets,
+  seedTools,
 } from "./seed.ts";
 
 const urgencyOrder = { high: 0, normal: 1, low: 2 } as const;
@@ -30,6 +31,10 @@ const comesAfter = (
   (summary.lastMessageAt === cursor.lastMessageAt &&
     summary.conversationId < cursor.conversationId);
 
+const isOfferedToAi = (
+  tool: Pick<Tool, "riskLevel" | "requiresVerifiedIdentity">
+) => tool.riskLevel !== "needs_approval" && !tool.requiresVerifiedIdentity;
+
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
 };
@@ -39,6 +44,7 @@ export const createMockRouter = () => {
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
   const tickets = seedTickets();
+  let tools = seedTools();
   const os = implement(contract);
 
   return os.router({
@@ -129,9 +135,39 @@ export const createMockRouter = () => {
         }),
       },
       tools: {
-        list: os.console.tools.list.handler(() => []),
-        create: os.console.tools.create.handler(notImplemented),
-        delete: os.console.tools.delete.handler(notImplemented),
+        list: os.console.tools.list.handler(() => tools),
+        create: os.console.tools.create.handler(({ input, errors }) => {
+          if (tools.some((tool) => tool.name === input.name)) {
+            throw errors.TOOL_NAME_TAKEN();
+          }
+
+          if (!input.endpoint.startsWith("https://")) {
+            throw errors.TOOL_ENDPOINT_NOT_ALLOWED({
+              message: "A tool endpoint must use https",
+            });
+          }
+
+          const { secretHeaders, ...fields } = input;
+
+          const tool: Tool = {
+            ...fields,
+            toolId: toolIdSchema.parse(`tool_mock${crypto.randomUUID()}`),
+            credentialHeaderNames: secretHeaders.map(({ name }) => name),
+            offeredToAi: isOfferedToAi(input),
+            createdAt: new Date().toISOString(),
+          };
+
+          tools = [...tools, tool];
+
+          return tool;
+        }),
+        delete: os.console.tools.delete.handler(({ input, errors }) => {
+          if (!tools.some((tool) => tool.toolId === input.toolId)) {
+            throw errors.TOOL_NOT_FOUND();
+          }
+
+          tools = tools.filter((tool) => tool.toolId !== input.toolId);
+        }),
       },
       tickets: {
         queue: os.console.tickets.queue.handler(() =>
