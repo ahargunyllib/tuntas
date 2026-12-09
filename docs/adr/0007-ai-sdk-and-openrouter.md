@@ -1,6 +1,6 @@
 # ADR-007: Vercel AI SDK with OpenRouter
 
-- **Status:** Accepted
+- **Status:** Accepted. The default model is superseded by ADR-023.
 - **Date:** 2026-12-08
 
 ## Context
