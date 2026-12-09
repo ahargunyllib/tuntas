@@ -26,6 +26,13 @@ const simulatedBusinessSchema = simulatedBusinessDefinitionSchema.extend({
       id: parseId("knowledgeDocument", id),
       ...knowledge,
     })),
+  qaEntries: simulatedBusinessDefinitionSchema.shape.qaEntries.transform(
+    (entries) =>
+      entries.map(({ id, ...entry }) => ({
+        id: parseId("qaEntry", id),
+        ...entry,
+      }))
+  ),
 });
 
 export type SimulatedBusiness = z.infer<typeof simulatedBusinessSchema> & {

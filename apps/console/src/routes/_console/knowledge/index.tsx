@@ -3,6 +3,7 @@ import { PlusIcon } from "lucide-react";
 
 import { CustomerTextsContainer } from "@/features/customer-texts/containers/customer-texts-container";
 import { KnowledgeDocumentsContainer } from "@/features/knowledge/containers/knowledge-documents-container";
+import { QaEntriesContainer } from "@/features/knowledge/containers/qa-entries-container";
 import { Button } from "@/shared/components/ui/button";
 
 const KnowledgePage = () => (
@@ -11,8 +12,8 @@ const KnowledgePage = () => (
       <div className="flex flex-col gap-1">
         <h1 className="text-title">Knowledge</h1>
         <p className="text-muted-foreground max-w-2xl">
-          The AI answers customers only from these documents, and names the
-          document it used.
+          The AI answers customers only from these documents and Q&A entries,
+          and names the one it used.
         </p>
       </div>
       <Button render={<Link to="/knowledge/new" />}>
@@ -21,6 +22,7 @@ const KnowledgePage = () => (
       </Button>
     </div>
     <KnowledgeDocumentsContainer />
+    <QaEntriesContainer />
     <CustomerTextsContainer />
   </>
 );

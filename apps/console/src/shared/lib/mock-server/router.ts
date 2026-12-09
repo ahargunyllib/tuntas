@@ -3,6 +3,7 @@ import {
   contract,
   knowledgeDocumentIdSchema,
   mcpServerIdSchema,
+  qaEntryIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
 import type {
@@ -17,6 +18,7 @@ import {
   seedConversations,
   seedCustomerTexts,
   seedKnowledgeDocuments,
+  seedQaEntries,
   seedTickets,
   seedIdentityEndpoint,
   seedMcpServers,
@@ -84,6 +86,7 @@ const notImplemented = () => {
 
 export const createMockRouter = () => {
   let knowledgeDocuments = seedKnowledgeDocuments();
+  let qaEntries = seedQaEntries();
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
   const tickets = seedTickets();
@@ -97,7 +100,14 @@ export const createMockRouter = () => {
     );
 
   const knowledgeCharacters = () =>
-    knowledgeDocuments.reduce((sum, { characters }) => sum + characters, 0);
+    knowledgeDocuments.reduce((sum, { characters }) => sum + characters, 0) +
+    qaEntries.reduce(
+      (sum, { question, answer }) => sum + question.length + answer.length,
+      0
+    );
+
+  const findQaEntry = (qaEntryId: string) =>
+    qaEntries.find((entry) => entry.qaEntryId === qaEntryId);
 
   const findMcpServer = (mcpServerId: string) =>
     mcpServers.find((server) => server.mcpServerId === mcpServerId);
@@ -149,6 +159,7 @@ export const createMockRouter = () => {
           documents: knowledgeDocuments.map(
             ({ body: _body, ...summary }) => summary
           ),
+          qaEntries,
           characters: knowledgeCharacters(),
           limit: KNOWLEDGE_LIMIT,
         })),
@@ -222,6 +233,52 @@ export const createMockRouter = () => {
           knowledgeDocuments = knowledgeDocuments.filter(
             ({ knowledgeDocumentId }) =>
               knowledgeDocumentId !== input.knowledgeDocumentId
+          );
+        }),
+      },
+      qaEntries: {
+        create: os.console.qaEntries.create.handler(({ input, errors }) => {
+          const characters =
+            knowledgeCharacters() + input.question.length + input.answer.length;
+
+          if (characters > KNOWLEDGE_LIMIT) {
+            throw errors.KNOWLEDGE_LIMIT_REACHED({
+              data: { limit: KNOWLEDGE_LIMIT, characters },
+            });
+          }
+
+          const created = {
+            ...input,
+            qaEntryId: qaEntryIdSchema.parse(`qa_mock${crypto.randomUUID()}`),
+            updatedAt: new Date().toISOString(),
+          };
+
+          qaEntries = [...qaEntries, created];
+
+          return created;
+        }),
+        update: os.console.qaEntries.update.handler(({ input, errors }) => {
+          const current = findQaEntry(input.qaEntryId);
+
+          if (current === undefined) {
+            throw errors.QA_ENTRY_NOT_FOUND();
+          }
+
+          const updated = { ...input, updatedAt: new Date().toISOString() };
+
+          qaEntries = qaEntries.map((entry) =>
+            entry.qaEntryId === updated.qaEntryId ? updated : entry
+          );
+
+          return updated;
+        }),
+        remove: os.console.qaEntries.remove.handler(({ input, errors }) => {
+          if (findQaEntry(input.qaEntryId) === undefined) {
+            throw errors.QA_ENTRY_NOT_FOUND();
+          }
+
+          qaEntries = qaEntries.filter(
+            ({ qaEntryId }) => qaEntryId !== input.qaEntryId
           );
         }),
       },

@@ -16,15 +16,31 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 
-export const RemoveKnowledgeDocumentButton = ({
+const KINDS = {
+  document: {
+    noun: "document",
+    description:
+      "The AI stops answering from it from the next message. Past Conversations still name it as a source.",
+  },
+  qa_entry: {
+    noun: "Q&A entry",
+    description:
+      "The AI stops answering from it from the next message. Past Conversations still name its question as a source.",
+  },
+} as const;
+
+export const RemoveKnowledgeButton = ({
+  kind,
   title,
   isRemoving,
   onRemove,
 }: {
+  kind: keyof typeof KINDS;
   title: string;
   isRemoving: boolean;
   onRemove: () => void;
 }) => {
+  const { noun, description } = KINDS[kind];
   const [open, setOpen] = useState(false);
 
   return (
@@ -47,13 +63,10 @@ export const RemoveKnowledgeDocumentButton = ({
             <Trash2Icon />
           </AlertDialogMedia>
           <AlertDialogTitle>Remove {title}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The AI stops answering from it from the next message. Past
-            Conversations still name it as a source.
-          </AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep document</AlertDialogCancel>
+          <AlertDialogCancel>Keep {noun}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               setOpen(false);
@@ -61,7 +74,7 @@ export const RemoveKnowledgeDocumentButton = ({
             }}
             variant="destructive"
           >
-            Remove document
+            Remove {noun}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

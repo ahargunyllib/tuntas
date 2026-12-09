@@ -14,6 +14,7 @@ const ID_PREFIXES = {
   outboxCommand: "obx",
   event: "evt",
   knowledgeDocument: "kdoc",
+  qaEntry: "qa",
   tool: "tool",
   toolCall: "tcall",
   approval: "apv",
@@ -49,6 +50,8 @@ export type EventId = IdOf<"event">;
 
 export type KnowledgeDocumentId = IdOf<"knowledgeDocument">;
 
+export type QaEntryId = IdOf<"qaEntry">;
+
 export type ToolId = IdOf<"tool">;
 
 export type ToolCallId = IdOf<"toolCall">;
@@ -72,6 +75,7 @@ const idSchemas: IdSchemas = {
   outboxCommand: z.string().brand<"OutboxCommandId">(),
   event: z.string().brand<"EventId">(),
   knowledgeDocument: z.string().brand<"KnowledgeDocumentId">(),
+  qaEntry: z.string().brand<"QaEntryId">(),
   tool: z.string().brand<"ToolId">(),
   toolCall: z.string().brand<"ToolCallId">(),
   approval: z.string().brand<"ApprovalId">(),

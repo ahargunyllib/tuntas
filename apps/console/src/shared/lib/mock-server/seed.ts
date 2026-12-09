@@ -3,6 +3,7 @@ import {
   knowledgeDocumentIdSchema,
   mcpServerIdSchema,
   messageIdSchema,
+  qaEntryIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
 import type {
@@ -15,6 +16,7 @@ import type {
   KnowledgeDocument,
   McpServer,
   McpTool,
+  QaEntry,
   Ticket,
   Tool,
 } from "@tuntas/contracts";
@@ -315,6 +317,16 @@ Cafés and offices can order 5 kg or more per month at wholesale prices. Wholesa
 
 New wholesale customers get two free 250 g sample bags before their first order.`,
   }),
+];
+
+export const seedQaEntries = (): QaEntry[] => [
+  {
+    qaEntryId: qaEntryIdSchema.parse("qa_seedDecaf0000000000000000"),
+    question: "Do you sell decaf coffee?",
+    answer:
+      "Yes. Our Aceh Gayo decaf comes in 250 g bags, whole beans or ground.",
+    updatedAt: minutesAgo(60 * 30),
+  },
 ];
 
 export const seedConversations = (): Conversation[] => [

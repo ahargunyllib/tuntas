@@ -18,6 +18,7 @@ export type {
   MessageId,
   OperatorId,
   OutboxCommandId,
+  QaEntryId,
   TicketId,
   ToolCallId,
   ApprovalId,

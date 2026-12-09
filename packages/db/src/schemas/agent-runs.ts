@@ -6,6 +6,7 @@ import type {
   ConversationId,
   KnowledgeDocumentId,
   MessageId,
+  QaEntryId,
 } from "../id.ts";
 import { businessesTable } from "./businesses.ts";
 import { conversationsTable, messagesTable } from "./conversations.ts";
@@ -27,7 +28,13 @@ export interface KnowledgeDocumentSource {
   section: string | null;
 }
 
-export type AgentRunSource = KnowledgeDocumentSource;
+export interface QaEntrySource {
+  kind: "qa_entry";
+  qaEntryId: QaEntryId;
+  question: string;
+}
+
+export type AgentRunSource = KnowledgeDocumentSource | QaEntrySource;
 
 export const agentRunsTable = pgTable(
   "agent_runs",

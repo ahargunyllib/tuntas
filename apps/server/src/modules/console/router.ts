@@ -5,10 +5,13 @@ import {
 } from "../identity/service.ts";
 import {
   addKnowledgeDocument,
+  addQaEntry,
   editKnowledgeDocument,
+  editQaEntry,
   getKnowledgeDocument,
   listKnowledge,
   removeKnowledgeDocument,
+  removeQaEntry,
 } from "../knowledge/service.ts";
 import { toMcpServerView, toMcpToolView } from "../mcp/policy.ts";
 import {
@@ -28,6 +31,7 @@ import {
   toCustomerTexts,
   toKnowledgeDocument,
   toKnowledgeDocumentSummary,
+  toQaEntry,
   toQueuedTicket,
 } from "./policy.ts";
 import {
@@ -49,12 +53,14 @@ export const consoleRouter = {
         context.log.set({
           knowledge: {
             documents: knowledge.documents.length,
+            qaEntries: knowledge.qaEntries.length,
             characters: knowledge.characters,
           },
         });
 
         return {
           documents: knowledge.documents.map(toKnowledgeDocumentSummary),
+          qaEntries: knowledge.qaEntries.map(toQaEntry),
           characters: knowledge.characters,
           limit: knowledge.limit,
         };
@@ -154,6 +160,65 @@ export const consoleRouter = {
           throw removed.error.match({
             KnowledgeDocumentNotFound: () =>
               errors.KNOWLEDGE_DOCUMENT_NOT_FOUND(),
+          });
+        }
+      }),
+  },
+  qaEntries: {
+    create: consoleOs.qaEntries.create
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const added = await addQaEntry(context.db, context.business.id, input);
+
+        if (added.isErr()) {
+          throw added.error.match({
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        context.log.set({ qaEntry: { id: added.value.id } });
+
+        return toQaEntry(added.value);
+      }),
+    update: consoleOs.qaEntries.update
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const { qaEntryId, ...entry } = input;
+
+        context.log.set({ qaEntry: { id: qaEntryId } });
+
+        const edited = await editQaEntry(
+          context.db,
+          context.business.id,
+          qaEntryId,
+          entry
+        );
+
+        if (edited.isErr()) {
+          throw edited.error.match({
+            QaEntryNotFound: () => errors.QA_ENTRY_NOT_FOUND(),
+            KnowledgeLimitReached: ({ limit, characters }) =>
+              errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+          });
+        }
+
+        return toQaEntry(edited.value);
+      }),
+    remove: consoleOs.qaEntries.remove
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({ qaEntry: { id: input.qaEntryId } });
+
+        const removed = await removeQaEntry(
+          context.db,
+          context.business.id,
+          input.qaEntryId
+        );
+
+        if (removed.isErr()) {
+          throw removed.error.match({
+            QaEntryNotFound: () => errors.QA_ENTRY_NOT_FOUND(),
           });
         }
       }),

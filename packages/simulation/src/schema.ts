@@ -79,6 +79,15 @@ export const simulatedBusinessDefinitionSchema = z.object({
     id: z.string().startsWith("kdoc_"),
     title: z.string().trim().min(1),
   }),
+  qaEntries: z
+    .array(
+      z.object({
+        id: z.string().startsWith("qa_"),
+        question: z.string().trim().min(1).max(500),
+        answer: z.string().trim().min(1).max(2000),
+      })
+    )
+    .default([]),
   scenarios: z
     .array(testScenarioSchema)
     .min(1)

@@ -13,7 +13,7 @@ import { Button } from "@/shared/components/ui/button";
 import { orpc } from "@/shared/lib/orpc";
 
 import { KnowledgeDocumentEditor } from "../components/knowledge-document-editor";
-import { RemoveKnowledgeDocumentButton } from "../components/remove-knowledge-document-button";
+import { RemoveKnowledgeButton } from "../components/remove-knowledge-button";
 import { useKnowledgeDocumentForm } from "../hooks/use-knowledge-document-form";
 import { useRemoveKnowledgeDocument } from "../hooks/use-remove-knowledge-document";
 import { KNOWLEDGE_ORIGIN_TITLES } from "../utils/knowledge-origins";
@@ -43,7 +43,8 @@ const KnowledgeDocumentFormContainer = ({
             </Badge>
           </div>
         </div>
-        <RemoveKnowledgeDocumentButton
+        <RemoveKnowledgeButton
+          kind="document"
           isRemoving={removingId === document.knowledgeDocumentId}
           onRemove={() => {
             removeDocument(document);

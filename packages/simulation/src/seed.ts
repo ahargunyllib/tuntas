@@ -1,4 +1,8 @@
-import { businessesTable, knowledgeDocumentsTable } from "@tuntas/db";
+import {
+  businessesTable,
+  knowledgeDocumentsTable,
+  qaEntriesTable,
+} from "@tuntas/db";
 import type { DB } from "@tuntas/db";
 import { sql } from "drizzle-orm";
 
@@ -28,6 +32,23 @@ export const seedSimulatedBusinesses = async (db: DB) =>
         target: knowledgeDocumentsTable.id,
         set: { title: sql`excluded.title`, body: sql`excluded.body` },
       });
+
+    const entries = SIMULATED_BUSINESSES.flatMap(({ id, qaEntries }) =>
+      qaEntries.map((entry) => ({ ...entry, businessId: id }))
+    );
+
+    if (entries.length > 0) {
+      await tx
+        .insert(qaEntriesTable)
+        .values(entries)
+        .onConflictDoUpdate({
+          target: qaEntriesTable.id,
+          set: {
+            question: sql`excluded.question`,
+            answer: sql`excluded.answer`,
+          },
+        });
+    }
 
     return SIMULATED_BUSINESSES;
   });

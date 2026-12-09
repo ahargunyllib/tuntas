@@ -7,6 +7,7 @@ import {
   DEFAULT_DELAY_NOTICE,
   customersTable,
   knowledgeDocumentsTable,
+  qaEntriesTable,
   messagesTable,
   outboxCommandsTable,
   TICKET_STATUSES,
@@ -437,6 +438,44 @@ describe(runConversation, () => {
         sources: [sourceOf(escalated, "Pengembalian")],
         author: "ai",
         body: ESCALATION.message,
+      },
+    ]);
+  });
+
+  it("answers from a Q&A entry and names it among its sources", async () => {
+    const seeded = await seedConversation([
+      customerAsked("Bisa bayar pakai QRIS?"),
+    ]);
+
+    const [entry] = await db
+      .insert(qaEntriesTable)
+      .values({
+        businessId: seeded.business.id,
+        question: "Bisa bayar pakai QRIS?",
+        answer: "Bisa, semua pesanan bisa dibayar dengan QRIS.",
+      })
+      .returning();
+
+    await run(
+      seeded.conversation.id,
+      modelAnswering({
+        ...REPLY,
+        message: "Bisa, pesanan bisa dibayar dengan QRIS.",
+        sources: [{ ref: "Q1", section: null }],
+      })
+    );
+
+    await expect(sentBy(seeded.conversation.id)).resolves.toStrictEqual([
+      {
+        sources: [
+          {
+            kind: "qa_entry",
+            qaEntryId: entry.id,
+            question: "Bisa bayar pakai QRIS?",
+          },
+        ],
+        author: "ai",
+        body: "Bisa, pesanan bisa dibayar dengan QRIS.",
       },
     ]);
   });

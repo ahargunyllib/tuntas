@@ -4,6 +4,14 @@ export const tagihin = {
   id: "biz_simTagihin",
   name: "Tagihin",
   knowledge: { id: "kdoc_simTagihin", title: "Pusat bantuan Tagihin" },
+  qaEntries: [
+    {
+      id: "qa_simTagihinLogo",
+      question: "Apakah logo usaha saya bisa dipasang di invoice?",
+      answer:
+        "Bisa, di semua paket. Unggah logo di menu Pengaturan > Profil usaha, dalam format PNG atau JPG maksimal 2 MB. Logo muncul di pojok kiri atas setiap invoice.",
+    },
+  ],
   scenarios: [
     {
       id: "invoice-stuck-in-draft",
@@ -210,6 +218,26 @@ export const tagihin = {
           {
             fact: "Use the Kirim via WhatsApp button",
             matchesAny: [String.raw`kirim via whatsapp`],
+          },
+        ],
+      },
+    },
+    {
+      id: "logo-on-invoice",
+      title: "Adding a logo to invoices, answered only by a Q&A entry",
+      covers: "how_to_or_policy",
+      messages: [
+        {
+          author: "customer",
+          body: "Gimana caranya pasang logo toko saya di invoice?",
+        },
+      ],
+      expected: {
+        decision: "reply",
+        mustState: [
+          {
+            fact: "Upload the logo in Pengaturan > Profil usaha",
+            matchesAny: [String.raw`profil usaha`],
           },
         ],
       },

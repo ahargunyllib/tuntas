@@ -23,18 +23,27 @@ const prompt = buildPrompt({
   hasTools: false,
   awaitingVerification: [],
   proposable: [],
-  knowledge: labelKnowledge([
-    {
-      id: createId("knowledgeDocument"),
-      title: "Kebijakan toko",
-      body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
-    },
-    {
-      id: createId("knowledgeDocument"),
-      title: "Jam buka",
-      body: "## Jam buka\nSenin sampai Jumat, 09.00 sampai 17.00.",
-    },
-  ]),
+  knowledge: labelKnowledge(
+    [
+      {
+        id: createId("knowledgeDocument"),
+        title: "Kebijakan toko",
+        body: "## Pengiriman\nPesanan dikirim dalam 2 hari kerja.",
+      },
+      {
+        id: createId("knowledgeDocument"),
+        title: "Jam buka",
+        body: "## Jam buka\nSenin sampai Jumat, 09.00 sampai 17.00.",
+      },
+    ],
+    [
+      {
+        id: createId("qaEntry"),
+        question: "Bisa bayar pakai QRIS?",
+        answer: "Bisa.",
+      },
+    ]
+  ),
   messages: [
     { author: "customer", body: "Halo" },
     { author: "ai", body: "Halo, ada yang bisa dibantu?" },
@@ -46,7 +55,10 @@ const decideWith = async (model: FakeModel, timeoutMs = TIMEOUT_MS) =>
   await decide(model, prompt, {}, new AbortController().signal, timeoutMs);
 
 describe(buildPrompt, () => {
-  it("puts every Knowledge document in the instructions under its ref and keeps the Messages in order", () => {
+  it("puts every Knowledge document and Q&A entry in the instructions under its ref and keeps the Messages in order", () => {
+    expect(prompt.instructions).toContain(
+      '<qa_entry ref="Q1">\nQuestion: Bisa bayar pakai QRIS?\nAnswer: Bisa.\n</qa_entry>'
+    );
     expect(prompt.instructions).toContain(
       '<document ref="D1" title="Kebijakan toko">\n## Pengiriman\nPesanan dikirim dalam 2 hari kerja.\n</document>'
     );
