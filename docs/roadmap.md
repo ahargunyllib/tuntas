@@ -52,6 +52,22 @@ One Knowledge document in the prompt is enough until the scenario report shows o
 - #112 Ask Customers to rate the support when a Conversation ends
 - #113 Show metrics from Events in the console
 
+## 6. Reliability and cost
+
+Fixes the scenario runs and production pointed to, before more features build on them.
+
+- #152 Discord outbox tests sometimes time out
+- #133 Record what every Agent run attempt costs, in the run record and the wide event
+- #126 Tell the AI when to answer and when to escalate a request it can answer
+- #107, deferred out of phase 4, is triaged again once #133 shows cost per run.
+
+## 7. Knowledge gaps
+
+The first "Later" item of `product.md` Section 4.
+
+- #155 Record why the AI escalated, as an Escalation category
+- #156 Suggest Q&A entries for questions that keep getting escalated
+
 ## Later, if time allows
 
-Knowledge-gap suggestions and a second Customer channel, as `product.md` Section 4 lists them. They get issues when phase 5 is done.
+A second Customer channel, as `product.md` Section 4 lists it. Skipped for now.
