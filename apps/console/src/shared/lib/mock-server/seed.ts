@@ -365,6 +365,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Maya Sari",
     openedAt: minutesAgo(60 * 52 - 1),
     conversationId: conversationIdSchema.parse("cnv_Nb2vC5xZl8KjH1gFd4SaP"),
+    previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
       customerWants: "A refund for a duplicate charge on order KN-20377.",
@@ -391,6 +392,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Joko Susilo",
     openedAt: minutesAgo(60 * 28 - 1),
     conversationId: conversationIdSchema.parse("cnv_Mk6jH9gFd2SaP5oIu8YtR"),
+    previousTicketNumber: null,
     internalNotes: [
       internalNote(
         60 * 27,
@@ -424,6 +426,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Ayu Kartika",
     openedAt: minutesAgo(188),
     conversationId: conversationIdSchema.parse("cnv_Ty6uI1oPq3RsE8wAz0XcV"),
+    previousTicketNumber: null,
     internalNotes: [
       internalNote(
         170,
@@ -462,6 +465,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Dimas Pratama",
     openedAt: minutesAgo(46),
     conversationId: conversationIdSchema.parse("cnv_Ws8eT3uYb6NcQ0jLm5fGh"),
+    previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
       customerWants:
@@ -489,6 +493,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Putri Maharani",
     openedAt: minutesAgo(118),
     conversationId: conversationIdSchema.parse("cnv_Lm0nB5vCx7ZaS2dFg4HjK"),
+    previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
       customerWants:
@@ -520,6 +525,7 @@ export const seedTickets = (): Ticket[] => [
     customerName: "Bayu Nugroho",
     openedAt: minutesAgo(29),
     conversationId: conversationIdSchema.parse("cnv_Qe9rT2yUi5OpA7sDf1GhJ"),
+    previousTicketNumber: null,
     internalNotes: [],
     handoffSummary: {
       customerWants: "A handwritten card added to a gift order.",

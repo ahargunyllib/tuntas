@@ -108,6 +108,7 @@ export const createMockRouter = () => {
               ({
                 handoffSummary: _handoffSummary,
                 internalNotes: _internalNotes,
+                previousTicketNumber: _previousTicketNumber,
                 ...ticket
               }) => ticket
             )

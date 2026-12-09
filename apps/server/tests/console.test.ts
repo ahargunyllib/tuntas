@@ -391,6 +391,7 @@ describe("console", () => {
       customerName: "Rina",
       openedAt: ticket.createdAt.toISOString(),
       conversationId: conversation.id,
+      previousTicketNumber: null,
       handoffSummary: HANDOFF,
       internalNotes: [],
     });
@@ -405,6 +406,30 @@ describe("console", () => {
     await expect(
       other.client.console.tickets.get({ ticketNumber: "TCK-1001" })
     ).rejects.toMatchObject({ code: "TICKET_NOT_FOUND" });
+  });
+
+  it("names the Customer's previous Ticket, and keeps it out of the Queue", async () => {
+    const { business, client } = await createBusiness();
+    const conversation = await createConversation(business.id, "Rina", 0);
+
+    const previous = await addTicket(conversation, {
+      number: 1001,
+      status: "closed",
+    });
+
+    await addTicket(conversation, {
+      number: 1002,
+      previousTicketId: previous.id,
+    });
+
+    await expect(
+      client.console.tickets.get({ ticketNumber: "TCK-1002" })
+    ).resolves.toMatchObject({ previousTicketNumber: "TCK-1001" });
+
+    const queue = await client.console.tickets.queue();
+
+    expect(queue).toHaveLength(1);
+    expect(queue[0]).not.toHaveProperty("previousTicketNumber");
   });
 
   it("shows a Ticket's Internal notes oldest first, with each author's name", async () => {

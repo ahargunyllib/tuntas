@@ -90,6 +90,7 @@ const internalNoteSchema = z.object({
 });
 
 const ticketSchema = queuedTicketSchema.extend({
+  previousTicketNumber: ticketNumberSchema.nullable(),
   handoffSummary: handoffSummarySchema,
   internalNotes: z.array(internalNoteSchema),
 });

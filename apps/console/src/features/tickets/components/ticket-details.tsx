@@ -86,6 +86,20 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
             <RelativeTime value={ticket.openedAt} />
           </dd>
         </div>
+        {ticket.previousTicketNumber === null ? null : (
+          <div className="flex gap-1">
+            <dt>Previous ticket</dt>
+            <dd>
+              <Link
+                className="text-primary font-mono underline-offset-4 hover:underline"
+                params={{ number: ticket.previousTicketNumber }}
+                to="/tickets/$number"
+              >
+                {ticket.previousTicketNumber}
+              </Link>
+            </dd>
+          </div>
+        )}
       </dl>
       <Link
         className="text-primary w-fit underline-offset-4 hover:underline"
