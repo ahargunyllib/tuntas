@@ -7,6 +7,7 @@ import {
   toolIdSchema,
 } from "@tuntas/contracts";
 import type {
+  ConversationMessage,
   ConversationSummary,
   KnowledgeDocument,
   McpServer,
@@ -435,7 +436,34 @@ export const createMockRouter = () => {
                 : null,
           };
         }),
-        rateReply: os.console.conversations.rateReply.handler(notImplemented),
+        rateReply: os.console.conversations.rateReply.handler(
+          ({ input, errors }) => {
+            const isReply = (message: ConversationMessage) =>
+              message.author === "ai" && message.messageId === input.messageId;
+
+            const conversation = conversations.find(({ messages }) =>
+              messages.some(isReply)
+            );
+
+            if (conversation === undefined) {
+              throw errors.AI_REPLY_NOT_FOUND();
+            }
+
+            const rating = {
+              rating: input.rating,
+              correction: input.correction,
+              ratedAt: new Date().toISOString(),
+            };
+
+            conversation.messages = conversation.messages.map((message) =>
+              isReply(message) && message.author === "ai"
+                ? { ...message, rating }
+                : message
+            );
+
+            return rating;
+          }
+        ),
         get: os.console.conversations.get.handler(({ input, errors }) => {
           const found = conversations.find(
             (candidate) => candidate.conversationId === input.conversationId

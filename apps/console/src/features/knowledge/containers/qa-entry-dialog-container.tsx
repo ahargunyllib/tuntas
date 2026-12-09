@@ -1,4 +1,4 @@
-import type { QaEntry } from "@tuntas/contracts";
+import type { QaEntry, QaEntryInput } from "@tuntas/contracts";
 import { useId, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -7,9 +7,11 @@ import { useQaEntryForm } from "../hooks/use-qa-entry-form";
 
 export const QaEntryDialogContainer = ({
   entry,
+  prefill,
   trigger,
 }: {
   entry: QaEntry | null;
+  prefill?: QaEntryInput;
   trigger: ReactElement;
 }) => {
   const formId = useId();
@@ -19,7 +21,8 @@ export const QaEntryDialogContainer = ({
     entry,
     () => {
       setOpen(false);
-    }
+    },
+    prefill
   );
 
   return (

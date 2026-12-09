@@ -104,6 +104,41 @@ describe(createMockRouter, () => {
     });
   });
 
+  it("rates an AI reply for later reads, and refuses a Customer message", async () => {
+    const client = createClient();
+
+    const {
+      conversations: [summary],
+    } = await client.console.conversations.list({});
+
+    const conversationId = summary?.conversationId ?? "";
+
+    const { messages } = await client.console.conversations.get({
+      conversationId,
+    });
+
+    const reply = messages.find((message) => message.author === "ai");
+    const asked = messages.find((message) => message.author === "customer");
+
+    const rated = await client.console.conversations.rateReply({
+      messageId: reply?.messageId ?? "",
+      rating: "bad",
+      correction: "Ongkir ke Bandung Rp15.000.",
+    });
+
+    const reread = await client.console.conversations.get({ conversationId });
+
+    expect(
+      reread.messages.find((message) => message.messageId === reply?.messageId)
+    ).toMatchObject({ rating: rated });
+    await expect(
+      client.console.conversations.rateReply({
+        messageId: asked?.messageId ?? "",
+        rating: "good",
+      })
+    ).rejects.toMatchObject({ code: "AI_REPLY_NOT_FOUND" });
+  });
+
   it("answers TICKET_NOT_FOUND for a ticket number it doesn't know", async () => {
     await expect(
       createClient().console.tickets.get({ ticketNumber: "TCK-9999" })

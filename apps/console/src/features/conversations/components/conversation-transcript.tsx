@@ -1,5 +1,6 @@
 import type { ConversationMessage } from "@tuntas/contracts";
 import { BookOpenIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/shared/components/relative-time";
 import { Badge } from "@/shared/components/ui/badge";
@@ -70,9 +71,11 @@ const AgentRunSources = ({ agentRun }: { agentRun: AiMessage["agentRun"] }) => (
 const TranscriptMessage = ({
   message,
   customerName,
+  aiReplyActionsFor,
 }: {
   message: ConversationMessage;
   customerName: string;
+  aiReplyActionsFor: (message: AiMessage) => ReactNode;
 }) => {
   if (message.author === "system") {
     return (
@@ -106,7 +109,10 @@ const TranscriptMessage = ({
         {message.body}
       </p>
       {message.author === "ai" ? (
-        <AgentRunSources agentRun={message.agentRun} />
+        <>
+          <AgentRunSources agentRun={message.agentRun} />
+          {aiReplyActionsFor(message)}
+        </>
       ) : null}
     </li>
   );
@@ -115,13 +121,16 @@ const TranscriptMessage = ({
 export const ConversationTranscript = ({
   messages,
   customerName,
+  aiReplyActionsFor,
 }: {
   messages: ConversationMessage[];
   customerName: string;
+  aiReplyActionsFor: (message: AiMessage) => ReactNode;
 }) => (
   <ol aria-label="Messages" className="flex max-w-4xl flex-col gap-5">
     {messages.map((message) => (
       <TranscriptMessage
+        aiReplyActionsFor={aiReplyActionsFor}
         customerName={customerName}
         key={message.messageId}
         message={message}
