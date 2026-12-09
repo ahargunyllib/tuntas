@@ -38,7 +38,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Approval**: A **Ticket** that asks an **Operator** to approve an action the AI proposed.
 
-**Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, why it escalated, and suggested next steps. _Avoid_: Transcript
+**Handoff summary**: What an **Operator** reads before taking over a **Ticket**: what the **Customer** wants, what the AI checked, the **Tool calls** it made, why it escalated, and suggested next steps. _Avoid_: Transcript
 
 **Queue**: The **Tickets** that need a person: Open and In progress, ordered by urgency, then oldest first. _Avoid_: Inbox
 

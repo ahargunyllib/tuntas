@@ -27,7 +27,12 @@ describe(renderTicketCard, () => {
           })),
           escalationReason: long,
           suggestedNextSteps: [long, long],
-          toolCalls: [],
+          toolCalls: Array.from({ length: 5 }, () => ({
+            tool: "get_order_status",
+            input: { orderNumber: long },
+            outcome: "failed" as const,
+            result: long,
+          })),
         },
       })
     );
@@ -69,6 +74,35 @@ describe(renderTicketCard, () => {
       "—",
       "—",
     ]);
+  });
+
+  it("lists the tools the AI called, with their input, outcome, and a short result", () => {
+    const card = renderTicketCard(
+      openTicket("cmd_open", {
+        summary: {
+          customerWants: "Where is order RR-20431?",
+          aiChecked: [],
+          escalationReason: "The order system is down",
+          suggestedNextSteps: [],
+          toolCalls: [
+            {
+              tool: "get_order_status",
+              input: { orderNumber: "RR-20431", includeItems: true },
+              outcome: "failed",
+              result: `HTTP 503:\n${"x".repeat(300)}`,
+            },
+          ],
+        },
+      })
+    );
+
+    const field = card.message.embeds[0]?.fields?.find(
+      ({ name }) => name === "Tools the AI called"
+    );
+
+    expect(field?.value).toBe(
+      `• \`get_order_status\` (orderNumber: "RR-20431", includeItems: true) · Failed\n  HTTP 503: ${"x".repeat(139)}…`
+    );
   });
 
   it("names the Customer's previous Ticket next to the urgency", () => {
