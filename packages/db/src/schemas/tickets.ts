@@ -57,6 +57,7 @@ export const ticketsTable = pgTable(
     urgency: t.text({ enum: TICKET_URGENCIES }).notNull().default("normal"),
     handoffSummary: t.jsonb().$type<HandoffSummary>().notNull(),
     claimedAt: timestamptz(),
+    waitingOnCustomerAt: timestamptz(),
     resolvedAt: timestamptz(),
     closedAt: timestamptz(),
     ...timestamps(),
