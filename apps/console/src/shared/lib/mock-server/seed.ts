@@ -1,5 +1,6 @@
 import {
   conversationIdSchema,
+  mcpServerIdSchema,
   messageIdSchema,
   toolIdSchema,
 } from "@tuntas/contracts";
@@ -10,6 +11,8 @@ import type {
   IdentityEndpoint,
   InternalNote,
   KnowledgeDocument,
+  McpServer,
+  McpTool,
   Ticket,
   Tool,
 } from "@tuntas/contracts";
@@ -175,6 +178,60 @@ export const seedTools = (): Tool[] => [
     credentialHeaderNames: ["Authorization", "X-Shop-Id"],
     offeredTo: "verified_customers",
     createdAt: minutesAgo(60 * 24),
+  },
+];
+
+export const seedMcpTools = (): McpTool[] => [
+  {
+    toolId: toolIdSchema.parse("tool_seedmcp000000000000001"),
+    name: "get_loyalty_points",
+    description: "Returns the Customer's loyalty points and their expiry date.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        memberNumber: { type: "string", description: "Like KN-M-1042" },
+      },
+      required: ["memberNumber"],
+    },
+    riskLevel: "read",
+    requiresVerifiedIdentity: true,
+    offeredTo: "verified_customers",
+  },
+  {
+    toolId: toolIdSchema.parse("tool_seedmcp000000000000002"),
+    name: "redeem_voucher",
+    description: "Turns loyalty points into a voucher for the next order.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        memberNumber: { type: "string" },
+        points: { type: "integer" },
+      },
+      required: ["memberNumber", "points"],
+    },
+    riskLevel: null,
+    requiresVerifiedIdentity: false,
+    offeredTo: null,
+  },
+  {
+    toolId: toolIdSchema.parse("tool_seedmcp000000000000003"),
+    name: "update_member_profile",
+    description: "Changes a member's name, phone, and delivery address.",
+    inputSchema: null,
+    riskLevel: null,
+    requiresVerifiedIdentity: false,
+    offeredTo: null,
+  },
+];
+
+export const seedMcpServers = (): McpServer[] => [
+  {
+    mcpServerId: mcpServerIdSchema.parse("mcp_seed000000000000000001"),
+    name: "Loyalty program",
+    url: "https://loyalty.kopinusantara.example/mcp",
+    credentialHeaderNames: ["Authorization"],
+    syncedAt: minutesAgo(60 * 5),
+    tools: seedMcpTools(),
   },
 ];
 

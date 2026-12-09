@@ -1,6 +1,12 @@
 import { implement, ORPCError } from "@orpc/server";
-import { contract, toolIdSchema } from "@tuntas/contracts";
-import type { ConversationSummary, Ticket, Tool } from "@tuntas/contracts";
+import { contract, mcpServerIdSchema, toolIdSchema } from "@tuntas/contracts";
+import type {
+  ConversationSummary,
+  McpServer,
+  McpTool,
+  Ticket,
+  Tool,
+} from "@tuntas/contracts";
 
 import {
   seedConversations,
@@ -8,6 +14,7 @@ import {
   seedKnowledgeDocument,
   seedTickets,
   seedIdentityEndpoint,
+  seedMcpServers,
   seedTools,
 } from "./seed.ts";
 
@@ -37,6 +44,32 @@ const offeredTo = (
 ): Tool["offeredTo"] =>
   tool.requiresVerifiedIdentity ? "verified_customers" : "every_customer";
 
+const listedByMockServer = (): McpTool[] => [
+  {
+    toolId: toolIdSchema.parse(`tool_mock${crypto.randomUUID()}`),
+    name: "get_store_hours",
+    description: "Returns a store's opening hours for the coming week.",
+    inputSchema: {
+      type: "object",
+      properties: { storeCode: { type: "string" } },
+      required: ["storeCode"],
+    },
+    riskLevel: null,
+    requiresVerifiedIdentity: false,
+    offeredTo: null,
+  },
+];
+
+const unchangedSync = (server: McpServer) => ({
+  added: [],
+  updated: server.tools.map(({ name }) => name),
+  removed: [],
+  skipped: [],
+  unsupported: server.tools.flatMap(({ name, inputSchema }) =>
+    inputSchema === null ? [name] : []
+  ),
+});
+
 const notImplemented = () => {
   throw new ORPCError("NOT_IMPLEMENTED");
 };
@@ -48,6 +81,19 @@ export const createMockRouter = () => {
   const tickets = seedTickets();
   let tools = seedTools();
   let identityEndpoint = seedIdentityEndpoint();
+  let mcpServers = seedMcpServers();
+
+  const findMcpServer = (mcpServerId: string) =>
+    mcpServers.find((server) => server.mcpServerId === mcpServerId);
+
+  const replaceMcpServer = (next: McpServer) => {
+    mcpServers = mcpServers.map((server) =>
+      server.mcpServerId === next.mcpServerId ? next : server
+    );
+
+    return next;
+  };
+
   const os = implement(contract);
 
   return os.router({
@@ -175,12 +221,110 @@ export const createMockRouter = () => {
         }),
       },
       mcpServers: {
-        list: os.console.mcpServers.list.handler(notImplemented),
-        add: os.console.mcpServers.add.handler(notImplemented),
-        refresh: os.console.mcpServers.refresh.handler(notImplemented),
-        configureTool:
-          os.console.mcpServers.configureTool.handler(notImplemented),
-        remove: os.console.mcpServers.remove.handler(notImplemented),
+        list: os.console.mcpServers.list.handler(() => mcpServers),
+        add: os.console.mcpServers.add.handler(({ input, errors }) => {
+          if (mcpServers.some((server) => server.name === input.name)) {
+            throw errors.MCP_SERVER_NAME_TAKEN();
+          }
+
+          if (!input.url.startsWith("https://")) {
+            throw errors.ENDPOINT_NOT_ALLOWED({
+              message: "An MCP server must use https",
+            });
+          }
+
+          if (input.url.includes("unreachable")) {
+            throw errors.MCP_SERVER_UNREACHABLE({
+              message: "The MCP server failed: fetch failed",
+            });
+          }
+
+          const listed = listedByMockServer();
+
+          const server: McpServer = {
+            mcpServerId: mcpServerIdSchema.parse(
+              `mcp_mock${crypto.randomUUID()}`
+            ),
+            name: input.name,
+            url: input.url,
+            credentialHeaderNames: input.secretHeaders.map(({ name }) => name),
+            syncedAt: new Date().toISOString(),
+            tools: listed,
+          };
+
+          mcpServers = [...mcpServers, server];
+
+          return {
+            server,
+            sync: {
+              added: listed.map(({ name }) => name),
+              updated: [],
+              removed: [],
+              skipped: [],
+              unsupported: [],
+            },
+          };
+        }),
+        refresh: os.console.mcpServers.refresh.handler(({ input, errors }) => {
+          const found = findMcpServer(input.mcpServerId);
+
+          if (!found) {
+            throw errors.MCP_SERVER_NOT_FOUND();
+          }
+
+          const server = replaceMcpServer({
+            ...found,
+            syncedAt: new Date().toISOString(),
+          });
+
+          return { server, sync: unchangedSync(server) };
+        }),
+        configureTool: os.console.mcpServers.configureTool.handler(
+          ({ input, errors }) => {
+            const server = mcpServers.find((candidate) =>
+              candidate.tools.some(({ toolId }) => toolId === input.toolId)
+            );
+
+            const tool = server?.tools.find(
+              ({ toolId }) => toolId === input.toolId
+            );
+
+            if (!server || !tool) {
+              throw errors.TOOL_NOT_FOUND();
+            }
+
+            if (input.riskLevel !== null && tool.inputSchema === null) {
+              throw errors.TOOL_INPUT_UNSUPPORTED({
+                message: `${tool.name} has an input Tuntas can't check, so the AI can't call it`,
+              });
+            }
+
+            const configured: McpTool = {
+              ...tool,
+              riskLevel: input.riskLevel,
+              requiresVerifiedIdentity: input.requiresVerifiedIdentity,
+              offeredTo: input.riskLevel === null ? null : offeredTo(input),
+            };
+
+            replaceMcpServer({
+              ...server,
+              tools: server.tools.map((candidate) =>
+                candidate.toolId === configured.toolId ? configured : candidate
+              ),
+            });
+
+            return configured;
+          }
+        ),
+        remove: os.console.mcpServers.remove.handler(({ input, errors }) => {
+          if (!findMcpServer(input.mcpServerId)) {
+            throw errors.MCP_SERVER_NOT_FOUND();
+          }
+
+          mcpServers = mcpServers.filter(
+            (server) => server.mcpServerId !== input.mcpServerId
+          );
+        }),
       },
       identityEndpoint: {
         get: os.console.identityEndpoint.get.handler(() => identityEndpoint),
