@@ -148,4 +148,47 @@ describe(createMockRouter, () => {
       })
     ).rejects.toMatchObject({ code: "ENDPOINT_NOT_ALLOWED", status: 400 });
   });
+
+  it("adds an MCP server whose tools start without a risk level", async () => {
+    const client = createClient();
+
+    const { server, sync } = await client.console.mcpServers.add({
+      name: "Store hours",
+      url: "https://hours.example.com/mcp",
+      secretHeaders: [{ name: "Authorization", value: "Bearer mcp-1" }],
+    });
+
+    expect(JSON.stringify(server)).not.toContain("mcp-1");
+    expect(server.tools.map(({ riskLevel }) => riskLevel)).toStrictEqual([
+      null,
+    ]);
+    expect(sync.added).toStrictEqual(["get_store_hours"]);
+    await expect(client.console.mcpServers.list()).resolves.toHaveLength(2);
+  });
+
+  it("sets an MCP tool's risk level, but not on a tool whose input it can't check", async () => {
+    const client = createClient();
+    const [server] = await client.console.mcpServers.list();
+    const [checkable, , unchecked] = server?.tools ?? [];
+
+    if (checkable === undefined || unchecked === undefined) {
+      throw new Error("The seed has no MCP tools");
+    }
+
+    await expect(
+      client.console.mcpServers.configureTool({
+        toolId: checkable.toolId,
+        riskLevel: "safe_write",
+      })
+    ).resolves.toMatchObject({
+      riskLevel: "safe_write",
+      offeredTo: "every_customer",
+    });
+    await expect(
+      client.console.mcpServers.configureTool({
+        toolId: unchecked.toolId,
+        riskLevel: "read",
+      })
+    ).rejects.toMatchObject({ code: "TOOL_INPUT_UNSUPPORTED", status: 400 });
+  });
 });
