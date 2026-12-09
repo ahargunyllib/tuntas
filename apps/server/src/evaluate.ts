@@ -53,6 +53,8 @@ const { values: flags } = parseArgs({
     repeat: { type: "string", default: "3" },
     concurrency: { type: "string", default: "4" },
     business: { type: "string", multiple: true },
+    scenario: { type: "string", multiple: true },
+    "max-cost": { type: "string", default: "0.15" },
     compare: { type: "string" },
   },
 });
@@ -62,6 +64,8 @@ const options = z
     repeat: z.coerce.number().int().positive(),
     concurrency: z.coerce.number().int().positive(),
     business: z.array(z.string()).optional(),
+    scenario: z.array(z.string()).optional(),
+    "max-cost": z.coerce.number().positive(),
     compare: z.string().optional(),
   })
   .parse(flags);
@@ -110,18 +114,47 @@ const matchesWanted = (
 
 const wantedBusinesses = options.business;
 
-const businesses =
+const chosenBusinesses =
   wantedBusinesses === undefined
     ? SIMULATED_BUSINESSES
     : SIMULATED_BUSINESSES.filter((business) =>
         matchesWanted(wantedBusinesses, business)
       );
 
-if (businesses.length === 0) {
+if (chosenBusinesses.length === 0) {
   throw new Error(
     `No Simulated Business matches --business. Use one of: ${SIMULATED_BUSINESSES.map(({ name }) => `"${name}"`).join(", ")}`
   );
 }
+
+const wantedScenarios = options.scenario;
+
+const withWantedScenarios = (wanted: string[]) => {
+  const unknown = wanted.filter(
+    (id) =>
+      !chosenBusinesses.some(({ scenarios }) =>
+        scenarios.some((scenario) => scenario.id === id)
+      )
+  );
+
+  if (unknown.length > 0) {
+    throw new Error(
+      `No Test scenario matches --scenario ${unknown.join(", ")} in ${chosenBusinesses.map(({ name }) => name).join(", ")}`
+    );
+  }
+
+  return chosenBusinesses
+    .map((business) => ({
+      ...business,
+      scenarios: business.scenarios.filter(({ id }) => wanted.includes(id)),
+    }))
+    .filter(({ scenarios }) => scenarios.length > 0);
+};
+
+const businesses =
+  wantedScenarios === undefined
+    ? chosenBusinesses
+    : withWantedScenarios(wantedScenarios);
 
 const previous =
   options.compare === undefined ? undefined : await loadReport(options.compare);
@@ -160,15 +193,28 @@ process.once("SIGINT", () => {
 
 const model = createOpenRouterModel(env.OPENROUTER_API_KEY, env.AI_MODEL);
 
-const knowledgeCheckBusiness = businesses.find(
-  ({ name }) => name === KNOWLEDGE_CHECK_BUSINESS
+const knowledgeCheckBusiness =
+  wantedScenarios === undefined
+    ? businesses.find(({ name }) => name === KNOWLEDGE_CHECK_BUSINESS)
+    : undefined;
+
+const plannedRuns =
+  businesses.reduce((count, { scenarios }) => count + scenarios.length, 0) *
+  options.repeat;
+
+console.log(
+  `Running ${plannedRuns} runs. New runs stop once they cost $${options["max-cost"]} (--max-cost).`
 );
 
 try {
   const evaluated = await evaluateScenarios(
     { db: createDB(pool), model, tools },
     businesses,
-    { repeat: options.repeat, concurrency: options.concurrency },
+    {
+      repeat: options.repeat,
+      concurrency: options.concurrency,
+      maxCostUsd: options["max-cost"],
+    },
     interrupted.signal
   );
 

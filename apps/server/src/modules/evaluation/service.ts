@@ -15,6 +15,7 @@ import type { EvaluationReport, ScenarioRun } from "./report.ts";
 export interface EvaluationOptions {
   repeat: number;
   concurrency: number;
+  maxCostUsd: number;
 }
 
 export interface EvaluationDeps {
@@ -77,6 +78,18 @@ const runScenario = async (
   };
 };
 
+const notRun = (maxCostUsd: number): ScenarioRun => ({
+  passed: false,
+  decision: null,
+  category: null,
+  message: null,
+  failures: [`Not run: the evaluation reached its $${maxCostUsd} cost limit`],
+  costUsd: null,
+  inputTokens: null,
+  outputTokens: null,
+  durationMs: 0,
+});
+
 const inLanes = async <T>(
   tasks: (() => Promise<T>)[],
   concurrency: number
@@ -122,7 +135,7 @@ const findMissing = async (db: DB, businesses: SimulatedBusiness[]) => {
 export const evaluateScenarios = async (
   deps: EvaluationDeps,
   businesses: SimulatedBusiness[],
-  { repeat, concurrency }: EvaluationOptions,
+  { repeat, concurrency, maxCostUsd }: EvaluationOptions,
   signal: AbortSignal
 ): Promise<Result<EvaluationReport, SimulatedBusinessesNotSeeded>> => {
   const missing = await findMissing(deps.db, businesses);
@@ -146,11 +159,24 @@ export const evaluateScenarios = async (
     }))
   );
 
+  let spentUsd = 0;
+
+  const runWithinCost = async (scenario: ScenarioUnderTest) => {
+    if (spentUsd >= maxCostUsd) {
+      return notRun(maxCostUsd);
+    }
+
+    const run = await runScenario(deps, scenario, signal);
+    spentUsd += run.costUsd ?? 0;
+
+    return run;
+  };
+
   const runs = await inLanes(
     underTest.flatMap((scenario) =>
       Array.from(
         { length: repeat },
-        () => async () => await runScenario(deps, scenario, signal)
+        () => async () => await runWithinCost(scenario)
       )
     ),
     concurrency
