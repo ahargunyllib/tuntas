@@ -22,6 +22,8 @@ import type {
   QaEntry,
   Ticket,
   Tool,
+  Metrics,
+  MetricsPeriodDays,
 } from "@tuntas/contracts";
 
 import { listSections } from "../list-sections.ts";
@@ -800,3 +802,38 @@ export const seedTickets = (): Ticket[] => [
     },
   },
 ];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const seedMetrics = (days: MetricsPeriodDays, now: Date): Metrics => {
+  const scaled = (perWeek: number) => Math.round((perWeek * days) / 7);
+  const aiAnswered = scaled(84);
+  const escalated = scaled(16);
+  const answered = scaled(41);
+
+  return {
+    period: {
+      from: new Date(now.getTime() - days * DAY_MS).toISOString(),
+      to: now.toISOString(),
+    },
+    conversations: {
+      aiAnswered,
+      escalated,
+      abandoned: scaled(9),
+      aiAnsweredShare: aiAnswered / (aiAnswered + escalated),
+    },
+    tickets: {
+      opened: escalated,
+      reopened: scaled(2),
+      medianMinutesToClaim: 12.5,
+    },
+    approvals: { approved: scaled(5), rejected: scaled(1) },
+    customerRatings: {
+      asked: aiAnswered + escalated,
+      answered,
+      responseRate: answered / (aiAnswered + escalated),
+      averageScore: 4.3,
+    },
+    aiReplyRatings: { good: scaled(6), bad: scaled(2) },
+  };
+};

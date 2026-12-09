@@ -27,6 +27,7 @@ import {
   seedTickets,
   seedIdentityEndpoint,
   seedMcpServers,
+  seedMetrics,
   seedTools,
   toMockKnowledgeDocument,
 } from "./seed.ts";
@@ -644,7 +645,9 @@ export const createMockRouter = () => {
         }),
       },
       metrics: {
-        get: os.console.metrics.get.handler(notImplemented),
+        get: os.console.metrics.get.handler(({ input }) =>
+          seedMetrics(input.days, new Date())
+        ),
       },
       tickets: {
         queue: os.console.tickets.queue.handler(() =>

@@ -263,4 +263,15 @@ describe(createMockRouter, () => {
       })
     ).rejects.toMatchObject({ code: "TOOL_INPUT_UNSUPPORTED", status: 400 });
   });
+
+  it("serves metrics that grow with the period", async () => {
+    const client = createClient();
+    const week = await client.console.metrics.get({ days: 7 });
+    const quarter = await client.console.metrics.get({ days: 90 });
+
+    expect(quarter.tickets.opened).toBeGreaterThan(week.tickets.opened);
+    expect(week.customerRatings.asked).toBe(
+      week.conversations.aiAnswered + week.conversations.escalated
+    );
+  });
 });
