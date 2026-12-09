@@ -14,7 +14,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Account linking**: Verifying a **Customer** by a one-time link from the **Business**'s site, such as a Telegram deep link. The Business issues the token, and Tuntas redeems it at the Business's identity endpoint. _Avoid_: Login, sign-in
 
-**Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket, write an **Internal note**, or change a Ticket's urgency. _Avoid_: Agent, support agent, staff
+**Operator**: A person on a **Business**'s support team who handles **Tickets** through an **Operator channel**. An Operator is registered the first time they **Claim** a Ticket, write an **Internal note**, change a Ticket's urgency, or is **Assigned** a Ticket. _Avoid_: Agent, support agent, staff
 
 **Business admin**: A person who manages a **Business**'s knowledge, configuration, and metrics in the console. _Avoid_: Admin user
 
@@ -49,6 +49,8 @@ Customer support for a business: an AI answers its customers, and operators take
 **Queue**: The **Tickets** that need a person: Open and In progress, ordered by urgency, then oldest first. The AI suggests the urgency, and any **Operator** can change it. _Avoid_: Inbox
 
 **Claim**: An **Operator** taking an Open **Ticket**, which makes them its **Owner**. _Avoid_: Assign (an Operator assigns a Ticket to someone else)
+
+**Assign**: An **Operator** making another Operator the **Owner** of a **Ticket**. Any Operator assigns an Open Ticket; only the Owner assigns an In progress one. _Avoid_: Transfer, reassign
 
 **Owner**: The one **Operator** who replies to the **Customer** on a **Ticket**. _Avoid_: Assignee
 

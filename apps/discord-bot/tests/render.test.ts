@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  ASSIGN_SELECT_ID,
   CLAIM_BUTTON_ID,
   decisionOfButton,
   moveOfButton,
@@ -180,46 +181,49 @@ const buttonsOn = (
   );
 
 describe(renderCardUpdate, () => {
-  it("offers Claim and the urgency on an Open Ticket without an Owner", () => {
+  it("offers Claim, the urgency, and assigning on an Open Ticket without an Owner", () => {
     expect(buttonsOn("open", null)).toStrictEqual([
       CLAIM_BUTTON_ID,
       URGENCY_SELECT_ID,
+      ASSIGN_SELECT_ID,
     ]);
   });
 
-  it("offers the Owner's three moves, then the urgency, on an In progress Ticket", () => {
+  it("offers the Owner's three moves, then the urgency and assigning, on an In progress Ticket", () => {
     const buttons = buttonsOn("in_progress", "Ayu");
 
     expect({
       moves: buttons
-        .slice(0, -1)
+        .slice(0, -2)
         .map((customId) => moveOfButton.parse(customId)),
-      last: buttons.at(-1),
+      menus: buttons.slice(-2),
     }).toStrictEqual({
       moves: ["release", "wait_on_customer", "resolve"],
-      last: URGENCY_SELECT_ID,
+      menus: [URGENCY_SELECT_ID, ASSIGN_SELECT_ID],
     });
   });
 
   it("offers Approve and Reject before the moves while an action waits for approval", () => {
     const [approve, reject, ...rest] = buttonsOn("in_progress", "Ayu", true);
-    const moves = rest.filter((customId) => customId !== URGENCY_SELECT_ID);
 
     expect({
       decisions: [approve, reject].map((customId) =>
         decisionOfButton.parse(customId)
       ),
-      moves: moves.map((customId) => moveOfButton.parse(customId)),
+      moves: rest.slice(0, -2).map((customId) => moveOfButton.parse(customId)),
+      menus: rest.slice(-2),
     }).toStrictEqual({
       decisions: ["approve", "reject"],
       moves: ["release", "wait_on_customer", "resolve"],
+      menus: [URGENCY_SELECT_ID, ASSIGN_SELECT_ID],
     });
   });
 
-  it("offers only Claim and the urgency on an Open Ticket that waits for approval", () => {
+  it("offers Claim and the menus, but not Approve, on an Open Ticket that waits for approval", () => {
     expect(buttonsOn("open", null, true)).toStrictEqual([
       CLAIM_BUTTON_ID,
       URGENCY_SELECT_ID,
+      ASSIGN_SELECT_ID,
     ]);
   });
 

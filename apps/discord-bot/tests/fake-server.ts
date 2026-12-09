@@ -17,6 +17,10 @@ type DecideInput = Parameters<
   ServerClient["operatorChannel"]["decideApproval"]
 >[0];
 
+type AssignInput = Parameters<
+  ServerClient["operatorChannel"]["assignTicket"]
+>[0];
+
 type UrgencyInput = Parameters<
   ServerClient["operatorChannel"]["setTicketUrgency"]
 >[0];
@@ -30,6 +34,10 @@ type ClaimHandler = Parameters<
 >[0];
 
 type MoveHandler = Parameters<typeof os.operatorChannel.moveTicket.handler>[0];
+
+type AssignHandler = Parameters<
+  typeof os.operatorChannel.assignTicket.handler
+>[0];
 
 type UrgencyHandler = Parameters<
   typeof os.operatorChannel.setTicketUrgency.handler
@@ -56,6 +64,7 @@ export interface FakeServerOptions {
   postMessage?: PostHandler | undefined;
   decideApproval?: DecideHandler | undefined;
   setTicketUrgency?: UrgencyHandler | undefined;
+  assignTicket?: AssignHandler | undefined;
   timeline?: string[];
 }
 
@@ -68,6 +77,7 @@ export const createFakeServer = ({
   postMessage = notImplemented,
   decideApproval = notImplemented,
   setTicketUrgency = notImplemented,
+  assignTicket = notImplemented,
   timeline = [],
 }: FakeServerOptions = {}) => {
   const authorizations: (string | null)[] = [];
@@ -77,6 +87,7 @@ export const createFakeServer = ({
   const posts: PostInput[] = [];
   const decisions: DecideInput[] = [];
   const urgencyChanges: UrgencyInput[] = [];
+  const assignments: AssignInput[] = [];
   let streamsOpened = 0;
 
   const router = os.router({
@@ -116,6 +127,12 @@ export const createFakeServer = ({
           return await decideApproval(call);
         }
       ),
+      assignTicket: os.operatorChannel.assignTicket.handler(async (call) => {
+        assignments.push(call.input);
+        timeline.push(`assign to ${call.input.assignee.displayName} requested`);
+
+        return await assignTicket(call);
+      }),
       setTicketUrgency: os.operatorChannel.setTicketUrgency.handler(
         async (call) => {
           urgencyChanges.push(call.input);
@@ -244,6 +261,7 @@ export const createFakeServer = ({
     posts,
     decisions,
     urgencyChanges,
+    assignments,
     streamsOpened: () => streamsOpened,
   };
 };

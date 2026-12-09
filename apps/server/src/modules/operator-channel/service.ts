@@ -370,6 +370,133 @@ export const moveTicket = async (
     });
   });
 
+const notInQueue = (
+  ticketNumber: string,
+  status: Exclude<LockedThreadTicket["status"], "open" | "in_progress">,
+  change: string
+) =>
+  Result.err(
+    new TicketNotInQueue({
+      ticketNumber,
+      status,
+      message: `Only a ticket in the queue ${change}, and this one is ${status}`,
+    })
+  );
+
+export type AssignedTicket =
+  | {
+      changed: true;
+      ticketId: TicketId;
+      ticketNumber: string;
+      ownerName: string;
+      operatorId: OperatorId;
+      assigneeId: OperatorId;
+    }
+  | {
+      changed: false;
+      ticketId: TicketId;
+      ticketNumber: string;
+      ownerName: string;
+    };
+
+export const assignTicket = async (
+  db: DB,
+  connection: OperatorConnection,
+  threadId: string,
+  operator: ChannelOperator,
+  assignee: ChannelOperator
+): Promise<
+  Result<
+    AssignedTicket,
+    TicketNotFound | TicketNotInQueue | TicketOwnedByAnotherOperator
+  >
+> =>
+  await db.transaction(async (tx) => {
+    const ticket = await findTicketByThread(tx, connection, threadId);
+
+    if (ticket === undefined) {
+      return ticketNotFound();
+    }
+
+    const ticketNumber = formatTicketNumber(ticket.number);
+
+    if (ticket.status !== "open" && ticket.status !== "in_progress") {
+      return notInQueue(ticketNumber, ticket.status, "is assigned");
+    }
+
+    if (ticket.ownerId !== null) {
+      const current = await findOperator(tx, connection, operator.externalId);
+
+      if (current?.id !== ticket.ownerId) {
+        return Result.err(
+          new TicketOwnedByAnotherOperator({
+            ticketNumber,
+            ownerName: await ownerNameOf(tx, ticket.ownerId),
+            message: "Only the ticket's owner hands it to someone else",
+          })
+        );
+      }
+    }
+
+    const assigneeId = await registerOperator(tx, connection, assignee);
+
+    if (assigneeId === ticket.ownerId) {
+      return Result.ok({
+        changed: false as const,
+        ticketId: ticket.id,
+        ticketNumber,
+        ownerName: assignee.displayName,
+      });
+    }
+
+    const operatorId = await registerOperator(tx, connection, operator);
+
+    await tx
+      .update(ticketsTable)
+      .set(
+        ticket.status === "open"
+          ? {
+              ownerId: assigneeId,
+              status: "in_progress",
+              claimedAt: sql`now()`,
+            }
+          : { ownerId: assigneeId }
+      )
+      .where(eq(ticketsTable.id, ticket.id));
+    await tx.insert(eventsTable).values({
+      businessId: connection.businessId,
+      type: "ticket.assigned",
+      subjectId: ticket.id,
+      data: { operatorId, assigneeId, from: ticket.status },
+    });
+    await enqueueOutboxCommands(tx, connection, [
+      {
+        kind: "update_ticket",
+        ticketId: ticket.id,
+        ticketNumber,
+        status: "in_progress",
+        ownerName: assignee.displayName,
+        approvalPending: await hasPendingApproval(tx, ticket.id),
+      },
+      {
+        kind: "post_to_ticket",
+        ticketId: ticket.id,
+        author: "system",
+        authorName: "Tuntas",
+        text: `${operator.displayName} assigned ${ticketNumber} to ${assignee.displayName}.`,
+      },
+    ]);
+
+    return Result.ok({
+      changed: true as const,
+      ticketId: ticket.id,
+      ticketNumber,
+      ownerName: assignee.displayName,
+      operatorId,
+      assigneeId,
+    });
+  });
+
 const URGENCY_LABELS: Record<TicketUrgency, string> = {
   low: "Low",
   normal: "Normal",
@@ -408,13 +535,7 @@ export const changeTicketUrgency = async (
     const ticketNumber = formatTicketNumber(ticket.number);
 
     if (ticket.status !== "open" && ticket.status !== "in_progress") {
-      return Result.err(
-        new TicketNotInQueue({
-          ticketNumber,
-          status: ticket.status,
-          message: `Only a ticket in the queue changes urgency, and this one is ${ticket.status}`,
-        })
-      );
+      return notInQueue(ticketNumber, ticket.status, "changes urgency");
     }
 
     if (ticket.urgency === urgency) {
