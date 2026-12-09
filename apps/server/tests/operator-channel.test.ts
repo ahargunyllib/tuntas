@@ -18,7 +18,7 @@ import { createHarness, createTicketInThread } from "./harness.ts";
 
 initLogger({ silent: true, drain: () => {} });
 
-const { db, outboxRelay, clientFor, close } = createHarness();
+const { db, outboxRelay, tools, clientFor, close } = createHarness();
 
 const ayu = { externalId: "discord-ayu", displayName: "Ayu" };
 const budi = { externalId: "discord-budi", displayName: "Budi" };
@@ -392,6 +392,7 @@ describe("operator channel", () => {
           db,
           model,
           outboxRelay,
+          tools,
           settings: { quietMs: 0, runTimeoutMs: 5000, retryDelaysMs: [0, 0] },
         },
         conversation.id,

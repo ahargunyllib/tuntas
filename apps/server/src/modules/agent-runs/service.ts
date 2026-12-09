@@ -7,6 +7,7 @@ import type {
   SelectConversation,
   SelectMessage,
 } from "@tuntas/db";
+import { createId } from "@tuntas/db";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import type { RequestLogger } from "evlog";
@@ -22,6 +23,12 @@ import {
   operatorTarget,
   postCustomerMessagesToTicket,
 } from "../tickets/service.ts";
+import {
+  prepareRunTools,
+  recordToolCalls,
+  toHandoffToolCalls,
+} from "../tools/service.ts";
+import type { RecordedToolCall, ToolAccess } from "../tools/service.ts";
 import { BusinessNotFound } from "./errors.ts";
 import type { DecideError } from "./errors.ts";
 import { decide } from "./model.ts";
@@ -59,6 +66,7 @@ export interface AgentRunSettings {
 export interface AgentRunDeps {
   db: DB;
   model: AgentModel;
+  tools: ToolAccess;
   outboxRelay: Pick<OutboxRelay, "notify">;
   settings: AgentRunSettings;
 }
@@ -141,10 +149,12 @@ const recordAnswer = async (
   run: SelectAgentRun,
   context: RunContext,
   answer: ModelAnswer,
+  calls: RecordedToolCall[],
   record: RunRecord,
   log: RequestLogger
 ): Promise<RunOutcome> => {
   const { decision } = answer;
+  await recordToolCalls(tx, run, calls);
 
   log.set({
     agentRun: { decision: decision.action, sources: decision.sources.length },
@@ -175,13 +185,17 @@ const recordAnswer = async (
     }
 
     case "escalate": {
-      const { urgency, ...summary } = decision.handoff;
+      const { urgency, ...aiSummary } = decision.handoff;
 
       const messageId = await escalate(
         tx,
         run,
         context,
-        { urgency, summary, handover: decision.message },
+        {
+          urgency,
+          summary: { ...aiSummary, toolCalls: toHandoffToolCalls(calls) },
+          handover: decision.message,
+        },
         log
       );
 
@@ -213,11 +227,13 @@ const recordFailure = async (
   run: SelectAgentRun,
   context: RunContext,
   error: DecideError,
+  calls: RecordedToolCall[],
   record: RunRecord,
   deps: AgentRunDeps,
   log: RequestLogger
 ): Promise<RunOutcome> => {
   log.set({ agentRun: { error: error._tag } });
+  await recordToolCalls(tx, run, calls);
 
   if (run.attempts < MAX_ATTEMPTS) {
     if (run.attempts === 1) {
@@ -260,7 +276,7 @@ const recordFailure = async (
     context,
     {
       urgency: "normal",
-      summary: aiUnavailableHandoff(unanswered),
+      summary: aiUnavailableHandoff(unanswered, toHandoffToolCalls(calls)),
       handover: context.business.aiUnavailableHandover,
     },
     log
@@ -285,13 +301,22 @@ const execute = async (
 ): Promise<RunOutcome> => {
   const startedAt = performance.now();
 
+  const { tools, calls } = await prepareRunTools(
+    deps.db,
+    deps.tools,
+    context.business.id,
+    run.id
+  );
+
   const answer = await decide(
     createAILogger(log).wrap(deps.model),
     buildPrompt({
       businessName: context.business.name,
+      hasTools: Object.keys(tools).length > 0,
       knowledge: context.knowledge,
       messages: context.messages,
     }),
+    tools,
     signal,
     deps.settings.runTimeoutMs
   );
@@ -302,7 +327,16 @@ const execute = async (
 
   const durationMs = Math.round(performance.now() - startedAt);
 
-  log.set({ agentRun: { durationMs } });
+  log.set({
+    agentRun: {
+      durationMs,
+      toolsOffered: Object.keys(tools).length,
+      toolCalls: calls.length,
+      failedToolCalls: calls.filter(
+        ({ response }) => response.outcome === "failed"
+      ).length,
+    },
+  });
 
   const outcome = await deps.db.transaction(async (tx) =>
     answer.isOk()
@@ -311,6 +345,7 @@ const execute = async (
           run,
           context,
           answer.value,
+          calls,
           { ...answer.value.usage, durationMs, error: null },
           log
         )
@@ -319,6 +354,7 @@ const execute = async (
           run,
           context,
           answer.error,
+          calls,
           {
             model: deps.model.modelId,
             inputTokens: null,
@@ -469,9 +505,15 @@ export interface BusinessDecisionRequest {
 export const decideAsBusiness = async (
   db: Executor,
   model: AgentModel,
+  access: ToolAccess,
   { businessId, messages }: BusinessDecisionRequest,
   signal: AbortSignal
-): Promise<Result<ModelAnswer, DecideError | BusinessNotFound>> => {
+): Promise<
+  Result<
+    ModelAnswer & { toolCalls: RecordedToolCall[] },
+    DecideError | BusinessNotFound
+  >
+> => {
   const business = await db.query.businessesTable.findFirst({
     where: { id: businessId },
   });
@@ -484,10 +526,25 @@ export const decideAsBusiness = async (
 
   const knowledge = await findKnowledgeDocument(db, businessId);
 
-  return await decide(
+  const { tools, calls } = await prepareRunTools(
+    db,
+    access,
+    businessId,
+    createId("agentRun")
+  );
+
+  const answer = await decide(
     model,
-    buildPrompt({ businessName: business.name, knowledge, messages }),
+    buildPrompt({
+      businessName: business.name,
+      hasTools: Object.keys(tools).length > 0,
+      knowledge,
+      messages,
+    }),
+    tools,
     signal,
     AGENT_RUN_TIMEOUT_MS
   );
+
+  return answer.map((value) => ({ ...value, toolCalls: calls }));
 };

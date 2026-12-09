@@ -105,6 +105,76 @@ const ticketSchema = queuedTicketSchema.extend({
   internalNotes: z.array(internalNoteSchema),
 });
 
+export const TOOL_RISK_LEVELS = [
+  "read",
+  "safe_write",
+  "needs_approval",
+] as const;
+
+export const toolIdSchema = z.string().min(1).brand<"ToolId">();
+
+const toolFieldSchema = z.object({
+  type: z.enum(["string", "number", "integer", "boolean"]),
+  description: z.string().trim().min(1).max(500).optional(),
+  enum: z.array(z.string().min(1)).min(1).optional(),
+});
+
+export const toolInputSchemaSchema = z
+  .object({
+    type: z.literal("object"),
+    properties: z.record(
+      z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/u),
+      toolFieldSchema
+    ),
+    required: z.array(z.string()).default([]),
+  })
+  .refine(
+    ({ properties, required }) =>
+      required.every((field) => field in properties),
+    "Every required field must be a property"
+  );
+
+const RESERVED_HEADERS = new Set([
+  "content-length",
+  "content-type",
+  "host",
+  "idempotency-key",
+]);
+
+const secretHeaderSchema = z.object({
+  name: z
+    .string()
+    .regex(/^[A-Za-z0-9-]{1,64}$/u)
+    .refine(
+      (name) => !RESERVED_HEADERS.has(name.toLowerCase()),
+      "Tuntas sets this header itself"
+    ),
+  value: z.string().min(1).max(4096),
+});
+
+const toolSchema = z.object({
+  toolId: toolIdSchema,
+  name: z.string().min(1),
+  description: z.string().min(1),
+  inputSchema: toolInputSchemaSchema,
+  endpoint: z.url(),
+  riskLevel: z.enum(TOOL_RISK_LEVELS),
+  requiresVerifiedIdentity: z.boolean(),
+  credentialHeaderNames: z.array(z.string()),
+  offeredToAi: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+
+const newToolSchema = z.object({
+  name: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/u),
+  description: z.string().trim().min(1).max(1000),
+  inputSchema: toolInputSchemaSchema,
+  endpoint: z.url({ protocol: /^https?$/u }),
+  riskLevel: z.enum(TOOL_RISK_LEVELS),
+  requiresVerifiedIdentity: z.boolean().default(false),
+  secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
+});
+
 const consoleProcedure = oc.errors({ UNAUTHORIZED: { status: 401 } });
 
 export const consoleProcedures = {
@@ -134,6 +204,20 @@ export const consoleProcedures = {
       .input(z.object({ conversationId: conversationIdSchema }))
       .output(conversationSchema),
   },
+  tools: {
+    list: consoleProcedure.output(z.array(toolSchema)),
+    create: consoleProcedure
+      .errors({
+        TOOL_NAME_TAKEN: { status: 409 },
+        TOOL_ENDPOINT_NOT_ALLOWED: { status: 400 },
+        TOOL_CREDENTIALS_UNAVAILABLE: { status: 503 },
+      })
+      .input(newToolSchema)
+      .output(toolSchema),
+    delete: consoleProcedure
+      .errors({ TOOL_NOT_FOUND: { status: 404 } })
+      .input(z.object({ toolId: toolIdSchema })),
+  },
   tickets: {
     queue: consoleProcedure.output(z.array(queuedTicketSchema)),
     get: consoleProcedure
@@ -160,3 +244,7 @@ export type QueuedTicket = z.infer<typeof queuedTicketSchema>;
 export type Ticket = z.infer<typeof ticketSchema>;
 
 export type InternalNote = z.infer<typeof internalNoteSchema>;
+
+export type Tool = z.infer<typeof toolSchema>;
+
+export type ToolInputSchema = z.infer<typeof toolInputSchemaSchema>;

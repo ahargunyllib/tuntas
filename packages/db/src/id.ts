@@ -14,6 +14,8 @@ const ID_PREFIXES = {
   outboxCommand: "obx",
   event: "evt",
   knowledgeDocument: "kdoc",
+  tool: "tool",
+  toolCall: "tcall",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;
@@ -45,6 +47,10 @@ export type EventId = IdOf<"event">;
 
 export type KnowledgeDocumentId = IdOf<"knowledgeDocument">;
 
+export type ToolId = IdOf<"tool">;
+
+export type ToolCallId = IdOf<"toolCall">;
+
 type IdSchemas = { [Kind in IdKind]: z.core.$ZodType<IdOf<Kind>> };
 
 const idSchemas: IdSchemas = {
@@ -60,6 +66,8 @@ const idSchemas: IdSchemas = {
   outboxCommand: z.string().brand<"OutboxCommandId">(),
   event: z.string().brand<"EventId">(),
   knowledgeDocument: z.string().brand<"KnowledgeDocumentId">(),
+  tool: z.string().brand<"ToolId">(),
+  toolCall: z.string().brand<"ToolCallId">(),
 };
 
 const ALPHANUMERIC =

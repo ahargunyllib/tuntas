@@ -1,4 +1,4 @@
-import { handoffSummarySchema, ticketUrgencySchema } from "@tuntas/contracts";
+import { aiHandoffSummarySchema, ticketUrgencySchema } from "@tuntas/contracts";
 import type { HandoffSummary } from "@tuntas/db";
 import { z } from "zod";
 
@@ -8,7 +8,7 @@ export const AGENT_RUN_TIMEOUT_MS = 60_000;
 
 export const AI_UNAVAILABLE_REASON = "AI unavailable";
 
-const escalationHandoffSchema = handoffSummarySchema.extend({
+const escalationHandoffSchema = aiHandoffSummarySchema.extend({
   urgency: ticketUrgencySchema,
 });
 
@@ -25,7 +25,9 @@ export const modelDecisionSchema = z.object({
     ),
   sources: z
     .array(z.string())
-    .describe("Headings of the knowledge document sections you used"),
+    .describe(
+      "Headings of the knowledge document sections and names of the tools you used"
+    ),
   handoff: escalationHandoffSchema
     .nullable()
     .describe("Required for escalate, null for reply"),
@@ -53,12 +55,14 @@ export const agentDecisionSchema = z.discriminatedUnion("action", [
 export type AgentDecision = z.infer<typeof agentDecisionSchema>;
 
 export const aiUnavailableHandoff = (
-  customerMessages: string[]
+  customerMessages: string[],
+  toolCalls: HandoffSummary["toolCalls"]
 ): HandoffSummary => ({
   customerWants: customerMessages.join("\n"),
   aiChecked: [],
   escalationReason: AI_UNAVAILABLE_REASON,
   suggestedNextSteps: [],
+  toolCalls,
 });
 
 export const nextAttemptDelayMs = (

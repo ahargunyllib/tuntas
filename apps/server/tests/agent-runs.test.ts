@@ -40,6 +40,7 @@ import {
   modelAnsweringAfter,
   REPLY,
 } from "./fake-model.ts";
+import { testToolAccess } from "./tool-access.ts";
 
 const pool = new Pool({ connectionString: testDatabaseUrl(), max: 4 });
 const db = createDB(pool);
@@ -156,6 +157,8 @@ const customerAsked = (body: string, at = SECONDS_AGO(10)): SeedMessage => ({
 
 const notified: OutboxTarget[] = [];
 
+const tools = testToolAccess();
+
 const outboxRelay = {
   notify: (target: OutboxTarget) => {
     notified.push(target);
@@ -168,7 +171,7 @@ const run = async (
   signal = new AbortController().signal
 ) =>
   await runConversation(
-    { db, model, outboxRelay, settings },
+    { db, model, outboxRelay, tools, settings },
     conversationId,
     signal
   );
@@ -221,6 +224,7 @@ describe(runConversation, () => {
 
   afterAll(async () => {
     await pool.end();
+    await tools.http[Symbol.asyncDispose]();
   });
 
   it("replies from the knowledge document and queues the reply for the customer channel", async () => {
@@ -277,7 +281,8 @@ describe(runConversation, () => {
       .from(ticketsTable)
       .where(eq(ticketsTable.conversationId, conversation.id));
 
-    const { urgency, ...summary } = ESCALATION.handoff;
+    const { urgency, ...aiSummary } = ESCALATION.handoff;
+    const summary = { ...aiSummary, toolCalls: [] };
 
     expect(ticket).toMatchObject({
       number: 1001,
@@ -358,6 +363,7 @@ describe(runConversation, () => {
             aiChecked: [],
             escalationReason: "Refunds need a person",
             suggestedNextSteps: [],
+            toolCalls: [],
           },
         })
         .returning();
@@ -623,6 +629,7 @@ describe(runConversation, () => {
       aiChecked: [],
       escalationReason: "AI unavailable",
       suggestedNextSteps: [],
+      toolCalls: [],
     });
     await expect(runsOf(conversation.id)).resolves.toMatchObject([
       { status: "failed", attempts: 3, decision: null },

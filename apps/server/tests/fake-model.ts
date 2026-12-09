@@ -101,3 +101,40 @@ export const ESCALATION = {
     urgency: "high",
   },
 } satisfies ModelDecision;
+
+const toolCallStep = (
+  toolName: string,
+  input: Record<string, string | number | boolean>
+): GenerateResult => ({
+  ...generated(""),
+  content: [
+    {
+      type: "tool-call",
+      toolCallId: `call_${toolName}`,
+      toolName,
+      input: JSON.stringify(input),
+    },
+  ],
+  finishReason: { unified: "tool-calls", raw: "tool_calls" },
+});
+
+export const modelCallingToolThen = (
+  toolName: string,
+  input: Record<string, string | number | boolean>,
+  decision: ModelDecision
+) => {
+  let calls = 0;
+
+  return new MockLanguageModelV4({
+    modelId: "fake/tool-user",
+    doGenerate: async () => {
+      calls += 1;
+
+      return await Promise.resolve(
+        calls === 1
+          ? toolCallStep(toolName, input)
+          : generated(JSON.stringify(decision))
+      );
+    },
+  });
+};

@@ -16,11 +16,29 @@ export const ticketStatusSchema = z.enum([
 
 export const ticketUrgencySchema = z.enum(["low", "normal", "high"]);
 
-export const handoffSummarySchema = z.object({
+export const aiHandoffSummarySchema = z.object({
   customerWants: z.string(),
   aiChecked: z.array(z.object({ finding: z.string(), source: z.string() })),
   escalationReason: z.string(),
   suggestedNextSteps: z.array(z.string()),
+});
+
+const jsonPrimitiveSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+export const handoffToolCallSchema = z.object({
+  tool: z.string().min(1),
+  input: z.record(z.string(), jsonPrimitiveSchema),
+  outcome: z.enum(["succeeded", "failed"]),
+  result: z.string(),
+});
+
+export const handoffSummarySchema = aiHandoffSummarySchema.extend({
+  toolCalls: z.array(handoffToolCallSchema).default([]),
 });
 
 const sendMessageCommandSchema = z.object({

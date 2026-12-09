@@ -37,6 +37,7 @@
     "hono": "catalog:",
     "nanoid": "catalog:",
     "pg": "catalog:",
+    "undici": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -28,11 +28,19 @@ export const TICKET_STATUSES = [
 
 export const TICKET_URGENCIES = ["low", "normal", "high"] as const;
 
+export interface HandoffToolCall {
+  tool: string;
+  input: Record<string, string | number | boolean | null>;
+  outcome: "succeeded" | "failed";
+  result: string;
+}
+
 export interface HandoffSummary {
   customerWants: string;
   aiChecked: { finding: string; source: string }[];
   escalationReason: string;
   suggestedNextSteps: string[];
+  toolCalls: HandoffToolCall[];
 }
 
 export const ticketsTable = pgTable(

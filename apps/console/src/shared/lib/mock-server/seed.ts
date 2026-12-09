@@ -382,6 +382,7 @@ export const seedTickets = (): Ticket[] => [
         "Confirm the second charge in the payment dashboard.",
         "Refund it and tell the customer when it arrives.",
       ],
+      toolCalls: [],
     },
   },
   {
@@ -416,6 +417,7 @@ export const seedTickets = (): Ticket[] => [
         "Open a claim with the courier.",
         "Ask the customer to check with neighbors or building security.",
       ],
+      toolCalls: [],
     },
   },
   {
@@ -455,6 +457,7 @@ export const seedTickets = (): Ticket[] => [
         "Ask for photos of the bag and the box.",
         "Offer a replacement bag or a full refund.",
       ],
+      toolCalls: [],
     },
   },
   {
@@ -483,6 +486,7 @@ export const seedTickets = (): Ticket[] => [
         "Check the roast date of the batch shipped with this order.",
         "If it was past its roast-by date, offer a refund or a fresh bag.",
       ],
+      toolCalls: [],
     },
   },
   {
@@ -515,6 +519,7 @@ export const seedTickets = (): Ticket[] => [
         "Confirm the delivery date is within 14 days.",
         "Approve the refund, or offer to exchange the bags for Kintamani.",
       ],
+      toolCalls: [],
     },
   },
   {
@@ -541,6 +546,7 @@ export const seedTickets = (): Ticket[] => [
         "Tell the customer whether a card is possible.",
         "If it is, ask for the message and the order number.",
       ],
+      toolCalls: [],
     },
   },
 ];
