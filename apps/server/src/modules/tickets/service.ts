@@ -147,6 +147,7 @@ export interface ClosedTicket {
   ticketId: TicketId;
   conversationId: ConversationId;
   operatorTarget: OutboxTarget;
+  customerTarget: OutboxTarget | null;
 }
 
 type LockedTicket = Pick<
@@ -176,7 +177,8 @@ const closeLockedTicket = async (
     ownerName: await ownerNameOf(tx, ticket.ownerId),
     approvalPending: await hasPendingApproval(tx, ticket.id),
   });
-  await closeConversation(
+
+  const customerTarget = await closeConversation(
     tx,
     ticket.conversationId,
     "escalated",
@@ -187,6 +189,7 @@ const closeLockedTicket = async (
     ticketId: ticket.id,
     conversationId: ticket.conversationId,
     operatorTarget: operatorTarget(ticket.businessId),
+    customerTarget,
   };
 };
 
@@ -280,6 +283,7 @@ export interface TicketWithoutReply {
   ticketId: TicketId;
   businessId: BusinessId;
   became: "resolved" | "closed";
+  customerTarget: OutboxTarget | null;
 }
 
 export const moveNextTicketWithoutReply = async (
@@ -295,6 +299,7 @@ export const moveNextTicketWithoutReply = async (
         ticketId: waiting.id,
         businessId: waiting.businessId,
         became: "resolved" as const,
+        customerTarget: null,
       };
     }
 
@@ -304,12 +309,13 @@ export const moveNextTicketWithoutReply = async (
       return null;
     }
 
-    await closeLockedTicket(tx, resolved);
+    const closed = await closeLockedTicket(tx, resolved);
 
     return {
       ticketId: resolved.id,
       businessId: resolved.businessId,
       became: "closed" as const,
+      customerTarget: closed.customerTarget,
     };
   });
 
@@ -321,6 +327,10 @@ const moveNextAndNotify = async (db: DB, outboxRelay: OutboxRelay) => {
   }
 
   outboxRelay.notify(operatorTarget(moved.businessId));
+
+  if (moved.customerTarget !== null) {
+    outboxRelay.notify(moved.customerTarget);
+  }
 
   const log = createRequestLogger({ operation: "ticket_no_reply" });
   log.set({

@@ -1,23 +1,15 @@
-import { ORPCError } from "@orpc/client";
 import { Result } from "better-result";
 import { createRequestLogger } from "evlog";
 import type { User } from "grammy/types";
 
 import type { ChannelServer } from "./channel-server.ts";
-import { ServerCallFailed } from "./channel-server.ts";
+import { serverCallError, ServerCallFailed } from "./channel-server.ts";
 import type { ConnectionKeyRefused } from "./connection-refused.ts";
-import {
-  connectionKeyRefused,
-  connectionRefusal,
-} from "./connection-refused.ts";
 import { displayName } from "./customer-messages.ts";
 
 const LINK_TIMEOUT_MS = 15_000;
 const LINK_RETRIES = 1;
 const LINK_RETRY_DELAY_MS = 500;
-const HTTP_UNAUTHORIZED = 401;
-const HTTP_CLIENT_ERROR_MIN = 400;
-const HTTP_SERVER_ERROR_MIN = 500;
 
 export interface StartWithToken {
   chatId: number;
@@ -47,18 +39,7 @@ export const linkIdentity = async (
           },
           { signal: AbortSignal.timeout(LINK_TIMEOUT_MS) }
         ),
-      catch: (cause) =>
-        connectionRefusal.safeParse(cause).success
-          ? connectionKeyRefused()
-          : new ServerCallFailed({
-              message: cause instanceof Error ? cause.message : String(cause),
-              cause,
-              rejected:
-                cause instanceof ORPCError &&
-                cause.status >= HTTP_CLIENT_ERROR_MIN &&
-                cause.status < HTTP_SERVER_ERROR_MIN &&
-                cause.status !== HTTP_UNAUTHORIZED,
-            }),
+      catch: serverCallError,
     },
     {
       retry: {

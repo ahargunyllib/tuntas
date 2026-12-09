@@ -5,6 +5,7 @@ import type { BotConfig, BotError, Context } from "grammy";
 import type { ChannelServer } from "./channel-server.ts";
 import { receiveCustomerMessage } from "./customer-messages.ts";
 import { linkIdentity } from "./identity-links.ts";
+import { answerRatingPress } from "./rating.ts";
 
 export const POLLING_TIMEOUT_SECONDS = 10;
 const TELEGRAM_REQUEST_TIMEOUT_SECONDS = 20;
@@ -75,6 +76,24 @@ export const createBot = (
         throw received.error;
       }
     });
+
+  bot.chatType("private").on("callback_query:data", async (context) => {
+    const answered = await answerRatingPress(
+      server,
+      context.api,
+      {
+        callbackQueryId: context.callbackQuery.id,
+        chatId: context.chat.id,
+        messageId: context.callbackQuery.message?.message_id ?? null,
+        data: context.callbackQuery.data,
+      },
+      context.update.update_id
+    );
+
+    if (answered.isErr()) {
+      throw answered.error;
+    }
+  });
 
   bot.catch(stopPollingWithoutConfirmingTheUpdate);
 

@@ -1,0 +1,1 @@
+ALTER TABLE "businesses" ADD COLUMN "customer_rating_prompt" text DEFAULT 'Seberapa membantu layanan kami tadi? Pilih 1 (tidak membantu) sampai 5 (sangat membantu).' NOT NULL;

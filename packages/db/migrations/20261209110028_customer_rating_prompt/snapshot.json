@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3ce3a145-70c6-42da-aa24-d9b9619f8228",
+  "prevIds": [
+    "1cba9e63-6662-4562-85c1-4eb1bf9ca04c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "businesses",
+        "customer_rating_prompt"
+      ],
+      "writes": [
+        "s|col|public.businesses.customer_rating_prompt",
+        "n|col|public.businesses.customer_rating_prompt",
+        "e|col|public.businesses.customer_rating_prompt"
+      ],
+      "reads": [
+        "n|tbl|public.businesses",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "businesses",
+        "name": "customer_rating_prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Seberapa membantu layanan kami tadi? Pilih 1 (tidak membantu) sampai 5 (sangat membantu).'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

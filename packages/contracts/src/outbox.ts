@@ -52,6 +52,14 @@ const sendMessageCommandSchema = z.object({
   text: z.string().min(1),
 });
 
+const askForRatingCommandSchema = z.object({
+  commandId: commandIdSchema,
+  kind: z.literal("ask_for_rating"),
+  chatId: z.string().min(1),
+  conversationId: z.string().min(1),
+  text: z.string().min(1),
+});
+
 const openTicketCommandSchema = z.object({
   commandId: commandIdSchema,
   kind: z.literal("open_ticket"),
@@ -100,6 +108,7 @@ const remindUnclaimedTicketCommandSchema = z.object({
 
 export const outboxCommandSchema = z.discriminatedUnion("kind", [
   sendMessageCommandSchema,
+  askForRatingCommandSchema,
   openTicketCommandSchema,
   postToTicketCommandSchema,
   updateTicketCommandSchema,

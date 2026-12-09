@@ -3,14 +3,16 @@ import {
   businessesTable,
   conversationsTable,
   customersTable,
+  DEFAULT_CUSTOMER_RATING_PROMPT,
   eventsTable,
   messagesTable,
+  outboxCommandsTable,
   ticketsTable,
 } from "@tuntas/db";
-import type { ConversationId, SelectTicket } from "@tuntas/db";
+import type { BusinessId, ConversationId, SelectTicket } from "@tuntas/db";
 import { and, asc, eq } from "drizzle-orm";
 import { initLogger } from "evlog";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { runConversation } from "../src/modules/agent-runs/service.ts";
 import { createBusinessWithConnections } from "../src/modules/channel-connections/service.ts";
@@ -18,6 +20,7 @@ import {
   closeConversation,
   closeIdleConversations,
 } from "../src/modules/conversations/service.ts";
+import { nextDelivery } from "../src/modules/outbox/service.ts";
 import { closeTicket } from "../src/modules/tickets/service.ts";
 import { modelAnswering, REPLY } from "./fake-model.ts";
 import { createHarness, createTicket } from "./harness.ts";
@@ -37,6 +40,18 @@ const conversationOf = async (conversationId: ConversationId) => {
 
   return conversation;
 };
+
+const ratingPromptsOf = async (businessId: BusinessId) =>
+  await db
+    .select({ payload: outboxCommandsTable.payload })
+    .from(outboxCommandsTable)
+    .where(
+      and(
+        eq(outboxCommandsTable.businessId, businessId),
+        eq(outboxCommandsTable.channel, "telegram"),
+        eq(outboxCommandsTable.kind, "ask_for_rating")
+      )
+    );
 
 const setUpConversation = async (lastMessageAt: Date) => {
   const { business, telegram } = await createBusinessWithConnections(
@@ -114,12 +129,23 @@ const setUpConversation = async (lastMessageAt: Date) => {
     business,
     customer,
     conversation,
+    chatId,
     say,
     aiAnswered,
     sendFromCustomer,
     openTicket,
   };
 };
+
+const nextDeliveryOnceTheDatabaseClockCatchesUp = async (
+  businessId: BusinessId
+) =>
+  await vi.waitFor(async () => {
+    const next = await nextDelivery(db, { businessId, channel: "telegram" });
+    expect(next.status).toBe("ready");
+
+    return next;
+  });
 
 describe("closing a Conversation", () => {
   afterAll(async () => {
@@ -154,8 +180,46 @@ describe("closing a Conversation", () => {
     ]);
   });
 
+  it("asks the Customer once, in the Business's words, to rate a Conversation the AI answered", async () => {
+    const { business, conversation, chatId, say, aiAnswered } =
+      await setUpConversation(HOURS_AGO(25));
+
+    await db
+      .update(businessesTable)
+      .set({ customerRatingPrompt: "Bagaimana layanan kami?" })
+      .where(eq(businessesTable.id, business.id));
+
+    await say("customer", "Kapan pesanan saya dikirim?", HOURS_AGO(25.1));
+    await aiAnswered(HOURS_AGO(25.1));
+    await say("ai", REPLY.message, HOURS_AGO(25));
+
+    await closeIdleConversations(db);
+    await closeIdleConversations(db);
+
+    await expect(ratingPromptsOf(business.id)).resolves.toStrictEqual([
+      {
+        payload: {
+          chatId,
+          conversationId: conversation.id,
+          text: "Bagaimana layanan kami?",
+        },
+      },
+    ]);
+    await expect(
+      nextDeliveryOnceTheDatabaseClockCatchesUp(business.id)
+    ).resolves.toMatchObject({
+      status: "ready",
+      command: {
+        kind: "ask_for_rating",
+        chatId,
+        conversationId: conversation.id,
+        text: "Bagaimana layanan kami?",
+      },
+    });
+  });
+
   it("closes a Conversation as abandoned when the Customer wrote after the AI's last answer", async () => {
-    const { conversation, say, aiAnswered } = await setUpConversation(
+    const { business, conversation, say, aiAnswered } = await setUpConversation(
       HOURS_AGO(25)
     );
 
@@ -169,6 +233,7 @@ describe("closing a Conversation", () => {
       status: "closed",
       outcome: "abandoned",
     });
+    await expect(ratingPromptsOf(business.id)).resolves.toStrictEqual([]);
   });
 
   it("keeps a Conversation open before the Business's idle time", async () => {
@@ -202,6 +267,30 @@ describe("closing a Conversation", () => {
       });
     }
   );
+
+  it("asks the Customer once to rate a Conversation whose Ticket is Closed", async () => {
+    const { business, conversation, chatId, openTicket } =
+      await setUpConversation(HOURS_AGO(72));
+
+    const ticket = await openTicket("resolved");
+
+    const closed = await closeTicket(db, ticket.id);
+    await closeTicket(db, ticket.id);
+
+    expect(closed.isOk() && closed.value.customerTarget).toStrictEqual({
+      businessId: business.id,
+      channel: "telegram",
+    });
+    await expect(ratingPromptsOf(business.id)).resolves.toStrictEqual([
+      {
+        payload: {
+          chatId,
+          conversationId: conversation.id,
+          text: DEFAULT_CUSTOMER_RATING_PROMPT,
+        },
+      },
+    ]);
+  });
 
   it("closes the Conversation as escalated when its Ticket is Closed, and the Customer's next Message starts a new Conversation that the AI answers", async () => {
     const { business, customer, conversation, openTicket, sendFromCustomer } =

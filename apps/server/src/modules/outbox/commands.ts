@@ -20,6 +20,12 @@ export const storedOutboxCommandSchema = z.discriminatedUnion("kind", [
     text: z.string().min(1),
   }),
   z.object({
+    kind: z.literal("ask_for_rating"),
+    chatId: z.string().min(1),
+    conversationId: z.string().min(1),
+    text: z.string().min(1),
+  }),
+  z.object({
     kind: z.literal("open_ticket"),
     ...ticketReference,
     customerName: z.string().min(1),

@@ -90,11 +90,12 @@ const deliver = async (
       return toAckOutcome(posted.andThen(() => Result.ok(null)));
     }
 
-    case "send_message": {
+    case "send_message":
+    case "ask_for_rating": {
       return {
         ok: false,
         retryable: false,
-        error: "send_message belongs to a customer channel",
+        error: `${command.kind} belongs to a customer channel`,
       };
     }
 

@@ -19,3 +19,6 @@ export const outcomeAfterIdleTime = (
     ? "ai_answered"
     : "abandoned";
 };
+
+export const asksForRating = (outcome: ConversationOutcome) =>
+  outcome !== "abandoned";

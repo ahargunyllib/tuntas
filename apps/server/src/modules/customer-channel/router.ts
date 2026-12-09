@@ -2,6 +2,8 @@ import { os } from "../../orpc.ts";
 import { customerConnection } from "../channel-connections/middleware.ts";
 import { LINKED_REPLY, NOT_LINKED_REPLY } from "../identity/policy.ts";
 import { linkCustomerIdentity } from "../identity/service.ts";
+import { customerRatingReply } from "../ratings/policy.ts";
+import { rateConversation } from "../ratings/service.ts";
 import { operatorTarget } from "../tickets/service.ts";
 import { receiveCustomerMessage } from "./service.ts";
 
@@ -65,5 +67,21 @@ export const customerChannelRouter = {
       });
 
       return { outcome: "not_linked", reply: NOT_LINKED_REPLY };
+    }),
+  rateConversation: os.customerChannel.rateConversation
+    .use(customerConnection)
+    .handler(async ({ context, input }) => {
+      const outcome = await rateConversation(
+        context.db,
+        context.connection,
+        input
+      );
+
+      context.log.set({
+        conversation: { id: input.conversationId },
+        customerRating: { outcome, score: input.score },
+      });
+
+      return { outcome, reply: customerRatingReply(outcome, input.score) };
     }),
 };

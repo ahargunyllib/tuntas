@@ -155,6 +155,7 @@ const startServer = async () => {
   resources.use(
     startIdleCloseWorker(
       db,
+      outboxRelay,
       { sweepMs: IDLE_CLOSE_SWEEP_MS },
       backgroundWork.signal
     )

@@ -116,7 +116,7 @@ const toWireCommand = async (
   commandId: OutboxCommandId,
   stored: StoredOutboxCommand
 ): Promise<Result<OutboxCommand, TicketThreadMissing>> => {
-  if (stored.kind === "send_message") {
+  if (stored.kind === "send_message" || stored.kind === "ask_for_rating") {
     return Result.ok({ ...stored, commandId });
   }
 
