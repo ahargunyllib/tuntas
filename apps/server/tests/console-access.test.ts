@@ -180,6 +180,9 @@ const consoleCalls = (client: ServerClient) => ({
   "identityEndpoint.remove": async () => {
     await client.console.identityEndpoint.remove();
   },
+  "metrics.get": async () => {
+    await client.console.metrics.get({ days: 7 });
+  },
   "tickets.queue": async () => {
     await client.console.tickets.queue();
   },

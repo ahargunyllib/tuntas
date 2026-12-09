@@ -230,6 +230,9 @@ export const createFakeServer = ({
         get: os.console.conversations.get.handler(notImplemented),
         rateReply: os.console.conversations.rateReply.handler(notImplemented),
       },
+      metrics: {
+        get: os.console.metrics.get.handler(notImplemented),
+      },
       tickets: {
         queue: os.console.tickets.queue.handler(notImplemented),
         get: os.console.tickets.get.handler(notImplemented),

@@ -132,6 +132,13 @@ const escalate = async (
     summary
   );
 
+  await tx.insert(eventsTable).values({
+    businessId: conversation.businessId,
+    type: "ticket.opened",
+    subjectId: opened.id,
+    data: { reason: proposal === null ? "escalation" : "approval", urgency },
+  });
+
   if (proposal !== null) {
     const approval = await insertApproval(tx, {
       businessId: conversation.businessId,

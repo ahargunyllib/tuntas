@@ -30,6 +30,8 @@ import {
   removeMcpServer,
   syncMcpServer,
 } from "../mcp/service.ts";
+import { metricsPeriod } from "../metrics/policy.ts";
+import { computeMetrics } from "../metrics/service.ts";
 import { rateAiReply } from "../ratings/service.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { toToolView } from "../tools/policy.ts";
@@ -745,6 +747,19 @@ export const consoleRouter = {
         await removeIdentityEndpoint(context.db, context.business.id);
 
         context.log.set({ identityEndpoint: { removed: true } });
+      }),
+  },
+  metrics: {
+    get: consoleOs.metrics.get
+      .use(consoleBusiness)
+      .handler(async ({ context, input }) => {
+        context.log.set({ metrics: { days: input.days } });
+
+        return await computeMetrics(
+          context.db,
+          context.business.id,
+          metricsPeriod(input.days, new Date())
+        );
       }),
   },
   tickets: {

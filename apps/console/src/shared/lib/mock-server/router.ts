@@ -643,6 +643,9 @@ export const createMockRouter = () => {
           identityEndpoint = null;
         }),
       },
+      metrics: {
+        get: os.console.metrics.get.handler(notImplemented),
+      },
       tickets: {
         queue: os.console.tickets.queue.handler(() =>
           tickets

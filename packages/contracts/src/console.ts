@@ -364,6 +364,35 @@ const mcpToolRulesSchema = z.object({
 
 const consoleProcedure = oc.errors({ UNAUTHORIZED: { status: 401 } });
 
+export const METRICS_PERIOD_DAYS = [7, 30, 90] as const;
+
+const countSchema = z.int().nonnegative();
+
+const shareSchema = z.number().min(0).max(1).nullable();
+
+const metricsSchema = z.object({
+  period: z.object({ from: z.iso.datetime(), to: z.iso.datetime() }),
+  conversations: z.object({
+    aiAnswered: countSchema,
+    escalated: countSchema,
+    abandoned: countSchema,
+    aiAnsweredShare: shareSchema,
+  }),
+  tickets: z.object({
+    opened: countSchema,
+    reopened: countSchema,
+    medianMinutesToClaim: z.number().nonnegative().nullable(),
+  }),
+  approvals: z.object({ approved: countSchema, rejected: countSchema }),
+  customerRatings: z.object({
+    asked: countSchema,
+    answered: countSchema,
+    responseRate: shareSchema,
+    averageScore: z.number().min(1).max(5).nullable(),
+  }),
+  aiReplyRatings: z.object({ good: countSchema, bad: countSchema }),
+});
+
 export const consoleProcedures = {
   knowledge: {
     list: consoleProcedure.output(knowledgeSchema),
@@ -523,6 +552,17 @@ export const consoleProcedures = {
       .output(identityEndpointSchema),
     remove: consoleProcedure,
   },
+  metrics: {
+    get: consoleProcedure
+      .input(
+        z.object({
+          days: z
+            .union(METRICS_PERIOD_DAYS.map((days) => z.literal(days)))
+            .default(7),
+        })
+      )
+      .output(metricsSchema),
+  },
   tickets: {
     queue: consoleProcedure.output(z.array(queuedTicketSchema)),
     get: consoleProcedure
@@ -535,6 +575,10 @@ export const consoleProcedures = {
 export type AiReplyRating = z.infer<typeof aiReplyRatingSchema>;
 
 export type Knowledge = z.infer<typeof knowledgeSchema>;
+
+export type Metrics = z.infer<typeof metricsSchema>;
+
+export type MetricsPeriodDays = (typeof METRICS_PERIOD_DAYS)[number];
 
 export type KnowledgeDocumentSummary = z.infer<
   typeof knowledgeDocumentSummarySchema

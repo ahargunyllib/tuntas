@@ -90,7 +90,7 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Tool call**: One request an **Agent run** makes to a **Tool**, with its input, outcome, and result. The **Handoff summary** lists the Tool calls of the run that escalated.
 
-**Event**: An append-only record of something that happened, such as `conversation.escalated` or `ticket.claimed`. Metrics are computed from Events. _Avoid_: Log, wide event
+**Event**: An append-only record of something that happened, such as `ticket.opened` or `ticket.claimed`. Metrics, shown to a **Business admin** in the console for the last 7, 30, or 90 days (days in WIB), are computed from Events only. _Avoid_: Log, wide event
 
 ## Simulation
 
