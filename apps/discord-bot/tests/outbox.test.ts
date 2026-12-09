@@ -19,6 +19,7 @@ const RETRY_DELAY = { baseMs: 1, maxMs: 5 };
 
 interface DeliveryOptions {
   refusedStreams?: number;
+  keepsStreamOpen?: boolean;
   discord?: ReturnType<typeof createFakeQueueChannel>;
 }
 
@@ -26,12 +27,14 @@ const deliverAll = async (
   commands: OutboxCommand[],
   {
     refusedStreams = 0,
+    keepsStreamOpen = false,
     discord = createFakeQueueChannel(),
   }: DeliveryOptions = {}
 ) => {
   const server = createFakeServer({
     commands,
     refusedStreams,
+    keepsStreamOpen,
     timeline: discord.timeline,
   });
 
@@ -327,6 +330,14 @@ describe(runOutbox, () => {
 
     expect(server.streamsOpened()).toBe(3);
     expect(server.acks).toHaveLength(1);
+  });
+
+  it("stops on shutdown even when the server keeps the stream open", async () => {
+    const { server } = await deliverAll([openTicket("cmd_open")], {
+      keepsStreamOpen: true,
+    });
+
+    expect(server.streamsOpened()).toBe(1);
   });
 
   it("stops without retrying when the server refuses its connection key", async () => {

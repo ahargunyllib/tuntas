@@ -19,6 +19,8 @@ import {
 
 type AckOutcome = Parameters<ServerClient["outbox"]["ack"]>[0]["outcome"];
 
+type OutboxStream = Awaited<ReturnType<ServerClient["outbox"]["stream"]>>;
+
 export interface RetryDelay {
   baseMs: number;
   maxMs: number;
@@ -127,20 +129,50 @@ const deliverAndLog = async (command: OutboxCommand, queue: QueueChannel) => {
   return outcome;
 };
 
+const closeStreamOnShutdown = (stream: OutboxStream, signal: AbortSignal) => {
+  const close = () => {
+    void Result.tryPromise(async () => await stream.return());
+  };
+
+  const closing = new DisposableStack();
+
+  if (signal.aborted) {
+    close();
+  } else {
+    signal.addEventListener("abort", close, { once: true });
+    closing.defer(() => {
+      signal.removeEventListener("abort", close);
+    });
+  }
+
+  return closing;
+};
+
 const consumeCommands = async (
   server: ServerClient,
   queue: QueueChannel,
-  stream: AsyncIterable<OutboxCommand>
+  stream: OutboxStream,
+  signal: AbortSignal
 ) => {
+  using _closing = closeStreamOnShutdown(stream, signal);
   let delivered = 0;
 
-  for await (const command of stream) {
-    const outcome = await deliverAndLog(command, queue);
-    await server.outbox.ack(
-      { commandId: command.commandId, outcome },
-      { signal: AbortSignal.timeout(ACK_TIMEOUT_MS) }
-    );
-    delivered += 1;
+  const consumed = await Result.tryPromise({
+    try: async () => {
+      for await (const command of stream) {
+        const outcome = await deliverAndLog(command, queue);
+        await server.outbox.ack(
+          { commandId: command.commandId, outcome },
+          { signal: AbortSignal.timeout(ACK_TIMEOUT_MS) }
+        );
+        delivered += 1;
+      }
+    },
+    catch: (cause) => cause,
+  });
+
+  if (consumed.isErr() && !signal.aborted) {
+    throw consumed.error;
   }
 
   return delivered;
@@ -185,7 +217,7 @@ const runStreamSession = async ({ server, queue, signal }: OutboxOptions) => {
   log.set({ outbox: { connected: true } });
 
   const consumed = await Result.tryPromise({
-    try: async () => await consumeCommands(server, queue, opened.value),
+    try: async () => await consumeCommands(server, queue, opened.value, signal),
     catch: (cause) => cause,
   });
 
