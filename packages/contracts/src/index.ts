@@ -67,6 +67,7 @@ export type {
   QueuedTicket,
   Ticket,
   Tool,
+  ToolEdit,
   ToolInputSchema,
 } from "./console.ts";
 

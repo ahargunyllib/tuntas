@@ -515,6 +515,45 @@ export const createMockRouter = () => {
 
           return tool;
         }),
+        update: os.console.tools.update.handler(({ input, errors }) => {
+          const stored = tools.find((tool) => tool.toolId === input.toolId);
+
+          if (stored === undefined) {
+            throw errors.TOOL_NOT_FOUND();
+          }
+
+          if (
+            tools.some(
+              (tool) => tool.name === input.name && tool.toolId !== input.toolId
+            )
+          ) {
+            throw errors.TOOL_NAME_TAKEN();
+          }
+
+          if (!input.endpoint.startsWith("https://")) {
+            throw errors.TOOL_ENDPOINT_NOT_ALLOWED({
+              message: "A tool endpoint must use https",
+            });
+          }
+
+          const { secretHeaders, ...fields } = input;
+
+          const updated: Tool = {
+            ...stored,
+            ...fields,
+            credentialHeaderNames:
+              secretHeaders.action === "keep"
+                ? stored.credentialHeaderNames
+                : secretHeaders.secretHeaders.map(({ name }) => name),
+            offeredTo: offeredTo(input),
+          };
+
+          tools = tools.map((tool) =>
+            tool.toolId === input.toolId ? updated : tool
+          );
+
+          return updated;
+        }),
         delete: os.console.tools.delete.handler(({ input, errors }) => {
           if (!tools.some((tool) => tool.toolId === input.toolId)) {
             throw errors.TOOL_NOT_FOUND();

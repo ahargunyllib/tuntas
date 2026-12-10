@@ -317,6 +317,19 @@ const newToolSchema = z.object({
   secretHeaders: z.array(secretHeaderSchema).max(10).default([]),
 });
 
+const secretHeadersChangeSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("keep") }),
+  z.object({
+    action: z.literal("replace"),
+    secretHeaders: z.array(secretHeaderSchema).max(10),
+  }),
+]);
+
+const toolEditSchema = newToolSchema.omit({ secretHeaders: true }).extend({
+  toolId: toolIdSchema,
+  secretHeaders: secretHeadersChangeSchema,
+});
+
 const identityEndpointSchema = z.object({
   endpoint: z.url(),
   credentialHeaderNames: z.array(z.string()),
@@ -532,6 +545,15 @@ export const consoleProcedures = {
       })
       .input(newToolSchema)
       .output(toolSchema),
+    update: consoleProcedure
+      .errors({
+        TOOL_NOT_FOUND: { status: 404 },
+        TOOL_NAME_TAKEN: { status: 409 },
+        TOOL_ENDPOINT_NOT_ALLOWED: { status: 400 },
+        TOOL_CREDENTIALS_UNAVAILABLE: { status: 503 },
+      })
+      .input(toolEditSchema)
+      .output(toolSchema),
     delete: consoleProcedure
       .errors({ TOOL_NOT_FOUND: { status: 404 } })
       .input(z.object({ toolId: toolIdSchema })),
@@ -653,6 +675,8 @@ export type Tool = z.infer<typeof toolSchema>;
 export type ToolInputSchema = z.infer<typeof toolInputSchemaSchema>;
 
 export type NewTool = z.input<typeof newToolSchema>;
+
+export type ToolEdit = z.input<typeof toolEditSchema>;
 
 export type McpServer = z.infer<typeof mcpServerSchema>;
 

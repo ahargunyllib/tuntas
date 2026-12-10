@@ -5,9 +5,9 @@ import type {
   InsertToolCall,
   ToolId,
 } from "@tuntas/db";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 
-import type { Executor } from "../../shared/database.ts";
+import type { Executor, Transaction } from "../../shared/database.ts";
 
 export const findHttpTools = async (db: Executor, businessId: BusinessId) =>
   await db.query.toolsTable.findMany({
@@ -52,6 +52,78 @@ export const insertToolUnlessNameTaken = async (
     .insert(toolsTable)
     .values(values)
     .onConflictDoNothing({ target: [toolsTable.businessId, toolsTable.name] })
+    .returning();
+
+  return tool;
+};
+
+export const lockHttpTool = async (
+  tx: Transaction,
+  businessId: BusinessId,
+  toolId: ToolId
+) => {
+  const [tool] = await tx
+    .select()
+    .from(toolsTable)
+    .where(
+      and(
+        eq(toolsTable.businessId, businessId),
+        eq(toolsTable.id, toolId),
+        eq(toolsTable.source, "http")
+      )
+    )
+    .for("update");
+
+  return tool;
+};
+
+export const isToolNameTakenByAnother = async (
+  db: Executor,
+  businessId: BusinessId,
+  toolId: ToolId,
+  name: string
+) => {
+  const [other] = await db
+    .select({ id: toolsTable.id })
+    .from(toolsTable)
+    .where(
+      and(
+        eq(toolsTable.businessId, businessId),
+        eq(toolsTable.name, name),
+        ne(toolsTable.id, toolId)
+      )
+    )
+    .limit(1);
+
+  return other !== undefined;
+};
+
+export const updateHttpTool = async (
+  db: Executor,
+  businessId: BusinessId,
+  toolId: ToolId,
+  values: InsertTool
+) => {
+  const [tool] = await db
+    .update(toolsTable)
+    .set({
+      name: values.name,
+      description: values.description,
+      inputSchema: values.inputSchema,
+      endpoint: values.endpoint,
+      credentials: values.credentials,
+      credentialHeaderNames: values.credentialHeaderNames,
+      riskLevel: values.riskLevel,
+      requiresVerifiedIdentity: values.requiresVerifiedIdentity,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(toolsTable.businessId, businessId),
+        eq(toolsTable.id, toolId),
+        eq(toolsTable.source, "http")
+      )
+    )
     .returning();
 
   return tool;
