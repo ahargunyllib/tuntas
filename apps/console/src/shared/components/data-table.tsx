@@ -73,6 +73,7 @@ interface DataTableProps<TData extends RowData> {
     getFilter: (columnId: string) => string
   ) => ReactNode;
   pageSize?: number;
+  paginate?: boolean;
 }
 
 const DataTable = <TData extends RowData>({
@@ -81,6 +82,7 @@ const DataTable = <TData extends RowData>({
   empty = "No results.",
   toolbar,
   pageSize = 10,
+  paginate = true,
 }: DataTableProps<TData>) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -100,8 +102,11 @@ const DataTable = <TData extends RowData>({
     state: { sorting, columnFilters, pagination },
   });
 
-  const { rows } = table.getRowModel();
-  const showPagination = table.getPageCount() > 1;
+  const { rows } = paginate
+    ? table.getRowModel()
+    : table.getPrePaginatedRowModel();
+
+  const showPagination = paginate && table.getPageCount() > 1;
 
   return (
     <div className="flex flex-col gap-3">

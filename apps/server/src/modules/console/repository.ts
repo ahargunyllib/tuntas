@@ -13,9 +13,10 @@ import type {
   BusinessId,
   ConversationId,
   SelectBusiness,
+  SelectConversation,
   TicketId,
 } from "@tuntas/db";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Executor } from "../../shared/database.ts";
@@ -72,9 +73,28 @@ const before = (cursor: ConversationCursor | null) =>
     ? undefined
     : sql`(${conversationsTable.lastMessageAt}, ${conversationsTable.id}) < (${cursor.lastMessageAt}, ${cursor.conversationId})`;
 
+export interface ConversationFilter {
+  outcome: SelectConversation["outcome"];
+  customerName: string | null;
+}
+
+const LIKE_WILDCARD = /[\\%_]/gu;
+
+const containingLiterally = (text: string) =>
+  `%${text.replaceAll(LIKE_WILDCARD, (wildcard) => `\\${wildcard}`)}%`;
+
+const matching = ({ outcome, customerName }: ConversationFilter) =>
+  and(
+    outcome === null ? undefined : eq(conversationsTable.outcome, outcome),
+    customerName === null
+      ? undefined
+      : ilike(customersTable.displayName, containingLiterally(customerName))
+  );
+
 export const listConversationSummaries = async (
   db: Executor,
   businessId: BusinessId,
+  filter: ConversationFilter,
   cursor: ConversationCursor | null,
   limit: number
 ) =>
@@ -85,7 +105,13 @@ export const listConversationSummaries = async (
       customersTable,
       eq(customersTable.id, conversationsTable.customerId)
     )
-    .where(and(eq(conversationsTable.businessId, businessId), before(cursor)))
+    .where(
+      and(
+        eq(conversationsTable.businessId, businessId),
+        matching(filter),
+        before(cursor)
+      )
+    )
     .orderBy(
       desc(conversationsTable.lastMessageAt),
       desc(conversationsTable.id)

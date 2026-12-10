@@ -416,13 +416,20 @@ export const createMockRouter = () => {
       },
       conversations: {
         list: os.console.conversations.list.handler(({ input }) => {
-          const { cursor, pageSize } = input;
+          const { cursor, pageSize, outcome, customerName } = input;
+          const searched = customerName?.toLocaleLowerCase() ?? null;
 
           const remaining = conversations
             .map(({ messages: _messages, ...summary }) => summary)
             .toSorted(newestFirst)
             .filter(
-              (summary) => cursor === null || comesAfter(summary, cursor)
+              (summary) =>
+                (outcome === null || summary.outcome === outcome) &&
+                (searched === null ||
+                  summary.customerName
+                    .toLocaleLowerCase()
+                    .includes(searched)) &&
+                (cursor === null || comesAfter(summary, cursor))
             );
 
           const page = remaining.slice(0, pageSize);
