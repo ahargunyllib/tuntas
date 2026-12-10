@@ -10,11 +10,11 @@ export const formatWaiting = (minutes: number) => {
     return `${minutes} min`;
   }
 
-  if (minutes < 48 * 60) {
-    return `${Math.floor(minutes / 60)} h`;
+  if (minutes < 47.5 * 60) {
+    return `${Math.round(minutes / 60)} h`;
   }
 
-  return `${Math.floor(minutes / (24 * 60))} d`;
+  return `${Math.round(minutes / (24 * 60))} d`;
 };
 
 export const queueWaiting = (

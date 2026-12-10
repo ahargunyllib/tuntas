@@ -11,12 +11,12 @@ const minutesBefore = (minutes: number) =>
   new Date(now - minutes * 60_000).toISOString();
 
 describe(formatWaiting, () => {
-  it("shows minutes, then hours, then days", () => {
+  it("shows minutes, then rounded hours, then rounded days", () => {
     expect(formatWaiting(0)).toBe("0 min");
     expect(formatWaiting(46)).toBe("46 min");
-    expect(formatWaiting(60)).toBe("1 h");
-    expect(formatWaiting(47 * 60 + 59)).toBe("47 h");
-    expect(formatWaiting(48 * 60)).toBe("2 d");
+    expect(formatWaiting(118)).toBe("2 h");
+    expect(formatWaiting(47 * 60 + 29)).toBe("47 h");
+    expect(formatWaiting(47 * 60 + 30)).toBe("2 d");
   });
 });
 
