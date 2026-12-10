@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { BusinessAdminMenuContainer } from "@/features/sign-in/containers/business-admin-menu-container";
 import { signInStatusQuery } from "@/features/sign-in/utils/sign-in-status-query";
+import { ServerStatusContainer } from "@/features/system/containers/server-status-container";
 import { AppSidebar } from "@/shared/components/app-sidebar";
 import { ThemeToggle } from "@/shared/components/theme-toggle";
 import { Badge } from "@/shared/components/ui/badge";
@@ -20,6 +21,7 @@ const ConsoleLayout = () => (
         <SidebarTrigger className="-ml-1" />
         <div className="ml-auto flex items-center gap-3">
           {usesMockServer ? <Badge variant="outline">Mock data</Badge> : null}
+          <ServerStatusContainer />
           <ThemeToggle />
         </div>
       </header>

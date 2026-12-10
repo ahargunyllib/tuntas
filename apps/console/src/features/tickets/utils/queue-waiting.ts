@@ -1,5 +1,7 @@
 import type { QueuedTicket } from "@tuntas/contracts";
 
+import { isPastUnclaimedReminder } from "@/shared/lib/unclaimed-reminder";
+
 const MINUTE_MS = 60_000;
 
 const minutesInQueue = (queuedAt: string, now: number) =>
@@ -18,16 +20,11 @@ export const formatWaiting = (minutes: number) => {
 };
 
 export const queueWaiting = (
-  { status, queuedAt }: Pick<QueuedTicket, "status" | "queuedAt">,
+  ticket: Pick<QueuedTicket, "status" | "queuedAt">,
   unclaimedMinutes: number,
   now: number
-) => {
-  const unclaimed = status === "open";
-
-  return {
-    label: formatWaiting(minutesInQueue(queuedAt, now)),
-    unclaimed,
-    pastUnclaimedReminder:
-      unclaimed && now - Date.parse(queuedAt) > unclaimedMinutes * MINUTE_MS,
-  };
-};
+) => ({
+  label: formatWaiting(minutesInQueue(ticket.queuedAt, now)),
+  unclaimed: ticket.status === "open",
+  pastUnclaimedReminder: isPastUnclaimedReminder(ticket, unclaimedMinutes, now),
+});
