@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 
-import type { RegisterToolForm } from "../hooks/use-register-tool-form";
+import type { ToolForm } from "../hooks/use-tool-form";
 import { emptyInputField, TOOL_FIELD_TYPES } from "../utils/to-new-tool";
 
 const fieldTypes = TOOL_FIELD_TYPES.map((type) => ({
@@ -38,7 +38,7 @@ const InputFieldRow = ({
   index,
   onRemove,
 }: {
-  form: RegisterToolForm;
+  form: ToolForm;
   index: number;
   onRemove: () => void;
 }) => (
@@ -177,7 +177,7 @@ const InputFieldRow = ({
   </div>
 );
 
-export const InputFieldsEditor = ({ form }: { form: RegisterToolForm }) => (
+export const InputFieldsEditor = ({ form }: { form: ToolForm }) => (
   <form.Field mode="array" name="inputFields">
     {(fields) => (
       <FieldSet>
