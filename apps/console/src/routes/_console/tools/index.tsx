@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
 
-import { IdentityEndpointContainer } from "@/features/tools/containers/identity-endpoint-container";
 import { McpServersContainer } from "@/features/tools/containers/mcp-servers-container";
 import { ToolsContainer } from "@/features/tools/containers/tools-container";
 import { Button } from "@/shared/components/ui/button";
@@ -24,7 +23,6 @@ const ToolsPage = () => (
     </div>
     <ToolsContainer />
     <McpServersContainer />
-    <IdentityEndpointContainer />
   </>
 );
 

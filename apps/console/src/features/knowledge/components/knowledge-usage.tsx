@@ -10,7 +10,7 @@ export const KnowledgeUsage = ({
   const share = Math.min(characters / limit, 1);
 
   return (
-    <div className="flex max-w-md flex-col gap-1.5">
+    <div className="flex w-full flex-col gap-1.5 sm:w-64">
       <div
         aria-label="Knowledge used"
         aria-valuemax={limit}

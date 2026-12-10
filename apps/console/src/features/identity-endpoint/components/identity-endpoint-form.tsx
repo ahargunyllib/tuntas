@@ -171,7 +171,7 @@ export const IdentityEndpointForm = ({
       </form>
     </CardContent>
     <CardFooter className="justify-end gap-2">
-      <Button render={<Link to="/tools" />} variant="ghost">
+      <Button render={<Link to="/settings" />} variant="ghost">
         Cancel
       </Button>
       <Button disabled={isSaving} form={formId} type="submit">
