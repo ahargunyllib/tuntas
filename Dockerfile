@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # One build for every app, then one small image per app (ADR-002, ADR-013):
-#   docker build --target server .   (also discord-bot, telegram-bot, web)
+#   docker build --target server .   (also discord-bot, telegram-bot, mock-api, web)
 # Follows https://viteplus.dev/guide/docker.
 
 ARG VP_IMAGE=ghcr.io/voidzero-dev/vite-plus:1.9.0
@@ -33,6 +33,9 @@ RUN vp install --frozen-lockfile --prod --ignore-scripts --filter discord-bot
 FROM deps-base AS deps-telegram-bot
 RUN vp install --frozen-lockfile --prod --ignore-scripts --filter telegram-bot
 
+FROM deps-base AS deps-mock-api
+RUN vp install --frozen-lockfile --prod --ignore-scripts --filter mock-api
+
 # --- Node.js runtime: no vp, no package manager ---
 FROM debian:trixie-slim AS node
 COPY --from=build /tmp/node /usr/local/bin/node
@@ -63,6 +66,14 @@ COPY --from=deps-telegram-bot /app/node_modules ./node_modules
 COPY --from=deps-telegram-bot /app/apps/telegram-bot/node_modules ./apps/telegram-bot/node_modules
 COPY --from=build /app/apps/telegram-bot/dist ./apps/telegram-bot/dist
 WORKDIR /app/apps/telegram-bot
+CMD ["node", "--enable-source-maps", "dist/main.mjs"]
+
+FROM node AS mock-api
+COPY --from=deps-mock-api /app/node_modules ./node_modules
+COPY --from=deps-mock-api /app/apps/mock-api/node_modules ./apps/mock-api/node_modules
+COPY --from=build /app/apps/mock-api/dist ./apps/mock-api/dist
+WORKDIR /app/apps/mock-api
+EXPOSE 4010
 CMD ["node", "--enable-source-maps", "dist/main.mjs"]
 
 # --- Caddy: serves the console and proxies /rpc to the server ---

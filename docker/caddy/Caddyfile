@@ -20,6 +20,11 @@
 		reverse_proxy server:3000
 	}
 
+	# The Simulated Businesses' Mock API, so their Tools have a public address (ADR-022).
+	handle_path /mock-api/* {
+		reverse_proxy mock-api:4010
+	}
+
 	# The console: a single-page app, so unknown paths get index.html.
 	handle {
 		root * /srv

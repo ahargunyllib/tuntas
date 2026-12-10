@@ -97,6 +97,16 @@ services:
       server:
         condition: service_healthy
 
+  # The Simulated Businesses' Mock API, served by Caddy at /mock-api/ so Tools reach it
+  # at a public https address (ADR-022). Its data is fixed and lives in memory.
+  mock-api:
+    <<: *app
+    image: ghcr.io/ahargunyllib/tuntas-mock-api:${TUNTAS_TAG:-latest}
+    build: { context: ., target: mock-api }
+    environment:
+      SIMULATION_API_HOSTNAME: 0.0.0.0
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+
   postgres:
     restart: unless-stopped
     image: postgres:18-alpine

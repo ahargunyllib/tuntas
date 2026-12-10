@@ -34,9 +34,10 @@ A Vite+ monorepo with one app per process ([ADR-003](docs/adr/0003-one-app-per-p
 | `apps/server` | HTTP and RPC API (Hono, oRPC), the AI agent, tickets, scheduled jobs |
 | `apps/discord-bot` | Operator channel adapter |
 | `apps/telegram-bot` | Customer channel adapter |
+| `apps/mock-api` | The Simulated Businesses' Mock APIs, served over HTTP like a real Business's system |
 | `packages/contracts` | `@tuntas/contracts`, the RPC contract between the server and its clients |
 | `packages/db` | `@tuntas/db`, the PostgreSQL schema, migrations, and client (Drizzle) |
-| `packages/simulation` | `@tuntas/simulation`, the three Simulated Businesses, their Knowledge documents, Test scenarios, and Mock APIs |
+| `packages/simulation` | `@tuntas/simulation`, the three Simulated Businesses, their Knowledge documents, Test scenarios, and Mock API data |
 | `infra` | Ansible that provisions the production VPS ([ADR-013](docs/adr/0013-single-vps-with-ansible-and-compose.md)) |
 
 Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`) and Docker, then:
