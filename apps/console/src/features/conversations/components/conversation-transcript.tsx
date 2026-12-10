@@ -1,5 +1,6 @@
 import type { ConversationMessage } from "@tuntas/contracts";
 import { BookOpenIcon } from "lucide-react";
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/shared/components/relative-time";
@@ -62,9 +63,6 @@ const AgentRunSources = ({ agentRun }: { agentRun: AiMessage["agentRun"] }) => (
         </Badge>
       ))
     )}
-    {agentRun.decision === "escalate" ? (
-      <Badge variant="secondary">Escalated</Badge>
-    ) : null}
   </div>
 );
 
@@ -122,19 +120,25 @@ export const ConversationTranscript = ({
   messages,
   customerName,
   aiReplyActionsFor,
+  handoffMarkerFor,
 }: {
   messages: ConversationMessage[];
   customerName: string;
   aiReplyActionsFor: (message: AiMessage) => ReactNode;
+  handoffMarkerFor: (message: AiMessage) => ReactNode;
 }) => (
   <ol aria-label="Messages" className="flex max-w-4xl flex-col gap-5">
     {messages.map((message) => (
-      <TranscriptMessage
-        aiReplyActionsFor={aiReplyActionsFor}
-        customerName={customerName}
-        key={message.messageId}
-        message={message}
-      />
+      <Fragment key={message.messageId}>
+        <TranscriptMessage
+          aiReplyActionsFor={aiReplyActionsFor}
+          customerName={customerName}
+          message={message}
+        />
+        {message.author === "ai" && message.agentRun.decision === "escalate" ? (
+          <li>{handoffMarkerFor(message)}</li>
+        ) : null}
+      </Fragment>
     ))}
   </ol>
 );
