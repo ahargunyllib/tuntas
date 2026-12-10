@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { QaEntryInput } from "@tuntas/contracts";
 import type { ReactNode } from "react";
 
+import { CaseLayout } from "@/shared/components/case-layout";
 import {
   LoadError,
   LoadingState,
@@ -22,10 +23,14 @@ import { HandoffMarkerContainer } from "./handoff-marker-container";
 
 export const ConversationContainer = ({
   conversationId,
+  fromTicketNumber,
   qaEntryActionFor,
+  ticketPanelFor,
 }: {
   conversationId: string;
+  fromTicketNumber: string | null;
   qaEntryActionFor: (prefill: QaEntryInput) => ReactNode;
+  ticketPanelFor: (ticketNumber: string) => ReactNode;
 }) => {
   const conversation = useQuery(
     orpc.console.conversations.get.queryOptions({ input: { conversationId } })
@@ -54,28 +59,42 @@ export const ConversationContainer = ({
   const { ticketNumber, messages } = conversation.data;
   const ticketEscalationId = lastEscalationId(messages);
 
+  const panelTicketNumber = fromTicketNumber ?? ticketNumber;
+
   return (
-    <>
-      <ConversationHeader conversation={conversation.data} />
-      <ConversationTranscript
-        aiReplyActionsFor={(message) => (
-          <AiReplyRatingContainer
-            conversationId={conversationId}
-            message={message}
-            qaEntryActionFor={qaEntryActionFor}
-            question={questionBefore(messages, message.messageId)}
-          />
-        )}
-        customerName={conversation.data.customerName}
-        handoffMarkerFor={(message) =>
-          ticketNumber !== null && message.messageId === ticketEscalationId ? (
-            <HandoffMarkerContainer ticketNumber={ticketNumber} />
-          ) : (
-            <HandoffMarker category={null} ticketNumber={null} />
-          )
-        }
-        messages={messages}
-      />
-    </>
+    <CaseLayout
+      conversation={
+        <ConversationTranscript
+          aiReplyActionsFor={(message) => (
+            <AiReplyRatingContainer
+              conversationId={conversationId}
+              message={message}
+              qaEntryActionFor={qaEntryActionFor}
+              question={questionBefore(messages, message.messageId)}
+            />
+          )}
+          customerName={conversation.data.customerName}
+          handoffMarkerFor={(message) =>
+            ticketNumber !== null &&
+            message.messageId === ticketEscalationId ? (
+              <HandoffMarkerContainer ticketNumber={ticketNumber} />
+            ) : (
+              <HandoffMarker category={null} ticketNumber={null} />
+            )
+          }
+          messages={messages}
+        />
+      }
+      firstTab={fromTicketNumber === null ? "conversation" : "ticket"}
+      header={
+        <ConversationHeader
+          conversation={conversation.data}
+          fromTicketNumber={fromTicketNumber}
+        />
+      }
+      ticket={
+        panelTicketNumber === null ? null : ticketPanelFor(panelTicketNumber)
+      }
+    />
   );
 };

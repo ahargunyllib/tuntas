@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import type { ConversationSummary } from "@tuntas/contracts";
 
 import { RelativeTime } from "@/shared/components/relative-time";
-import { TicketLink } from "@/shared/components/ticket-link";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -18,22 +17,40 @@ const channelNames = { telegram: "Telegram" } as const;
 
 export const ConversationHeader = ({
   conversation,
+  fromTicketNumber,
 }: {
   conversation: ConversationSummary;
+  fromTicketNumber: string | null;
 }) => (
   <div className="flex flex-col gap-3">
     <Breadcrumb>
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink render={<Link to="/conversations" />}>
-            Conversations
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage>{conversation.customerName}</BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
+      {fromTicketNumber === null ? (
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link to="/conversations" />}>
+              Conversations
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{conversation.customerName}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      ) : (
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link to="/tickets" />}>
+              Tickets
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="font-mono">
+              {fromTicketNumber}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      )}
     </Breadcrumb>
     <h1 className="text-title">{conversation.customerName}</h1>
     <dl className="text-small text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -55,14 +72,6 @@ export const ConversationHeader = ({
           <RelativeTime value={conversation.startedAt} />
         </dd>
       </div>
-      {conversation.ticketNumber === null ? null : (
-        <div className="flex gap-1">
-          <dt>Ticket</dt>
-          <dd>
-            <TicketLink ticketNumber={conversation.ticketNumber} />
-          </dd>
-        </div>
-      )}
     </dl>
   </div>
 );

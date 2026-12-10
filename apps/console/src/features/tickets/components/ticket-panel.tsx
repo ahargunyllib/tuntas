@@ -6,14 +6,6 @@ import type { ReactNode } from "react";
 import { RelativeTime } from "@/shared/components/relative-time";
 import { Badge } from "@/shared/components/ui/badge";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/shared/components/ui/breadcrumb";
-import {
   Card,
   CardContent,
   CardHeader,
@@ -34,29 +26,14 @@ const SummarySection = ({
   children: ReactNode;
 }) => (
   <section className="flex flex-col gap-1.5">
-    <h2 className="font-semibold">{title}</h2>
+    <h3 className="font-semibold">{title}</h3>
     {children}
   </section>
 );
 
-export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
+export const TicketPanel = ({ ticket }: { ticket: Ticket }) => (
   <>
     <div className="flex flex-col gap-3">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link to="/tickets" />}>
-              Tickets
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="font-mono">
-              {ticket.ticketNumber}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-mono text-muted-foreground font-mono">
           {ticket.ticketNumber}
@@ -66,14 +43,10 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
           status={ticket.status}
         />
       </div>
-      <h1 className="text-title max-w-3xl text-balance">
+      <h2 className="text-heading text-balance">
         {ticket.handoffSummary.customerWants}
-      </h1>
+      </h2>
       <dl className="text-small text-muted-foreground flex flex-wrap gap-x-6 gap-y-2">
-        <div className="flex gap-1">
-          <dt>Customer</dt>
-          <dd className="text-foreground">{ticket.customerName}</dd>
-        </div>
         <div className="flex gap-1">
           <dt>Owner</dt>
           <dd className="text-foreground">
@@ -107,19 +80,12 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
           </div>
         )}
       </dl>
-      <Link
-        className="text-primary w-fit underline-offset-4 hover:underline"
-        params={{ id: ticket.conversationId }}
-        to="/conversations/$id"
-      >
-        View the conversation
-      </Link>
       <p className="text-small text-muted-foreground flex items-center gap-2">
         <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
         Read-only. Operators claim and answer tickets in Discord.
       </p>
     </div>
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle>Handoff summary</CardTitle>
       </CardHeader>
