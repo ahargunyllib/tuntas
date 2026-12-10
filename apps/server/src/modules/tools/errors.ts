@@ -30,3 +30,9 @@ export type RegisterToolError =
   | ToolNameTaken
   | ToolEndpointNotAllowed
   | ToolCredentialsUnavailable;
+
+export type EditToolError =
+  | ToolNotFound
+  | ToolNameTaken
+  | ToolEndpointNotAllowed
+  | ToolCredentialsUnavailable;

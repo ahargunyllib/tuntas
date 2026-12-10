@@ -35,7 +35,12 @@ import { computeMetrics } from "../metrics/service.ts";
 import { rateAiReply } from "../ratings/service.ts";
 import { signedInBusinessAdmin } from "../sign-in/middleware.ts";
 import { toToolView } from "../tools/policy.ts";
-import { listTools, registerTool, removeTool } from "../tools/service.ts";
+import {
+  editTool,
+  listTools,
+  registerTool,
+  removeTool,
+} from "../tools/service.ts";
 import { consoleBusiness } from "./business.ts";
 import {
   toConversationPage,
@@ -536,6 +541,43 @@ export const consoleRouter = {
         });
 
         return toToolView(registered.value);
+      }),
+    update: consoleOs.tools.update
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        const { toolId, ...edit } = input;
+
+        const edited = await editTool(
+          context.db,
+          context.tools,
+          context.business.id,
+          toolId,
+          edit
+        );
+
+        if (edited.isErr()) {
+          context.log.set({ tool: { id: toolId, refused: edited.error._tag } });
+
+          throw edited.error.match({
+            ToolNotFound: () => errors.TOOL_NOT_FOUND(),
+            ToolNameTaken: () => errors.TOOL_NAME_TAKEN(),
+            ToolEndpointNotAllowed: (error) =>
+              errors.TOOL_ENDPOINT_NOT_ALLOWED({ message: error.message }),
+            ToolCredentialsUnavailable: () =>
+              errors.TOOL_CREDENTIALS_UNAVAILABLE(),
+          });
+        }
+
+        context.log.set({
+          tool: {
+            id: edited.value.id,
+            riskLevel: edited.value.riskLevel,
+            secretHeaders: edited.value.credentialHeaderNames.length,
+            secretHeadersChange: edit.secretHeaders.action,
+          },
+        });
+
+        return toToolView(edited.value);
       }),
     delete: consoleOs.tools.delete
       .use(consoleBusiness)

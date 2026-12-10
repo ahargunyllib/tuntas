@@ -192,6 +192,7 @@ export const createFakeServer = ({
       tools: {
         list: os.console.tools.list.handler(notImplemented),
         create: os.console.tools.create.handler(notImplemented),
+        update: os.console.tools.update.handler(notImplemented),
         delete: os.console.tools.delete.handler(notImplemented),
       },
       mcpServers: {

@@ -3,6 +3,7 @@ import { createId } from "@tuntas/db";
 import type {
   AgentRunId,
   BusinessId,
+  DB,
   EncryptedCredentials,
   HandoffToolCall,
   InsertTool,
@@ -25,7 +26,11 @@ import {
   ToolNameTaken,
   ToolNotFound,
 } from "./errors.ts";
-import type { ToolEndpointNotAllowed, RegisterToolError } from "./errors.ts";
+import type {
+  EditToolError,
+  RegisterToolError,
+  ToolEndpointNotAllowed,
+} from "./errors.ts";
 import type { HttpToolResponse, ToolHttpClient } from "./http.ts";
 import { toolRequestHeaders } from "./http.ts";
 import {
@@ -49,6 +54,9 @@ import {
   findToolWithServer,
   insertToolCalls,
   insertToolUnlessNameTaken,
+  isToolNameTakenByAnother,
+  lockHttpTool,
+  updateHttpTool,
   upsertTool,
 } from "./repository.ts";
 
@@ -70,24 +78,24 @@ export interface NewTool {
 export const credentialBinding = (businessId: BusinessId, ownerId: string) =>
   `${businessId}/${ownerId}`;
 
-const toolValues = (
+type StoredCredentials = Pick<
+  InsertTool,
+  "credentials" | "credentialHeaderNames"
+>;
+
+const encryptCredentials = (
   access: ToolAccess,
   businessId: BusinessId,
   toolId: ToolId,
-  tool: NewTool
-): Result<InsertTool, ToolEndpointNotAllowed | ToolCredentialsUnavailable> => {
-  const endpoint = checkEndpoint(
-    tool.endpoint,
-    access.http.allowPrivateEndpoints
-  );
-
-  if (endpoint.isErr()) {
-    return Result.err(endpoint.error);
+  secretHeaders: SecretHeader[]
+): Result<StoredCredentials, ToolCredentialsUnavailable> => {
+  if (secretHeaders.length === 0) {
+    return Result.ok({ credentials: null, credentialHeaderNames: [] });
   }
 
   const cipher = access.credentials;
 
-  if (tool.secretHeaders.length > 0 && cipher === null) {
+  if (cipher === null) {
     return Result.err(
       new ToolCredentialsUnavailable({
         message:
@@ -97,23 +105,60 @@ const toolValues = (
   }
 
   return Result.ok({
+    credentials: cipher.encrypt(
+      secretHeaders,
+      credentialBinding(businessId, toolId)
+    ),
+    credentialHeaderNames: secretHeaders.map(({ name }) => name),
+  });
+};
+
+const toolValuesWith = (
+  access: ToolAccess,
+  businessId: BusinessId,
+  toolId: ToolId,
+  tool: Omit<NewTool, "secretHeaders">,
+  credentials: StoredCredentials
+): Result<InsertTool, ToolEndpointNotAllowed> => {
+  const endpoint = checkEndpoint(
+    tool.endpoint,
+    access.http.allowPrivateEndpoints
+  );
+
+  if (endpoint.isErr()) {
+    return Result.err(endpoint.error);
+  }
+
+  return Result.ok({
     id: toolId,
     businessId,
     name: tool.name,
     description: tool.description,
     inputSchema: tool.inputSchema,
     endpoint: endpoint.value.toString(),
-    credentials:
-      cipher === null || tool.secretHeaders.length === 0
-        ? null
-        : cipher.encrypt(
-            tool.secretHeaders,
-            credentialBinding(businessId, toolId)
-          ),
-    credentialHeaderNames: tool.secretHeaders.map(({ name }) => name),
+    credentials: credentials.credentials,
+    credentialHeaderNames: credentials.credentialHeaderNames,
     riskLevel: tool.riskLevel,
     requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
   });
+};
+
+const toolValues = (
+  access: ToolAccess,
+  businessId: BusinessId,
+  toolId: ToolId,
+  tool: NewTool
+): Result<InsertTool, ToolEndpointNotAllowed | ToolCredentialsUnavailable> => {
+  const credentials = encryptCredentials(
+    access,
+    businessId,
+    toolId,
+    tool.secretHeaders
+  );
+
+  return credentials.isErr()
+    ? Result.err(credentials.error)
+    : toolValuesWith(access, businessId, toolId, tool, credentials.value);
 };
 
 export const saveTool = async (
@@ -156,6 +201,86 @@ export const registerTool = async (
       )
     : Result.ok(inserted);
 };
+
+export type SecretHeadersChange =
+  | { action: "keep" }
+  | { action: "replace"; secretHeaders: SecretHeader[] };
+
+export interface ToolEdit extends Omit<NewTool, "secretHeaders"> {
+  secretHeaders: SecretHeadersChange;
+}
+
+const credentialsAfter = (
+  access: ToolAccess,
+  stored: SelectTool,
+  change: SecretHeadersChange
+): Result<StoredCredentials, ToolCredentialsUnavailable> =>
+  change.action === "keep"
+    ? Result.ok({
+        credentials: stored.credentials,
+        credentialHeaderNames: stored.credentialHeaderNames,
+      })
+    : encryptCredentials(
+        access,
+        stored.businessId,
+        stored.id,
+        change.secretHeaders
+      );
+
+export const editTool = async (
+  db: DB,
+  access: ToolAccess,
+  businessId: BusinessId,
+  toolId: ToolId,
+  edit: ToolEdit
+): Promise<Result<SelectTool, EditToolError>> =>
+  await db.transaction(async (tx) => {
+    const stored = await lockHttpTool(tx, businessId, toolId);
+
+    if (stored === undefined) {
+      return Result.err(
+        new ToolNotFound({
+          message: `No tool ${toolId} in Business ${businessId}`,
+        })
+      );
+    }
+
+    if (await isToolNameTakenByAnother(tx, businessId, toolId, edit.name)) {
+      return Result.err(
+        new ToolNameTaken({
+          message: `Business ${businessId} already has a tool named ${edit.name}`,
+        })
+      );
+    }
+
+    const credentials = credentialsAfter(access, stored, edit.secretHeaders);
+
+    if (credentials.isErr()) {
+      return Result.err(credentials.error);
+    }
+
+    const values = toolValuesWith(
+      access,
+      businessId,
+      toolId,
+      edit,
+      credentials.value
+    );
+
+    if (values.isErr()) {
+      return Result.err(values.error);
+    }
+
+    const updated = await updateHttpTool(tx, businessId, toolId, values.value);
+
+    return updated === undefined
+      ? Result.err(
+          new ToolNotFound({
+            message: `No tool ${toolId} in Business ${businessId}`,
+          })
+        )
+      : Result.ok(updated);
+  });
 
 export const removeTool = async (
   db: Executor,

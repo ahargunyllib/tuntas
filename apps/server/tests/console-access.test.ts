@@ -139,6 +139,17 @@ const consoleCalls = (client: ServerClient) => ({
       riskLevel: "read",
     });
   },
+  "tools.update": async () => {
+    await client.console.tools.update({
+      toolId: toolIdSchema.parse("tool_missing"),
+      name: "get_order_status",
+      description: "Looks up an order",
+      inputSchema: { type: "object", properties: {}, required: [] },
+      endpoint: "https://tools.example.com/orders",
+      riskLevel: "read",
+      secretHeaders: { action: "keep" },
+    });
+  },
   "tools.delete": async () => {
     await client.console.tools.delete({
       toolId: toolIdSchema.parse("tool_missing"),

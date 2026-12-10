@@ -1,4 +1,4 @@
-import { businessesTable, toolsTable } from "@tuntas/db";
+import { businessesTable, parseId, toolsTable } from "@tuntas/db";
 import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
 import { afterAll, describe, expect, it } from "vite-plus/test";
@@ -34,6 +34,15 @@ const createBusiness = async () => {
     .returning();
 
   return { business, client: await consoleClientFor(business.id) };
+};
+
+const storedTool = async (toolId: string) => {
+  const [tool] = await db
+    .select()
+    .from(toolsTable)
+    .where(eq(toolsTable.id, parseId("tool", toolId)));
+
+  return tool;
 };
 
 describe("the console's tools", () => {
@@ -120,6 +129,114 @@ describe("the console's tools", () => {
     await expect(client.console.tools.delete({ toolId })).rejects.toMatchObject(
       { code: "TOOL_NOT_FOUND" }
     );
+  });
+
+  it("edits a tool and keeps its secret headers", async () => {
+    const { client } = await createBusiness();
+
+    const { toolId } = await client.console.tools.create(ORDER_TOOL);
+    const before = await storedTool(toolId);
+
+    const edited = await client.console.tools.update({
+      ...ORDER_TOOL,
+      toolId,
+      description: "Looks up where an order is and when it arrives",
+      endpoint: "https://api.example.com/v2/orders",
+      riskLevel: "safe_write",
+      secretHeaders: { action: "keep" },
+    });
+
+    expect(edited).toMatchObject({
+      toolId,
+      description: "Looks up where an order is and when it arrives",
+      endpoint: "https://api.example.com/v2/orders",
+      riskLevel: "safe_write",
+      credentialHeaderNames: ["Authorization"],
+    });
+    await expect(client.console.tools.list()).resolves.toStrictEqual([edited]);
+
+    const after = await storedTool(toolId);
+
+    expect(after?.credentials).toStrictEqual(before?.credentials);
+  });
+
+  it("replaces a tool's secret headers", async () => {
+    const { client } = await createBusiness();
+
+    const { toolId } = await client.console.tools.create(ORDER_TOOL);
+    const before = await storedTool(toolId);
+
+    const replaced = await client.console.tools.update({
+      ...ORDER_TOOL,
+      toolId,
+      secretHeaders: {
+        action: "replace",
+        secretHeaders: [{ name: "X-Api-Key", value: "new-secret-456" }],
+      },
+    });
+
+    expect(replaced.credentialHeaderNames).toStrictEqual(["X-Api-Key"]);
+
+    const after = await storedTool(toolId);
+
+    expect(after?.credentials?.ciphertext).toBeTruthy();
+    expect(after?.credentials).not.toStrictEqual(before?.credentials);
+    expect(JSON.stringify(after)).not.toContain("new-secret-456");
+  });
+
+  it("removes a tool's secret headers", async () => {
+    const { client } = await createBusiness();
+
+    const { toolId } = await client.console.tools.create(ORDER_TOOL);
+
+    const removed = await client.console.tools.update({
+      ...ORDER_TOOL,
+      toolId,
+      secretHeaders: { action: "replace", secretHeaders: [] },
+    });
+
+    expect(removed.credentialHeaderNames).toStrictEqual([]);
+    await expect(storedTool(toolId)).resolves.toMatchObject({
+      credentials: null,
+    });
+  });
+
+  it("refuses to rename a tool to another tool's name", async () => {
+    const { client } = await createBusiness();
+
+    await client.console.tools.create(ORDER_TOOL);
+
+    const { toolId } = await client.console.tools.create({
+      ...ORDER_TOOL,
+      name: "refund_order",
+    });
+
+    await expect(
+      client.console.tools.update({
+        ...ORDER_TOOL,
+        toolId,
+        secretHeaders: { action: "keep" },
+      })
+    ).rejects.toMatchObject({ code: "TOOL_NAME_TAKEN" });
+  });
+
+  it("edits a tool only in its own Business", async () => {
+    const { client } = await createBusiness();
+    const other = await createBusiness();
+
+    const { toolId } = await client.console.tools.create(ORDER_TOOL);
+
+    await expect(
+      other.client.console.tools.update({
+        ...ORDER_TOOL,
+        toolId,
+        description: "Taken over",
+        secretHeaders: { action: "keep" },
+      })
+    ).rejects.toMatchObject({ code: "TOOL_NOT_FOUND" });
+    await expect(client.console.tools.list()).resolves.toMatchObject([
+      { description: ORDER_TOOL.description },
+    ]);
   });
 
   it.each([
