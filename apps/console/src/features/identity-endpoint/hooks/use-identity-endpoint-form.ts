@@ -104,7 +104,7 @@ export const useIdentityEndpointForm = (current: IdentityEndpoint | null) => {
           title: "Identity endpoint saved",
           description: "Customers can link their accounts from your site now.",
         });
-        await navigate({ to: "/tools" });
+        await navigate({ to: "/settings" });
       },
     })
   );

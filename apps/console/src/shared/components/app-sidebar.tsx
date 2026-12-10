@@ -4,6 +4,7 @@ import {
   ComponentIcon,
   HouseIcon,
   MessagesSquareIcon,
+  SettingsIcon,
   TicketIcon,
   WrenchIcon,
 } from "lucide-react";
@@ -27,34 +28,51 @@ import {
 interface NavItem {
   to:
     | "/"
+    | "/tickets"
+    | "/conversations"
     | "/knowledge"
     | "/tools"
-    | "/conversations"
-    | "/tickets"
+    | "/settings"
     | "/components";
   label: string;
   icon: LucideIcon;
 }
 
-const navGroups: { label: string; items: NavItem[] }[] = [
+interface NavGroup {
+  label: string | null;
+  items: NavItem[];
+}
+
+const developmentGroup: NavGroup = {
+  label: "Development",
+  items: [{ to: "/components", label: "Components", icon: ComponentIcon }],
+};
+
+const navGroups: NavGroup[] = [
   {
-    label: "Console",
+    label: null,
+    items: [{ to: "/", label: "Home", icon: HouseIcon }],
+  },
+  {
+    label: "Monitor",
     items: [
-      { to: "/", label: "Home", icon: HouseIcon },
-      { to: "/knowledge", label: "Knowledge", icon: BookOpenIcon },
-      { to: "/tools", label: "Tools", icon: WrenchIcon },
+      { to: "/tickets", label: "Tickets", icon: TicketIcon },
       {
         to: "/conversations",
         label: "Conversations",
         icon: MessagesSquareIcon,
       },
-      { to: "/tickets", label: "Tickets", icon: TicketIcon },
     ],
   },
   {
-    label: "Development",
-    items: [{ to: "/components", label: "Components", icon: ComponentIcon }],
+    label: "Set up the AI",
+    items: [
+      { to: "/knowledge", label: "Knowledge", icon: BookOpenIcon },
+      { to: "/tools", label: "Tools", icon: WrenchIcon },
+      { to: "/settings", label: "Settings", icon: SettingsIcon },
+    ],
   },
+  ...(import.meta.env.DEV ? [developmentGroup] : []),
 ];
 
 const isCurrent = (pathname: string, to: NavItem["to"]) =>
@@ -74,8 +92,10 @@ export const AppSidebar = ({ footer }: { footer: ReactNode }) => {
       </SidebarHeader>
       <SidebarContent>
         {navGroups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+          <SidebarGroup key={group.label ?? "home"}>
+            {group.label === null ? null : (
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            )}
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => (

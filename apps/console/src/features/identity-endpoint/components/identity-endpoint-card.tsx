@@ -101,7 +101,7 @@ export const IdentityEndpointCard = ({
       </CardDescription>
       <CardAction className="flex gap-1">
         <Button
-          render={<Link to="/tools/identity" />}
+          render={<Link to="/settings/identity" />}
           size="sm"
           variant="outline"
         >

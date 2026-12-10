@@ -19,6 +19,8 @@ import { Route as ConsoleKnowledgeIndexRouteImport } from './routes/_console/kno
 import { Route as ConsoleKnowledgeIdRouteImport } from './routes/_console/knowledge/$id'
 import { Route as ConsoleKnowledgeNewRouteImport } from './routes/_console/knowledge/new'
 import { Route as ConsoleKnowledgeOnboardingRouteImport } from './routes/_console/knowledge/onboarding'
+import { Route as ConsoleSettingsIndexRouteImport } from './routes/_console/settings/index'
+import { Route as ConsoleSettingsIdentityRouteImport } from './routes/_console/settings/identity'
 import { Route as ConsoleTicketsIndexRouteImport } from './routes/_console/tickets/index'
 import { Route as ConsoleTicketsNumberRouteImport } from './routes/_console/tickets/$number'
 import { Route as ConsoleToolsIndexRouteImport } from './routes/_console/tools/index'
@@ -77,6 +79,16 @@ const ConsoleKnowledgeOnboardingRoute =
     path: '/knowledge/onboarding',
     getParentRoute: () => ConsoleRoute,
   } as any)
+const ConsoleSettingsIndexRoute = ConsoleSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleSettingsIdentityRoute = ConsoleSettingsIdentityRouteImport.update({
+  id: '/settings/identity',
+  path: '/settings/identity',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleTicketsIndexRoute = ConsoleTicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
@@ -116,12 +128,14 @@ export interface FileRoutesByFullPath {
   '/knowledge/$id': typeof ConsoleKnowledgeIdRoute
   '/knowledge/new': typeof ConsoleKnowledgeNewRoute
   '/knowledge/onboarding': typeof ConsoleKnowledgeOnboardingRoute
+  '/settings/identity': typeof ConsoleSettingsIdentityRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
   '/tools/identity': typeof ConsoleToolsIdentityRoute
   '/tools/mcp': typeof ConsoleToolsMcpRoute
   '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations/': typeof ConsoleConversationsIndexRoute
   '/knowledge/': typeof ConsoleKnowledgeIndexRoute
+  '/settings/': typeof ConsoleSettingsIndexRoute
   '/tickets/': typeof ConsoleTicketsIndexRoute
   '/tools/': typeof ConsoleToolsIndexRoute
 }
@@ -133,12 +147,14 @@ export interface FileRoutesByTo {
   '/knowledge/$id': typeof ConsoleKnowledgeIdRoute
   '/knowledge/new': typeof ConsoleKnowledgeNewRoute
   '/knowledge/onboarding': typeof ConsoleKnowledgeOnboardingRoute
+  '/settings/identity': typeof ConsoleSettingsIdentityRoute
   '/tickets/$number': typeof ConsoleTicketsNumberRoute
   '/tools/identity': typeof ConsoleToolsIdentityRoute
   '/tools/mcp': typeof ConsoleToolsMcpRoute
   '/tools/new': typeof ConsoleToolsNewRoute
   '/conversations': typeof ConsoleConversationsIndexRoute
   '/knowledge': typeof ConsoleKnowledgeIndexRoute
+  '/settings': typeof ConsoleSettingsIndexRoute
   '/tickets': typeof ConsoleTicketsIndexRoute
   '/tools': typeof ConsoleToolsIndexRoute
 }
@@ -152,12 +168,14 @@ export interface FileRoutesById {
   '/_console/knowledge/$id': typeof ConsoleKnowledgeIdRoute
   '/_console/knowledge/new': typeof ConsoleKnowledgeNewRoute
   '/_console/knowledge/onboarding': typeof ConsoleKnowledgeOnboardingRoute
+  '/_console/settings/identity': typeof ConsoleSettingsIdentityRoute
   '/_console/tickets/$number': typeof ConsoleTicketsNumberRoute
   '/_console/tools/identity': typeof ConsoleToolsIdentityRoute
   '/_console/tools/mcp': typeof ConsoleToolsMcpRoute
   '/_console/tools/new': typeof ConsoleToolsNewRoute
   '/_console/conversations/': typeof ConsoleConversationsIndexRoute
   '/_console/knowledge/': typeof ConsoleKnowledgeIndexRoute
+  '/_console/settings/': typeof ConsoleSettingsIndexRoute
   '/_console/tickets/': typeof ConsoleTicketsIndexRoute
   '/_console/tools/': typeof ConsoleToolsIndexRoute
 }
@@ -171,12 +189,14 @@ export interface FileRouteTypes {
     | '/knowledge/$id'
     | '/knowledge/new'
     | '/knowledge/onboarding'
+    | '/settings/identity'
     | '/tickets/$number'
     | '/tools/identity'
     | '/tools/mcp'
     | '/tools/new'
     | '/conversations/'
     | '/knowledge/'
+    | '/settings/'
     | '/tickets/'
     | '/tools/'
   fileRoutesByTo: FileRoutesByTo
@@ -188,12 +208,14 @@ export interface FileRouteTypes {
     | '/knowledge/$id'
     | '/knowledge/new'
     | '/knowledge/onboarding'
+    | '/settings/identity'
     | '/tickets/$number'
     | '/tools/identity'
     | '/tools/mcp'
     | '/tools/new'
     | '/conversations'
     | '/knowledge'
+    | '/settings'
     | '/tickets'
     | '/tools'
   id:
@@ -206,12 +228,14 @@ export interface FileRouteTypes {
     | '/_console/knowledge/$id'
     | '/_console/knowledge/new'
     | '/_console/knowledge/onboarding'
+    | '/_console/settings/identity'
     | '/_console/tickets/$number'
     | '/_console/tools/identity'
     | '/_console/tools/mcp'
     | '/_console/tools/new'
     | '/_console/conversations/'
     | '/_console/knowledge/'
+    | '/_console/settings/'
     | '/_console/tickets/'
     | '/_console/tools/'
   fileRoutesById: FileRoutesById
@@ -293,6 +317,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleKnowledgeOnboardingRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/settings/': {
+      id: '/_console/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof ConsoleSettingsIndexRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/settings/identity': {
+      id: '/_console/settings/identity'
+      path: '/settings/identity'
+      fullPath: '/settings/identity'
+      preLoaderRoute: typeof ConsoleSettingsIdentityRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/tickets/': {
       id: '/_console/tickets/'
       path: '/tickets'
@@ -345,12 +383,14 @@ interface ConsoleRouteChildren {
   ConsoleKnowledgeIdRoute: typeof ConsoleKnowledgeIdRoute
   ConsoleKnowledgeNewRoute: typeof ConsoleKnowledgeNewRoute
   ConsoleKnowledgeOnboardingRoute: typeof ConsoleKnowledgeOnboardingRoute
+  ConsoleSettingsIdentityRoute: typeof ConsoleSettingsIdentityRoute
   ConsoleTicketsNumberRoute: typeof ConsoleTicketsNumberRoute
   ConsoleToolsIdentityRoute: typeof ConsoleToolsIdentityRoute
   ConsoleToolsMcpRoute: typeof ConsoleToolsMcpRoute
   ConsoleToolsNewRoute: typeof ConsoleToolsNewRoute
   ConsoleConversationsIndexRoute: typeof ConsoleConversationsIndexRoute
   ConsoleKnowledgeIndexRoute: typeof ConsoleKnowledgeIndexRoute
+  ConsoleSettingsIndexRoute: typeof ConsoleSettingsIndexRoute
   ConsoleTicketsIndexRoute: typeof ConsoleTicketsIndexRoute
   ConsoleToolsIndexRoute: typeof ConsoleToolsIndexRoute
 }
@@ -362,12 +402,14 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleKnowledgeIdRoute: ConsoleKnowledgeIdRoute,
   ConsoleKnowledgeNewRoute: ConsoleKnowledgeNewRoute,
   ConsoleKnowledgeOnboardingRoute: ConsoleKnowledgeOnboardingRoute,
+  ConsoleSettingsIdentityRoute: ConsoleSettingsIdentityRoute,
   ConsoleTicketsNumberRoute: ConsoleTicketsNumberRoute,
   ConsoleToolsIdentityRoute: ConsoleToolsIdentityRoute,
   ConsoleToolsMcpRoute: ConsoleToolsMcpRoute,
   ConsoleToolsNewRoute: ConsoleToolsNewRoute,
   ConsoleConversationsIndexRoute: ConsoleConversationsIndexRoute,
   ConsoleKnowledgeIndexRoute: ConsoleKnowledgeIndexRoute,
+  ConsoleSettingsIndexRoute: ConsoleSettingsIndexRoute,
   ConsoleTicketsIndexRoute: ConsoleTicketsIndexRoute,
   ConsoleToolsIndexRoute: ConsoleToolsIndexRoute,
 }

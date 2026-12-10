@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LoadError, LoadingState } from "@/shared/components/query-state";
 import { orpc } from "@/shared/lib/orpc";
 
+import { KnowledgeDocumentsSection } from "../components/knowledge-documents-section";
 import { KnowledgeDocumentsTable } from "../components/knowledge-documents-table";
 import { KnowledgeUsage } from "../components/knowledge-usage";
 import { useRemoveKnowledgeDocument } from "../hooks/use-remove-knowledge-document";
@@ -21,17 +22,20 @@ export const KnowledgeDocumentsContainer = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <KnowledgeUsage
-        characters={knowledge.data.characters}
-        limit={knowledge.data.limit}
-      />
+    <KnowledgeDocumentsSection
+      usage={
+        <KnowledgeUsage
+          characters={knowledge.data.characters}
+          limit={knowledge.data.limit}
+        />
+      }
+    >
       <KnowledgeDocumentsTable
         documents={knowledge.data.documents}
         onRemove={removeDocument}
         removingId={removingId}
         warningCounts={warningCounts(knowledge.data.warnings)}
       />
-    </div>
+    </KnowledgeDocumentsSection>
   );
 };
