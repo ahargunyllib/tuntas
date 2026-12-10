@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ConversationContainer } from "@/features/conversations/containers/conversation-container";
-import { QaEntryDialogContainer } from "@/features/knowledge/containers/qa-entry-dialog-container";
-import { Button } from "@/shared/components/ui/button";
+import { TurnIntoQaEntryContainer } from "@/features/knowledge/containers/turn-into-qa-entry-container";
+import { TicketPanelContainer } from "@/features/tickets/containers/ticket-panel-container";
 
 const ConversationPage = () => {
   const { id } = Route.useParams();
@@ -10,16 +10,12 @@ const ConversationPage = () => {
   return (
     <ConversationContainer
       conversationId={id}
+      fromTicketNumber={null}
       qaEntryActionFor={(prefill) => (
-        <QaEntryDialogContainer
-          entry={null}
-          prefill={prefill}
-          trigger={
-            <Button size="sm" variant="outline">
-              Turn into Q&A entry
-            </Button>
-          }
-        />
+        <TurnIntoQaEntryContainer prefill={prefill} />
+      )}
+      ticketPanelFor={(ticketNumber) => (
+        <TicketPanelContainer ticketNumber={ticketNumber} />
       )}
     />
   );

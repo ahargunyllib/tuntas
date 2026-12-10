@@ -1,6 +1,8 @@
 import { isDefinedError, ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { Ticket } from "@tuntas/contracts";
+import type { ReactElement } from "react";
 
 import {
   LoadError,
@@ -10,9 +12,13 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { orpc } from "@/shared/lib/orpc";
 
-import { TicketDetails } from "../components/ticket-details";
-
-export const TicketContainer = ({ ticketNumber }: { ticketNumber: string }) => {
+export const TicketContainer = ({
+  ticketNumber,
+  caseFor,
+}: {
+  ticketNumber: string;
+  caseFor: (ticket: Ticket) => ReactElement;
+}) => {
   const ticket = useQuery(
     orpc.console.tickets.get.queryOptions({ input: { ticketNumber } })
   );
@@ -42,5 +48,5 @@ export const TicketContainer = ({ ticketNumber }: { ticketNumber: string }) => {
     );
   }
 
-  return <TicketDetails ticket={ticket.data} />;
+  return caseFor(ticket.data);
 };

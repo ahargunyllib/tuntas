@@ -17,7 +17,7 @@ export const InternalNotes = ({ notes }: { notes: InternalNote[] }) =>
       No internal notes
     </p>
   ) : (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <LockIcon aria-hidden className="size-4" />
