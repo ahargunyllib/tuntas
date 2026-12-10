@@ -2,13 +2,17 @@ import type { QueuedTicket } from "@tuntas/contracts";
 
 import { DataTable } from "@/shared/components/data-table";
 import type { DataTableColumnDef } from "@/shared/components/data-table";
-import { RelativeTime } from "@/shared/components/relative-time";
 import { TicketLink } from "@/shared/components/ticket-link";
 
+import { queueWaiting } from "../utils/queue-waiting";
+import { EscalationWhy } from "./escalation-why";
+import { QueueWaitingTime } from "./queue-waiting-time";
 import { TicketStatusBadge } from "./ticket-status-badge";
 import { UrgencyLabel } from "./urgency-label";
 
-const columns: DataTableColumnDef<QueuedTicket>[] = [
+type QueueRow = QueuedTicket & { waiting: ReturnType<typeof queueWaiting> };
+
+const columns: DataTableColumnDef<QueueRow>[] = [
   {
     accessorKey: "status",
     header: "Status",
@@ -24,6 +28,16 @@ const columns: DataTableColumnDef<QueuedTicket>[] = [
     header: "Ticket",
     cell: ({ row }) => <TicketLink ticketNumber={row.original.ticketNumber} />,
   },
+  {
+    id: "why",
+    header: "Why",
+    cell: ({ row }) => (
+      <EscalationWhy
+        approvalPending={row.original.approvalPending}
+        escalationCategory={row.original.escalationCategory}
+      />
+    ),
+  },
   { accessorKey: "customerName", header: "Customer" },
   {
     accessorKey: "urgency",
@@ -31,20 +45,32 @@ const columns: DataTableColumnDef<QueuedTicket>[] = [
     cell: ({ row }) => <UrgencyLabel urgency={row.original.urgency} />,
   },
   {
-    accessorKey: "openedAt",
-    header: "Opened",
+    accessorKey: "queuedAt",
+    header: "Waiting",
     cell: ({ row }) => (
-      <span className="text-muted-foreground">
-        <RelativeTime value={row.original.openedAt} />
-      </span>
+      <QueueWaitingTime
+        queuedAt={row.original.queuedAt}
+        waiting={row.original.waiting}
+      />
     ),
   },
 ];
 
-export const TicketQueueTable = ({ tickets }: { tickets: QueuedTicket[] }) => (
+export const TicketQueueTable = ({
+  tickets,
+  unclaimedMinutes,
+  now,
+}: {
+  tickets: QueuedTicket[];
+  unclaimedMinutes: number;
+  now: number;
+}) => (
   <DataTable
     columns={columns}
-    data={tickets}
+    data={tickets.map((ticket) => ({
+      ...ticket,
+      waiting: queueWaiting(ticket, unclaimedMinutes, now),
+    }))}
     empty="The queue is empty. No ticket needs a person right now."
     pageSize={50}
   />

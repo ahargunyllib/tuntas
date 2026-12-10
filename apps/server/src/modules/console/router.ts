@@ -776,7 +776,10 @@ export const consoleRouter = {
 
         context.log.set({ tickets: { count: tickets.length } });
 
-        return tickets.map(toQueuedTicket);
+        return {
+          tickets: tickets.map(toQueuedTicket),
+          unclaimedMinutes: context.business.ticketUnclaimedMinutes,
+        };
       }),
     get: consoleOs.tickets.get
       .use(consoleBusiness)

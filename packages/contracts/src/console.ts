@@ -207,14 +207,30 @@ const conversationSchema = conversationSummarySchema.extend({
   messages: z.array(conversationMessageSchema),
 });
 
+const escalationCategorySchema = z.enum([
+  "missing_knowledge",
+  "needs_action",
+  "asked_for_person",
+  "suspicious_request",
+  "ai_unavailable",
+]);
+
 const queuedTicketSchema = z.object({
   ticketNumber: ticketNumberSchema,
   status: ticketStatusSchema,
   urgency: ticketUrgencySchema,
   ownerName: z.string().min(1).nullable(),
   customerName: z.string().min(1),
+  escalationCategory: escalationCategorySchema.nullable(),
+  approvalPending: z.boolean(),
   openedAt: z.iso.datetime(),
+  queuedAt: z.iso.datetime(),
   conversationId: conversationIdSchema,
+});
+
+const queueSchema = z.object({
+  tickets: z.array(queuedTicketSchema),
+  unclaimedMinutes: z.int().positive(),
 });
 
 const internalNoteSchema = z.object({
@@ -224,17 +240,8 @@ const internalNoteSchema = z.object({
   writtenAt: z.iso.datetime(),
 });
 
-const escalationCategorySchema = z.enum([
-  "missing_knowledge",
-  "needs_action",
-  "asked_for_person",
-  "suspicious_request",
-  "ai_unavailable",
-]);
-
 const ticketSchema = queuedTicketSchema.extend({
   previousTicketNumber: ticketNumberSchema.nullable(),
-  escalationCategory: escalationCategorySchema.nullable(),
   handoffSummary: handoffSummarySchema,
   internalNotes: z.array(internalNoteSchema),
 });
@@ -581,7 +588,7 @@ export const consoleProcedures = {
       .output(metricsSchema),
   },
   tickets: {
-    queue: consoleProcedure.output(z.array(queuedTicketSchema)),
+    queue: consoleProcedure.output(queueSchema),
     get: consoleProcedure
       .errors({ TICKET_NOT_FOUND: { status: 404 } })
       .input(z.object({ ticketNumber: ticketNumberSchema }))
