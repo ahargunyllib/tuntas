@@ -34,6 +34,8 @@ import {
 
 const KNOWLEDGE_LIMIT = 100_000;
 
+const UNCLAIMED_MINUTES = 30;
+
 const urgencyOrder = { high: 0, normal: 1, low: 2 } as const;
 
 const isQueued = (ticket: Ticket) =>
@@ -657,20 +659,20 @@ export const createMockRouter = () => {
         ),
       },
       tickets: {
-        queue: os.console.tickets.queue.handler(() =>
-          tickets
+        queue: os.console.tickets.queue.handler(() => ({
+          tickets: tickets
             .filter(isQueued)
             .toSorted(byQueueOrder)
             .map(
               ({
                 handoffSummary: _handoffSummary,
-                escalationCategory: _escalationCategory,
                 internalNotes: _internalNotes,
                 previousTicketNumber: _previousTicketNumber,
                 ...ticket
               }) => ticket
-            )
-        ),
+            ),
+          unclaimedMinutes: UNCLAIMED_MINUTES,
+        })),
         get: os.console.tickets.get.handler(({ input, errors }) => {
           const found = tickets.find(
             (candidate) => candidate.ticketNumber === input.ticketNumber

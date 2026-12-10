@@ -73,17 +73,41 @@ describe(createMockRouter, () => {
   it("puts Open and In progress tickets in the queue, by urgency then oldest first", async () => {
     const queue = await createClient().console.tickets.queue();
 
+    expect(queue.unclaimedMinutes).toBe(30);
     expect(
-      queue.map(({ ticketNumber, status, urgency }) => ({
-        ticketNumber,
-        status,
-        urgency,
-      }))
+      queue.tickets.map(
+        ({ ticketNumber, status, urgency, approvalPending }) => ({
+          ticketNumber,
+          status,
+          urgency,
+          approvalPending,
+        })
+      )
     ).toStrictEqual([
-      { ticketNumber: "TCK-1004", status: "open", urgency: "high" },
-      { ticketNumber: "TCK-1003", status: "in_progress", urgency: "normal" },
-      { ticketNumber: "TCK-1005", status: "open", urgency: "normal" },
-      { ticketNumber: "TCK-1006", status: "open", urgency: "low" },
+      {
+        ticketNumber: "TCK-1004",
+        status: "open",
+        urgency: "high",
+        approvalPending: false,
+      },
+      {
+        ticketNumber: "TCK-1003",
+        status: "in_progress",
+        urgency: "normal",
+        approvalPending: false,
+      },
+      {
+        ticketNumber: "TCK-1005",
+        status: "open",
+        urgency: "normal",
+        approvalPending: true,
+      },
+      {
+        ticketNumber: "TCK-1006",
+        status: "open",
+        urgency: "low",
+        approvalPending: false,
+      },
     ]);
   });
 

@@ -295,6 +295,9 @@ describe("console access", () => {
 
     const client = await consoleClientFor(business.id);
 
-    await expect(client.console.tickets.queue()).resolves.toStrictEqual([]);
+    await expect(client.console.tickets.queue()).resolves.toStrictEqual({
+      tickets: [],
+      unclaimedMinutes: 30,
+    });
   });
 });

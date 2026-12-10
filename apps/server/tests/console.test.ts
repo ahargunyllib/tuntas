@@ -1,5 +1,6 @@
 import {
   agentRunsTable,
+  approvalsTable,
   businessesTable,
   conversationsTable,
   customersTable,
@@ -18,6 +19,7 @@ import type {
   OperatorId,
   SelectConversation,
   SelectMessage,
+  SelectTicket,
 } from "@tuntas/db";
 import { eq } from "drizzle-orm";
 import { initLogger } from "evlog";
@@ -49,10 +51,10 @@ const HANDOFF = {
   toolCalls: [],
 };
 
-const createBusiness = async () => {
+const createBusiness = async (ticketUnclaimedMinutes?: number) => {
   const [business] = await db
     .insert(businessesTable)
-    .values({ name: "Toko Contoh" })
+    .values({ name: "Toko Contoh", ticketUnclaimedMinutes })
     .returning();
 
   return { business, client: await consoleClientFor(business.id) };
@@ -139,6 +141,31 @@ const addTicket = async (
     .returning();
 
   return created;
+};
+
+const addApproval = async (
+  ticket: Pick<SelectTicket, "id" | "businessId" | "conversationId">,
+  status: "pending" | "approved" | "rejected"
+) => {
+  const [run] = await db
+    .insert(agentRunsTable)
+    .values({
+      businessId: ticket.businessId,
+      conversationId: ticket.conversationId,
+      answeredThrough: minute(0),
+      status: "succeeded",
+      decision: "escalate",
+    })
+    .returning();
+
+  await db.insert(approvalsTable).values({
+    businessId: ticket.businessId,
+    ticketId: ticket.id,
+    agentRunId: run.id,
+    toolName: "refund_order",
+    input: { orderNumber: "KN-20431" },
+    status,
+  });
 };
 
 const sent = (message: SelectMessage) => ({
@@ -490,7 +517,9 @@ describe("console", () => {
     const queue = await client.console.tickets.queue();
 
     expect(
-      queue.map(({ openedAt: _openedAt, ...ticket }) => ticket)
+      queue.tickets.map(
+        ({ openedAt: _openedAt, queuedAt: _queuedAt, ...ticket }) => ticket
+      )
     ).toStrictEqual(
       [
         { ticketNumber: "TCK-1002", urgency: "high" },
@@ -502,10 +531,62 @@ describe("console", () => {
         urgency: "normal",
         ownerName: null,
         customerName: "Rina",
+        escalationCategory: null,
+        approvalPending: false,
         conversationId: conversation.id,
         ...ticket,
       }))
     );
+  });
+
+  it("shows why each queued Ticket escalated, whether its Approval is pending, and when it entered the Queue", async () => {
+    const { business, client } = await createBusiness(45);
+    const conversation = await createConversation(business.id, "Rina", 0);
+
+    const pending = await addTicket(conversation, {
+      number: 1001,
+      escalationCategory: "needs_action",
+      createdAt: minute(1),
+    });
+
+    const decided = await addTicket(conversation, {
+      number: 1002,
+      escalationCategory: "missing_knowledge",
+      createdAt: minute(2),
+    });
+
+    const released = await addTicket(conversation, {
+      number: 1003,
+      createdAt: minute(3),
+      queuedAt: minute(40),
+    });
+
+    await addApproval(pending, "pending");
+    await addApproval(decided, "rejected");
+
+    const queue = await client.console.tickets.queue();
+
+    expect(queue.unclaimedMinutes).toBe(45);
+    expect(queue.tickets).toMatchObject([
+      {
+        ticketNumber: "TCK-1001",
+        escalationCategory: "needs_action",
+        approvalPending: true,
+        queuedAt: pending.queuedAt.toISOString(),
+      },
+      {
+        ticketNumber: "TCK-1002",
+        escalationCategory: "missing_knowledge",
+        approvalPending: false,
+      },
+      {
+        ticketNumber: "TCK-1003",
+        escalationCategory: null,
+        approvalPending: false,
+        openedAt: released.createdAt.toISOString(),
+        queuedAt: minute(40).toISOString(),
+      },
+    ]);
   });
 
   it("shows a Ticket with its Handoff summary by Ticket number, only within the Business", async () => {
@@ -528,10 +609,12 @@ describe("console", () => {
       urgency: "high",
       ownerName: null,
       customerName: "Rina",
+      escalationCategory: "missing_knowledge",
+      approvalPending: false,
       openedAt: ticket.createdAt.toISOString(),
+      queuedAt: ticket.queuedAt.toISOString(),
       conversationId: conversation.id,
       previousTicketNumber: null,
-      escalationCategory: "missing_knowledge",
       handoffSummary: HANDOFF,
       internalNotes: [],
     });
@@ -566,10 +649,10 @@ describe("console", () => {
       client.console.tickets.get({ ticketNumber: "TCK-1002" })
     ).resolves.toMatchObject({ previousTicketNumber: "TCK-1001" });
 
-    const queue = await client.console.tickets.queue();
+    const { tickets } = await client.console.tickets.queue();
 
-    expect(queue).toHaveLength(1);
-    expect(queue[0]).not.toHaveProperty("previousTicketNumber");
+    expect(tickets).toHaveLength(1);
+    expect(tickets[0]).not.toHaveProperty("previousTicketNumber");
   });
 
   it("shows a Ticket's Internal notes oldest first, with each author's name", async () => {

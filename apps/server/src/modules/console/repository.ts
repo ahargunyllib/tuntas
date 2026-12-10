@@ -1,6 +1,7 @@
 import {
   agentRunsTable,
   aiReplyRatingsTable,
+  approvalsTable,
   businessesTable,
   conversationsTable,
   customersTable,
@@ -16,7 +17,7 @@ import type {
   SelectConversation,
   TicketId,
 } from "@tuntas/db";
-import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, ilike, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Executor } from "../../shared/database.ts";
@@ -175,25 +176,33 @@ const urgencyRank = sql`case ${ticketsTable.urgency}
   else 2
 end`;
 
-const ticketColumns = {
-  ticketId: ticketsTable.id,
-  number: ticketsTable.number,
-  status: ticketsTable.status,
-  urgency: ticketsTable.urgency,
-  ownerName: operatorsTable.displayName,
-  customerName: customersTable.displayName,
-  openedAt: ticketsTable.createdAt,
-  conversationId: ticketsTable.conversationId,
-};
-
 const previousTickets = alias(ticketsTable, "previous_tickets");
 
 const selectTickets = (db: Executor) =>
   db
     .select({
-      ...ticketColumns,
-      handoffSummary: ticketsTable.handoffSummary,
+      ticketId: ticketsTable.id,
+      number: ticketsTable.number,
+      status: ticketsTable.status,
+      urgency: ticketsTable.urgency,
+      ownerName: operatorsTable.displayName,
+      customerName: customersTable.displayName,
       escalationCategory: ticketsTable.escalationCategory,
+      approvalPending: exists(
+        db
+          .select({ id: approvalsTable.id })
+          .from(approvalsTable)
+          .where(
+            and(
+              eq(approvalsTable.ticketId, ticketsTable.id),
+              eq(approvalsTable.status, "pending")
+            )
+          )
+      ).mapWith(Boolean),
+      openedAt: ticketsTable.createdAt,
+      queuedAt: ticketsTable.queuedAt,
+      conversationId: ticketsTable.conversationId,
+      handoffSummary: ticketsTable.handoffSummary,
       previousNumber: previousTickets.number,
     })
     .from(ticketsTable)
