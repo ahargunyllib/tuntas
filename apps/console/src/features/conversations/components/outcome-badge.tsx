@@ -3,9 +3,13 @@ import type { ConversationSummary } from "@tuntas/contracts";
 import { Badge } from "@/shared/components/ui/badge";
 
 const outcomeBadges = {
-  ai_answered: { label: "Answered by AI", variant: "resolved" },
-  escalated: { label: "Escalated", variant: "secondary" },
-  abandoned: { label: "Abandoned", variant: "muted" },
+  ai_answered: { label: "Answered by AI", variant: "muted", className: "" },
+  escalated: { label: "Escalated", variant: "outline", className: "" },
+  abandoned: {
+    label: "Abandoned",
+    variant: "outline",
+    className: "text-muted-foreground border-dashed",
+  },
 } as const;
 
 export const OutcomeBadge = ({
@@ -14,10 +18,14 @@ export const OutcomeBadge = ({
   outcome: ConversationSummary["outcome"];
 }) => {
   if (outcome === null) {
-    return <Badge variant="outline">Ongoing</Badge>;
+    return <span className="text-muted-foreground">Ongoing</span>;
   }
 
   const badge = outcomeBadges[outcome];
 
-  return <Badge variant={badge.variant}>{badge.label}</Badge>;
+  return (
+    <Badge className={badge.className} variant={badge.variant}>
+      {badge.label}
+    </Badge>
+  );
 };

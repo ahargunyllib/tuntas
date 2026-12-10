@@ -143,7 +143,7 @@ const customerTextsSchema = z.object({
   aiUnavailableHandover: customerTextSchema,
 });
 
-const conversationOutcomeSchema = z.enum([
+export const conversationOutcomeSchema = z.enum([
   "ai_answered",
   "escalated",
   "abandoned",
@@ -483,6 +483,14 @@ export const consoleProcedures = {
         z.object({
           cursor: conversationCursorSchema.nullable().default(null),
           pageSize: z.int().min(1).max(100).default(50),
+          outcome: conversationOutcomeSchema.nullable().default(null),
+          customerName: z
+            .string()
+            .trim()
+            .min(1)
+            .max(100)
+            .nullable()
+            .default(null),
         })
       )
       .output(conversationPageSchema),
@@ -616,6 +624,8 @@ export type OnboardingAnswers = z.infer<typeof onboardingAnswersSchema>;
 export type QaEntryInput = z.infer<typeof qaEntryInputSchema>;
 
 export type CustomerTexts = z.infer<typeof customerTextsSchema>;
+
+export type ConversationOutcome = z.infer<typeof conversationOutcomeSchema>;
 
 export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 

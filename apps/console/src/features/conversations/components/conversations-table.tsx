@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import type { ConversationSummary } from "@tuntas/contracts";
+import type { ReactNode } from "react";
 
 import { DataTable, DataTableSortHeader } from "@/shared/components/data-table";
 import type { DataTableColumnDef } from "@/shared/components/data-table";
 import { RelativeTime } from "@/shared/components/relative-time";
 import { TicketLink } from "@/shared/components/ticket-link";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Spinner } from "@/shared/components/ui/spinner";
 
 import { OutcomeBadge } from "./outcome-badge";
@@ -26,7 +26,6 @@ const columns: DataTableColumnDef<ConversationSummary>[] = [
         {row.original.customerName}
       </Link>
     ),
-    filterFn: "includesString",
   },
   {
     accessorKey: "outcome",
@@ -69,28 +68,19 @@ export interface LoadMore {
 
 export const ConversationsTable = ({
   conversations,
+  empty,
   loadMore,
 }: {
   conversations: ConversationSummary[];
+  empty: ReactNode;
   loadMore: LoadMore | null;
 }) => (
   <div className="flex flex-col gap-4">
     <DataTable
       columns={columns}
       data={conversations}
-      empty="No conversations to show."
-      pageSize={20}
-      toolbar={(setFilter, getFilter) => (
-        <Input
-          aria-label="Filter by customer"
-          className="max-w-xs"
-          onChange={(event) => {
-            setFilter("customerName", event.target.value);
-          }}
-          placeholder="Filter by customer"
-          value={getFilter("customerName")}
-        />
-      )}
+      empty={empty}
+      paginate={false}
     />
     {loadMore === null ? null : (
       <Button

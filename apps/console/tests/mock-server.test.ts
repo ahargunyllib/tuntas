@@ -6,6 +6,36 @@ import { createMockRouter } from "../src/shared/lib/mock-server/router.ts";
 const createClient = () => createRouterClient(createMockRouter());
 
 describe(createMockRouter, () => {
+  it("filters conversations by outcome and by part of the customer's name, like the server", async () => {
+    const client = createClient();
+
+    const escalated = await client.console.conversations.list({
+      outcome: "escalated",
+    });
+
+    expect(escalated.conversations.length).toBeGreaterThan(0);
+    expect(
+      new Set(escalated.conversations.map(({ outcome }) => outcome))
+    ).toStrictEqual(new Set(["escalated"]));
+
+    const searched = await client.console.conversations.list({
+      customerName: "SARI",
+    });
+
+    expect(
+      searched.conversations.map(({ customerName }) => customerName).toSorted()
+    ).toStrictEqual(["Maya Sari", "Sari Lestari"]);
+
+    const both = await client.console.conversations.list({
+      outcome: "ai_answered",
+      customerName: "sari",
+    });
+
+    expect(
+      both.conversations.map(({ customerName }) => customerName)
+    ).toStrictEqual(["Sari Lestari"]);
+  });
+
   it("serves seeded conversations and tickets that satisfy the contract", async () => {
     const client = createClient();
     const { conversations } = await client.console.conversations.list({});

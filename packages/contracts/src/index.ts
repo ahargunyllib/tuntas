@@ -10,6 +10,7 @@ import { signIn } from "./sign-in.ts";
 
 export {
   conversationIdSchema,
+  conversationOutcomeSchema,
   knowledgeDocumentIdSchema,
   knowledgeWarningIdSchema,
   MAX_KNOWLEDGE_UPLOAD_BYTES,
@@ -38,6 +39,7 @@ export type {
   AgentRunSource,
   AiReplyRating,
   Conversation,
+  ConversationOutcome,
   ConversationMessage,
   ConversationPage,
   ConversationSummary,

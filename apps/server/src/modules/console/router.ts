@@ -420,6 +420,7 @@ export const consoleRouter = {
         const rows = await listConversationSummaries(
           context.db,
           context.business.id,
+          { outcome: input.outcome, customerName: input.customerName },
           input.cursor === null
             ? null
             : {
@@ -435,6 +436,8 @@ export const consoleRouter = {
           conversations: {
             count: page.conversations.length,
             paged: input.cursor !== null,
+            outcome: input.outcome,
+            searched: input.customerName !== null,
             hasMore: page.nextCursor !== null,
           },
         });

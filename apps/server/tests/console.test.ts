@@ -16,6 +16,7 @@ import type {
   ConversationId,
   InsertTicket,
   OperatorId,
+  SelectConversation,
   SelectMessage,
 } from "@tuntas/db";
 import { eq } from "drizzle-orm";
@@ -85,6 +86,16 @@ const createConversation = async (
     .returning();
 
   return conversation;
+};
+
+const closeWith = async (
+  conversationId: ConversationId,
+  outcome: NonNullable<SelectConversation["outcome"]>
+) => {
+  await db
+    .update(conversationsTable)
+    .set({ status: "closed", outcome, closedAt: new Date() })
+    .where(eq(conversationsTable.id, conversationId));
 };
 
 const addMessage = async (
@@ -280,6 +291,106 @@ describe("console", () => {
       [tiedFirst.id, tiedSecond.id].toSorted()
     );
     expect(ids.at(-1)).toBe(oldest.id);
+  });
+
+  it("lists only the Conversations with the chosen Outcome", async () => {
+    const { business, client } = await createBusiness();
+
+    const answered = await createConversation(business.id, "Rina", 0);
+    await closeWith(answered.id, "ai_answered");
+    const escalated = await createConversation(business.id, "Budi", 1);
+    await closeWith(escalated.id, "escalated");
+    const abandoned = await createConversation(business.id, "Sari", 2);
+    await closeWith(abandoned.id, "abandoned");
+    await createConversation(business.id, "Dewi", 3);
+
+    const listed = async (outcome: SelectConversation["outcome"]) => {
+      const page = await client.console.conversations.list({ outcome });
+
+      return page.conversations.map(({ conversationId }) => conversationId);
+    };
+
+    await expect(listed("ai_answered")).resolves.toStrictEqual([answered.id]);
+    await expect(listed("escalated")).resolves.toStrictEqual([escalated.id]);
+    await expect(listed("abandoned")).resolves.toStrictEqual([abandoned.id]);
+    await expect(listed(null)).resolves.toHaveLength(4);
+  });
+
+  it("finds Conversations by any part of the Customer's name, ignoring case, beyond the first page", async () => {
+    const { business, client } = await createBusiness();
+
+    const older = await createConversation(business.id, "Rina Wulandari", 0);
+    await createConversation(business.id, "Budi", 1);
+    await createConversation(business.id, "Sari", 2);
+    const newer = await createConversation(business.id, "Karina", 3);
+
+    const first = await client.console.conversations.list({
+      customerName: " RINA ",
+      pageSize: 1,
+    });
+
+    expect(
+      first.conversations.map(({ conversationId }) => conversationId)
+    ).toStrictEqual([newer.id]);
+
+    const second = await client.console.conversations.list({
+      customerName: "rina",
+      pageSize: 1,
+      cursor: first.nextCursor,
+    });
+
+    expect(
+      second.conversations.map(({ conversationId }) => conversationId)
+    ).toStrictEqual([older.id]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("matches % and _ in a Customer name search literally", async () => {
+    const { business, client } = await createBusiness();
+
+    await createConversation(business.id, "Promo 100%", 0);
+    await createConversation(business.id, "Promo 1000", 1);
+    await createConversation(business.id, "Budi_Santoso", 2);
+    await createConversation(business.id, "BudiXSantoso", 3);
+
+    const names = async (customerName: string) => {
+      const page = await client.console.conversations.list({ customerName });
+
+      return page.conversations
+        .map((summary) => summary.customerName)
+        .toSorted();
+    };
+
+    await expect(names("100%")).resolves.toStrictEqual(["Promo 100%"]);
+    await expect(names("i_s")).resolves.toStrictEqual(["Budi_Santoso"]);
+  });
+
+  it("combines the Outcome filter with the Customer name search", async () => {
+    const { business, client } = await createBusiness();
+
+    const escalated = await createConversation(business.id, "Rina", 0);
+    await closeWith(escalated.id, "escalated");
+    const answered = await createConversation(business.id, "Rina", 1);
+    await closeWith(answered.id, "ai_answered");
+    const otherCustomer = await createConversation(business.id, "Budi", 2);
+    await closeWith(otherCustomer.id, "escalated");
+
+    const page = await client.console.conversations.list({
+      outcome: "escalated",
+      customerName: "rin",
+    });
+
+    expect(
+      page.conversations.map(({ conversationId }) => conversationId)
+    ).toStrictEqual([escalated.id]);
+  });
+
+  it("rejects a Customer name search that is only spaces", async () => {
+    const { client } = await createBusiness();
+
+    await expect(
+      client.console.conversations.list({ customerName: "   " })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("shows each Message in order, with the decision and sources of the Agent run behind an AI Message", async () => {
