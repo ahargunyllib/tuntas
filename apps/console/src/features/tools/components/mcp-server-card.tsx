@@ -93,6 +93,7 @@ const columnsFor = (
   {
     accessorKey: "name",
     header: "Tool",
+    meta: { cardRole: "title" },
     cell: ({ row }) => (
       <div className="flex max-w-md min-w-56 flex-col gap-1 whitespace-normal">
         <span className="font-mono font-medium">{row.original.name}</span>
@@ -221,6 +222,7 @@ export const McpServerCard = ({
       <DataTable
         columns={columnsFor(savingToolId, onConfigure)}
         data={server.tools}
+        narrowLayout="cards"
         empty="The server lists no tools. Add them on your MCP server, then press Refresh."
         pageSize={50}
       />

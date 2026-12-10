@@ -18,13 +18,18 @@ const columns: DataTableColumnDef<ConversationSummary>[] = [
       <DataTableSortHeader column={column} title="Customer" />
     ),
     cell: ({ row }) => (
-      <Link
-        className="font-semibold underline-offset-4 hover:underline"
-        params={{ id: row.original.conversationId }}
-        to="/conversations/$id"
-      >
-        {row.original.customerName}
-      </Link>
+      <div className="flex flex-col whitespace-normal">
+        <Link
+          className="touch-target relative font-semibold underline-offset-4 hover:underline"
+          params={{ id: row.original.conversationId }}
+          to="/conversations/$id"
+        >
+          {row.original.customerName}
+        </Link>
+        <span className="text-small text-muted-foreground hidden data-table-narrow:block">
+          <RelativeTime value={row.original.lastMessageAt} />
+        </span>
+      </div>
     ),
   },
   {
@@ -44,6 +49,7 @@ const columns: DataTableColumnDef<ConversationSummary>[] = [
   },
   {
     accessorKey: "messageCount",
+    meta: { priority: "low" },
     header: ({ column }) => (
       <DataTableSortHeader column={column} title="Messages" />
     ),
@@ -53,6 +59,7 @@ const columns: DataTableColumnDef<ConversationSummary>[] = [
     header: ({ column }) => (
       <DataTableSortHeader column={column} title="Last message" />
     ),
+    meta: { priority: "low" },
     cell: ({ row }) => (
       <span className="text-muted-foreground">
         <RelativeTime value={row.original.lastMessageAt} />

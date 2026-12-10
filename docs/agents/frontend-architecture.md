@@ -41,6 +41,14 @@ apps/console/src/
 - Mutations live in a container or a hook, not in a component.
 - **Stores** hold client state that several components share, such as a queue filter. Server data stays in the TanStack Query cache, never in a store. zustand comes in with the first store, as in tedx-2026.
 
+## Tables on narrow screens
+
+`DataTable` is a container (`@container/data-table`), so it responds to its own width, not the viewport's. With the sidebar open, a 900 px window leaves the table about 600 px.
+
+- Below 40rem, a column with `meta: { priority: "low" }` hides. Keep visible the columns that identify a row and the ones the list is sorted by.
+- Show a hidden column's value inside a visible cell with `hidden data-table-narrow:block`, like the Customer under the Ticket number in the queue.
+- `narrowLayout="cards"` turns each row into a card below 48rem, for tables with long descriptions such as Tools. Mark the title column `meta: { cardRole: "title" }` and the actions column `meta: { cardRole: "action" }`. The other cells show their header as a label.
+
 ## Mock server
 
 The console calls the server through `/rpc`. In development it can serve the whole contract from an in-memory mock in `shared/lib/mock-server/` instead: `implement(contract)` with seeded data for the online store, behind the RPC link's `fetch`. Containers and components can't tell which one answers.

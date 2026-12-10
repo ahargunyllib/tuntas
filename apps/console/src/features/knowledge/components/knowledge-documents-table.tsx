@@ -23,7 +23,7 @@ const columnsFor = (
       <div className="flex max-w-md min-w-56 flex-col gap-1 whitespace-normal">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            className="font-medium underline-offset-4 hover:underline"
+            className="touch-target relative font-medium underline-offset-4 hover:underline"
             params={{ id: row.original.knowledgeDocumentId }}
             to="/knowledge/$id"
           >
@@ -44,6 +44,7 @@ const columnsFor = (
   {
     accessorKey: "origin",
     header: "Source",
+    meta: { priority: "low" },
     cell: ({ row }) => (
       <Badge variant="muted">
         {KNOWLEDGE_ORIGIN_TITLES[row.original.origin]}
@@ -53,6 +54,7 @@ const columnsFor = (
   {
     accessorKey: "characters",
     header: "Characters",
+    meta: { priority: "low" },
     cell: ({ row }) => (
       <span className="tabular-nums">
         {formatCharacters(row.original.characters)}
@@ -62,6 +64,7 @@ const columnsFor = (
   {
     accessorKey: "updatedAt",
     header: "Updated",
+    meta: { priority: "low" },
     cell: ({ row }) => <RelativeTime value={row.original.updatedAt} />,
   },
   {
