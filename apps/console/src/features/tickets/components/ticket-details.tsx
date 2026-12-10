@@ -4,7 +4,6 @@ import { InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/shared/components/relative-time";
-import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import {
   Breadcrumb,
@@ -58,13 +57,18 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-title font-mono">{ticket.ticketNumber}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-mono text-muted-foreground font-mono">
+          {ticket.ticketNumber}
+        </span>
         <TicketStatusBadge
           ownerName={ticket.ownerName}
           status={ticket.status}
         />
       </div>
+      <h1 className="text-title max-w-3xl text-balance">
+        {ticket.handoffSummary.customerWants}
+      </h1>
       <dl className="text-small text-muted-foreground flex flex-wrap gap-x-6 gap-y-2">
         <div className="flex gap-1">
           <dt>Customer</dt>
@@ -110,21 +114,34 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
       >
         View the conversation
       </Link>
+      <p className="text-small text-muted-foreground flex items-center gap-2">
+        <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
+        Read-only. Operators claim and answer tickets in Discord.
+      </p>
     </div>
-    <Alert className="max-w-3xl">
-      <InfoIcon />
-      <AlertDescription>
-        Operators claim and answer tickets in Discord. This page is read-only.
-      </AlertDescription>
-    </Alert>
     <Card className="max-w-3xl">
       <CardHeader>
         <CardTitle>Handoff summary</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <SummarySection title="What the customer wants">
-          <p>{ticket.handoffSummary.customerWants}</p>
+        <SummarySection title="Why the AI escalated">
+          {ticket.escalationCategory === null ? null : (
+            <EscalationCategoryBadge category={ticket.escalationCategory} />
+          )}
+          <p>{ticket.handoffSummary.escalationReason}</p>
         </SummarySection>
+        <SummarySection title="Suggested next steps">
+          <ol className="flex list-decimal flex-col gap-1 pl-5">
+            {ticket.handoffSummary.suggestedNextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </SummarySection>
+        {ticket.handoffSummary.urgencyReason.trim() === "" ? null : (
+          <SummarySection title="Why this urgency">
+            <p>{ticket.handoffSummary.urgencyReason}</p>
+          </SummarySection>
+        )}
         <SummarySection title="What the AI checked">
           <ul className="flex flex-col gap-2">
             {ticket.handoffSummary.aiChecked.map((check) => (
@@ -145,24 +162,6 @@ export const TicketDetails = ({ ticket }: { ticket: Ticket }) => (
             <ToolCalls toolCalls={ticket.handoffSummary.toolCalls} />
           </SummarySection>
         )}
-        <SummarySection title="Why the AI escalated">
-          {ticket.escalationCategory === null ? null : (
-            <EscalationCategoryBadge category={ticket.escalationCategory} />
-          )}
-          <p>{ticket.handoffSummary.escalationReason}</p>
-        </SummarySection>
-        {ticket.handoffSummary.urgencyReason.trim() === "" ? null : (
-          <SummarySection title="Why this urgency">
-            <p>{ticket.handoffSummary.urgencyReason}</p>
-          </SummarySection>
-        )}
-        <SummarySection title="Suggested next steps">
-          <ol className="flex list-decimal flex-col gap-1 pl-5">
-            {ticket.handoffSummary.suggestedNextSteps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </SummarySection>
       </CardContent>
     </Card>
     <InternalNotes notes={ticket.internalNotes} />

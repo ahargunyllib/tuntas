@@ -14,8 +14,11 @@ import { orpc } from "@/shared/lib/orpc";
 
 import { ConversationHeader } from "../components/conversation-header";
 import { ConversationTranscript } from "../components/conversation-transcript";
+import { HandoffMarker } from "../components/handoff-marker";
+import { lastEscalationId } from "../utils/last-escalation";
 import { questionBefore } from "../utils/question-before";
 import { AiReplyRatingContainer } from "./ai-reply-rating-container";
+import { HandoffMarkerContainer } from "./handoff-marker-container";
 
 export const ConversationContainer = ({
   conversationId,
@@ -48,6 +51,9 @@ export const ConversationContainer = ({
     );
   }
 
+  const { ticketNumber, messages } = conversation.data;
+  const ticketEscalationId = lastEscalationId(messages);
+
   return (
     <>
       <ConversationHeader conversation={conversation.data} />
@@ -57,14 +63,18 @@ export const ConversationContainer = ({
             conversationId={conversationId}
             message={message}
             qaEntryActionFor={qaEntryActionFor}
-            question={questionBefore(
-              conversation.data.messages,
-              message.messageId
-            )}
+            question={questionBefore(messages, message.messageId)}
           />
         )}
         customerName={conversation.data.customerName}
-        messages={conversation.data.messages}
+        handoffMarkerFor={(message) =>
+          ticketNumber !== null && message.messageId === ticketEscalationId ? (
+            <HandoffMarkerContainer ticketNumber={ticketNumber} />
+          ) : (
+            <HandoffMarker category={null} ticketNumber={null} />
+          )
+        }
+        messages={messages}
       />
     </>
   );
