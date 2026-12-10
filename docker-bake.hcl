@@ -20,7 +20,7 @@ group "default" {
 
 target "app" {
   name     = app
-  matrix   = { app = ["server", "discord-bot", "telegram-bot", "web"] }
+  matrix   = { app = ["server", "discord-bot", "telegram-bot", "mock-api", "web"] }
   target   = app
   context  = "."
   tags     = ["${REGISTRY}/tuntas-${app}:${TAG}", "${REGISTRY}/tuntas-${app}:latest"]

@@ -19,15 +19,16 @@
     "./mock-api": {
       "types": "./src/mock-api/app.ts",
       "default": "./src/mock-api/app.ts"
+    },
+    "./mock-apis": {
+      "types": "./src/mock-apis.ts",
+      "default": "./src/mock-apis.ts"
     }
   },
   "scripts": {
-    "dev": "vpx --watch src/bin/mock-api.ts",
-    "mock-api": "vpx src/bin/mock-api.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "catalog:",
     "@tuntas/contracts": "workspace:*",
     "@tuntas/db": "workspace:*",
     "drizzle-orm": "catalog:",

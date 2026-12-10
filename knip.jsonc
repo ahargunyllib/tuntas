@@ -18,9 +18,10 @@
       // Run by the db:migrate script through vpx.
       "entry": ["src/bin/migrate.ts"],
     },
-    "packages/simulation": {
-      // Run by the dev and mock-api scripts through vpx.
-      "entry": ["src/bin/mock-api.ts"],
+    "apps/mock-api": {
+      // Imported by the bundled @tuntas/simulation and @tuntas/contracts, so they must
+      // stay external (see vite.config.ts).
+      "ignoreDependencies": ["@orpc/contract", "hono"],
     },
   },
 }

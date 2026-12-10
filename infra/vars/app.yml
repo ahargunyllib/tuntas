@@ -7,6 +7,9 @@ tuntas_tag: latest
 # Caddy gets a Let's Encrypt certificate for this name. Its DNS record must point at the host.
 site_address: tuntas.ahargunyllib.dev
 
+# The Telegram bot's username, without @. The Mock API puts it in its account-linking links.
+telegram_bot_username: tuntas_cust_bot
+
 # Pull from GHCR before starting. Off only when testing with images loaded by hand.
 deploy_pull: true
 
