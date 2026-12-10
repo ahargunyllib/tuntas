@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { METRICS_PERIOD_DAYS } from "@tuntas/contracts";
 import { z } from "zod";
 
+import { AttentionContainer } from "@/features/attention/containers/attention-container";
 import { MetricsContainer } from "@/features/metrics/containers/metrics-container";
-import { ServerStatusContainer } from "@/features/system/containers/server-status-container";
 
 const HomePage = () => {
   const { days } = Route.useSearch();
@@ -17,13 +17,13 @@ const HomePage = () => {
           How the AI and your Operators are doing for your business.
         </p>
       </div>
+      <AttentionContainer />
       <MetricsContainer
         days={days}
         onDaysChange={(nextDays) => {
           void navigate({ search: { days: nextDays } });
         }}
       />
-      <ServerStatusContainer />
     </>
   );
 };

@@ -85,6 +85,7 @@ export default defineConfig({
     extends: [core, vitest],
     ignorePatterns: [...ignorePatterns, ...vendoredShadcnFiles],
   },
+  resolve: { tsconfigPaths: true },
   test: {
     globalSetup: ["packages/db/tests/reset-database.ts"],
   },
