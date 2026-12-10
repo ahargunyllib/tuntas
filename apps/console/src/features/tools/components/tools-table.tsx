@@ -1,8 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import type { Tool } from "@tuntas/contracts";
+import { PencilIcon } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-table";
 import type { DataTableColumnDef } from "@/shared/components/data-table";
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 import { aiUseOf, riskLevelTitle } from "../utils/risk-levels";
 import { DeleteToolButton } from "./delete-tool-button";
@@ -77,13 +80,23 @@ const columnsFor = (
     meta: { cardRole: "action" },
     enableSorting: false,
     cell: ({ row }) => (
-      <DeleteToolButton
-        isDeleting={deletingToolId === row.original.toolId}
-        onDelete={() => {
-          onDelete(row.original);
-        }}
-        toolName={row.original.name}
-      />
+      <div className="flex justify-end gap-1">
+        <Button
+          aria-label={`Edit ${row.original.name}`}
+          render={<Link params={{ id: row.original.toolId }} to="/tools/$id" />}
+          size="icon"
+          variant="ghost"
+        >
+          <PencilIcon />
+        </Button>
+        <DeleteToolButton
+          isDeleting={deletingToolId === row.original.toolId}
+          onDelete={() => {
+            onDelete(row.original);
+          }}
+          toolName={row.original.name}
+        />
+      </div>
     ),
   },
 ];

@@ -33,14 +33,34 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { Switch } from "@/shared/components/ui/switch";
 import { Textarea } from "@/shared/components/ui/textarea";
 
-import type { RegisterToolForm as RegisterToolFormApi } from "../hooks/use-register-tool-form";
+import type { ToolForm } from "../hooks/use-tool-form";
 import { riskLevels } from "../utils/risk-levels";
 import { InputFieldsEditor } from "./input-fields-editor";
 import { SecretHeadersEditor } from "./secret-headers-editor";
 
-const formId = "register-tool-form";
+const formId = "tool-form";
 
-const ToolBasics = ({ form }: { form: RegisterToolFormApi }) => (
+export type ToolFormMode =
+  | { kind: "register" }
+  | { kind: "edit"; storedHeaderNames: string[] };
+
+const COPY = {
+  register: {
+    title: "New tool",
+    description:
+      "A tool is an endpoint in your own system that the AI can call during a Conversation.",
+    submit: "Register tool",
+    failed: "The tool wasn't registered",
+  },
+  edit: {
+    title: "Edit tool",
+    description: "The AI uses your changes from its next call.",
+    submit: "Save changes",
+    failed: "The changes weren't saved",
+  },
+} as const;
+
+const ToolBasics = ({ form }: { form: ToolForm }) => (
   <FieldGroup>
     <form.Field name="name">
       {(field) => (
@@ -118,7 +138,7 @@ const ToolBasics = ({ form }: { form: RegisterToolFormApi }) => (
   </FieldGroup>
 );
 
-const ToolRisk = ({ form }: { form: RegisterToolFormApi }) => (
+const ToolRisk = ({ form }: { form: ToolForm }) => (
   <FieldGroup>
     <form.Field name="riskLevel">
       {(field) => (
@@ -181,58 +201,66 @@ const ToolRisk = ({ form }: { form: RegisterToolFormApi }) => (
   </FieldGroup>
 );
 
-export const RegisterToolForm = ({
+export const ToolFormCard = ({
   form,
+  mode,
   isSaving,
   submitError,
 }: {
-  form: RegisterToolFormApi;
+  form: ToolForm;
+  mode: ToolFormMode;
   isSaving: boolean;
   submitError: string | null;
-}) => (
-  <Card className="max-w-3xl">
-    <CardHeader>
-      <CardTitle>New tool</CardTitle>
-      <CardDescription>
-        A tool is an endpoint in your own system that the AI can call during a
-        Conversation.
-      </CardDescription>
-    </CardHeader>
-    <CardContent>
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <FieldGroup>
-          <ToolBasics form={form} />
-          <FieldSeparator />
-          <ToolRisk form={form} />
-          <FieldSeparator />
-          <InputFieldsEditor form={form} />
-          <FieldSeparator />
-          <SecretHeadersEditor form={form} />
-          {submitError === null ? null : (
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>The tool wasn't registered</AlertTitle>
-              <AlertDescription>{submitError}</AlertDescription>
-            </Alert>
-          )}
-        </FieldGroup>
-      </form>
-    </CardContent>
-    <CardFooter className="justify-end gap-2">
-      <Button render={<Link to="/tools" />} variant="ghost">
-        Cancel
-      </Button>
-      <Button disabled={isSaving} form={formId} type="submit">
-        {isSaving ? <Spinner data-icon="inline-start" /> : null}
-        Register tool
-      </Button>
-    </CardFooter>
-  </Card>
-);
+}) => {
+  const copy = COPY[mode.kind];
+
+  return (
+    <Card className="max-w-3xl">
+      <CardHeader>
+        <CardTitle>{copy.title}</CardTitle>
+        <CardDescription>{copy.description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          id={formId}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <FieldGroup>
+            <ToolBasics form={form} />
+            <FieldSeparator />
+            <ToolRisk form={form} />
+            <FieldSeparator />
+            <InputFieldsEditor form={form} />
+            <FieldSeparator />
+            <SecretHeadersEditor
+              form={form}
+              storedHeaderNames={
+                mode.kind === "edit" ? mode.storedHeaderNames : null
+              }
+            />
+            {submitError === null ? null : (
+              <Alert variant="destructive">
+                <CircleAlertIcon />
+                <AlertTitle>{copy.failed}</AlertTitle>
+                <AlertDescription>{submitError}</AlertDescription>
+              </Alert>
+            )}
+          </FieldGroup>
+        </form>
+      </CardContent>
+      <CardFooter className="justify-end gap-2">
+        <Button render={<Link to="/tools" />} variant="ghost">
+          Cancel
+        </Button>
+        <Button disabled={isSaving} form={formId} type="submit">
+          {isSaving ? <Spinner data-icon="inline-start" /> : null}
+          {copy.submit}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+};

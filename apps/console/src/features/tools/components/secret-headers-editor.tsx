@@ -4,6 +4,7 @@ import { FieldErrors, isFieldInvalid } from "@/shared/components/field-errors";
 import { Button } from "@/shared/components/ui/button";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldGroup,
   FieldLabel,
@@ -11,8 +12,9 @@ import {
   FieldSet,
 } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
+import { Switch } from "@/shared/components/ui/switch";
 
-import type { RegisterToolForm } from "../hooks/use-register-tool-form";
+import type { ToolForm } from "../hooks/use-tool-form";
 import { emptySecretHeader } from "../utils/to-new-tool";
 
 const SecretHeaderRow = ({
@@ -20,7 +22,7 @@ const SecretHeaderRow = ({
   index,
   onRemove,
 }: {
-  form: RegisterToolForm;
+  form: ToolForm;
   index: number;
   onRemove: () => void;
 }) => (
@@ -81,15 +83,10 @@ const SecretHeaderRow = ({
   </div>
 );
 
-export const SecretHeadersEditor = ({ form }: { form: RegisterToolForm }) => (
+const HeaderRows = ({ form }: { form: ToolForm }) => (
   <form.Field mode="array" name="secretHeaders">
     {(headers) => (
-      <FieldSet>
-        <FieldLegend>Secret headers</FieldLegend>
-        <FieldDescription>
-          Sent with every call, such as an API key. Tuntas stores them encrypted
-          and never shows the values again.
-        </FieldDescription>
+      <>
         {headers.state.value.length > 0 ? (
           <FieldGroup className="gap-3">
             {headers.state.value.map(({ key }, index) => (
@@ -116,7 +113,67 @@ export const SecretHeadersEditor = ({ form }: { form: RegisterToolForm }) => (
           <PlusIcon data-icon="inline-start" />
           Add header
         </Button>
-      </FieldSet>
+      </>
     )}
   </form.Field>
+);
+
+const storedHeadersDescription = (storedHeaderNames: string[]) =>
+  storedHeaderNames.length === 0
+    ? "This tool has no secret headers. Turn this on to add some."
+    : `Stored: ${storedHeaderNames.join(", ")}. Turn this on to enter them again. Leave no headers to remove them.`;
+
+const ReplaceStoredHeaders = ({
+  form,
+  storedHeaderNames,
+}: {
+  form: ToolForm;
+  storedHeaderNames: string[];
+}) => (
+  <form.Field name="keepSecretHeaders">
+    {(keep) => (
+      <>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor={keep.name}>
+              Replace the secret headers
+            </FieldLabel>
+            <FieldDescription>
+              {storedHeadersDescription(storedHeaderNames)}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            checked={!keep.state.value}
+            id={keep.name}
+            name={keep.name}
+            onCheckedChange={(replace) => {
+              keep.handleChange(!replace);
+            }}
+          />
+        </Field>
+        {keep.state.value ? null : <HeaderRows form={form} />}
+      </>
+    )}
+  </form.Field>
+);
+
+export const SecretHeadersEditor = ({
+  form,
+  storedHeaderNames,
+}: {
+  form: ToolForm;
+  storedHeaderNames: string[] | null;
+}) => (
+  <FieldSet>
+    <FieldLegend>Secret headers</FieldLegend>
+    <FieldDescription>
+      Sent with every call, such as an API key. Tuntas stores them encrypted and
+      never shows the values again.
+    </FieldDescription>
+    {storedHeaderNames === null ? (
+      <HeaderRows form={form} />
+    ) : (
+      <ReplaceStoredHeaders form={form} storedHeaderNames={storedHeaderNames} />
+    )}
+  </FieldSet>
 );

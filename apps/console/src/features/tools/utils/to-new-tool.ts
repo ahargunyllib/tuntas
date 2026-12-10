@@ -1,4 +1,9 @@
-import type { NewTool, ToolInputSchema } from "@tuntas/contracts";
+import type {
+  NewTool,
+  Tool,
+  ToolEdit,
+  ToolInputSchema,
+} from "@tuntas/contracts";
 
 export const TOOL_FIELD_TYPES = [
   "string",
@@ -21,6 +26,7 @@ export interface ToolFormValues {
     required: boolean;
     allowedValues: string;
   }[];
+  keepSecretHeaders: boolean;
   secretHeaders: { key: string; name: string; value: string }[];
 }
 
@@ -47,6 +53,7 @@ export const emptyToolForm = (): ToolFormValues => ({
   riskLevel: "read",
   requiresVerifiedIdentity: false,
   inputFields: [emptyInputField()],
+  keepSecretHeaders: false,
   secretHeaders: [],
 });
 
@@ -90,15 +97,59 @@ const toInputSchema = (
     .map(({ name }) => name.trim()),
 });
 
-export const toNewTool = (values: ToolFormValues): NewTool => ({
+const toSecretHeaders = (headers: ToolFormValues["secretHeaders"]) =>
+  headers.map(({ name, value }) => ({ name: name.trim(), value }));
+
+const toToolFields = (values: ToolFormValues) => ({
   name: values.name.trim(),
   description: values.description.trim(),
   endpoint: values.endpoint.trim(),
   riskLevel: values.riskLevel,
   requiresVerifiedIdentity: values.requiresVerifiedIdentity,
   inputSchema: toInputSchema(values.inputFields),
-  secretHeaders: values.secretHeaders.map(({ name, value }) => ({
-    name: name.trim(),
-    value,
-  })),
+});
+
+export const toNewTool = (values: ToolFormValues): NewTool => ({
+  ...toToolFields(values),
+  secretHeaders: toSecretHeaders(values.secretHeaders),
+});
+
+export const toToolEdit = (
+  toolId: Tool["toolId"],
+  values: ToolFormValues
+): ToolEdit => ({
+  ...toToolFields(values),
+  toolId,
+  secretHeaders: values.keepSecretHeaders
+    ? { action: "keep" }
+    : {
+        action: "replace",
+        secretHeaders: toSecretHeaders(values.secretHeaders),
+      },
+});
+
+const toInputField = (
+  name: string,
+  field: ToolField,
+  required: string[]
+): ToolFormValues["inputFields"][number] => ({
+  key: crypto.randomUUID(),
+  name,
+  type: field.type,
+  description: field.description ?? "",
+  required: required.includes(name),
+  allowedValues: field.enum?.join(", ") ?? "",
+});
+
+export const toToolFormValues = (tool: Tool): ToolFormValues => ({
+  name: tool.name,
+  description: tool.description,
+  endpoint: tool.endpoint,
+  riskLevel: tool.riskLevel,
+  requiresVerifiedIdentity: tool.requiresVerifiedIdentity,
+  inputFields: Object.entries(tool.inputSchema.properties).map(
+    ([name, field]) => toInputField(name, field, tool.inputSchema.required)
+  ),
+  keepSecretHeaders: true,
+  secretHeaders: [],
 });
