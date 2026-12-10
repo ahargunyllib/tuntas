@@ -17,20 +17,36 @@ const columns: DataTableColumnDef<QueueRow>[] = [
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
-      <TicketStatusBadge
-        ownerName={row.original.ownerName}
-        status={row.original.status}
-      />
+      <div className="flex flex-col items-start gap-1">
+        <TicketStatusBadge
+          ownerName={row.original.ownerName}
+          status={row.original.status}
+        />
+        <span className="text-small hidden data-table-narrow:block">
+          <QueueWaitingTime
+            queuedAt={row.original.queuedAt}
+            waiting={row.original.waiting}
+          />
+        </span>
+      </div>
     ),
   },
   {
     accessorKey: "ticketNumber",
     header: "Ticket",
-    cell: ({ row }) => <TicketLink ticketNumber={row.original.ticketNumber} />,
+    cell: ({ row }) => (
+      <div className="flex flex-col">
+        <TicketLink ticketNumber={row.original.ticketNumber} />
+        <span className="text-small text-muted-foreground hidden whitespace-normal data-table-narrow:block">
+          {row.original.customerName}
+        </span>
+      </div>
+    ),
   },
   {
     id: "why",
     header: "Why",
+    meta: { priority: "low" },
     cell: ({ row }) => (
       <EscalationWhy
         approvalPending={row.original.approvalPending}
@@ -38,7 +54,11 @@ const columns: DataTableColumnDef<QueueRow>[] = [
       />
     ),
   },
-  { accessorKey: "customerName", header: "Customer" },
+  {
+    accessorKey: "customerName",
+    header: "Customer",
+    meta: { priority: "low" },
+  },
   {
     accessorKey: "urgency",
     header: "Urgency",
@@ -47,6 +67,7 @@ const columns: DataTableColumnDef<QueueRow>[] = [
   {
     accessorKey: "queuedAt",
     header: "Waiting",
+    meta: { priority: "low" },
     cell: ({ row }) => (
       <QueueWaitingTime
         queuedAt={row.original.queuedAt}

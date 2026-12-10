@@ -31,6 +31,7 @@ export const AiReplyRating = ({
       <Button
         aria-label="Good reply"
         aria-pressed={rating?.rating === "good"}
+        className="pointer-coarse:size-11"
         disabled={isSaving}
         onClick={onRateGood}
         size="icon-sm"
@@ -41,6 +42,7 @@ export const AiReplyRating = ({
       <Button
         aria-label="Bad reply"
         aria-pressed={rating?.rating === "bad"}
+        className="pointer-coarse:size-11"
         disabled={isSaving}
         onClick={onRateBad}
         size="icon-sm"

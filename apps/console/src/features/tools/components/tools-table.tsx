@@ -20,6 +20,7 @@ const columnsFor = (
   {
     accessorKey: "name",
     header: "Tool",
+    meta: { cardRole: "title" },
     cell: ({ row }) => (
       <div className="flex max-w-md min-w-56 flex-col gap-1 whitespace-normal">
         <span className="font-mono font-medium">{row.original.name}</span>
@@ -73,6 +74,7 @@ const columnsFor = (
   {
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
+    meta: { cardRole: "action" },
     enableSorting: false,
     cell: ({ row }) => (
       <DeleteToolButton
@@ -98,6 +100,7 @@ export const ToolsTable = ({
   <DataTable
     columns={columnsFor(deletingToolId, onDelete)}
     data={tools}
+    narrowLayout="cards"
     empty="No tools yet. Register one so the AI can look up live data, like an order's status."
     pageSize={50}
   />

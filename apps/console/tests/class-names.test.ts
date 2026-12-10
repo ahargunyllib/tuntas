@@ -8,4 +8,16 @@ describe(cn, () => {
       "text-muted-foreground text-small"
     );
   });
+
+  it("lets a positioned button drop relative and keep its touch target", () => {
+    expect(cn("touch-target relative size-7", "absolute")).toBe(
+      "touch-target size-7 absolute"
+    );
+  });
+
+  it("keeps a coarse-pointer size next to the size variant", () => {
+    expect(cn("size-7", "pointer-coarse:size-11")).toBe(
+      "size-7 pointer-coarse:size-11"
+    );
+  });
 });

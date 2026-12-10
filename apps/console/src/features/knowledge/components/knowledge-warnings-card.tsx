@@ -49,7 +49,7 @@ const WarningSources = ({ warning }: { warning: KnowledgeWarning }) => (
       source.kind === "knowledge_document" ? (
         <li key={source.knowledgeDocumentId}>
           <Link
-            className="underline-offset-4 hover:underline"
+            className="underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             params={{ id: source.knowledgeDocumentId }}
             to="/knowledge/$id"
           >

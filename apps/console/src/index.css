@@ -5,6 +5,22 @@
 @import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-table-narrow (@container data-table (width < 40rem));
+@custom-variant data-table-cards (@container data-table (width < 48rem));
+
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      translate: -50% -50%;
+    }
+  }
+}
 
 :root {
   --surface: #f6f5f1;
