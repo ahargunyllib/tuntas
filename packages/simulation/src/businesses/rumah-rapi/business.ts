@@ -4,6 +4,105 @@ export const rumahRapi = {
   id: "biz_simRumahRapi",
   name: "Rumah Rapi",
   knowledge: { id: "kdoc_simRumahRapi", title: "Panduan layanan Rumah Rapi" },
+  escalations: [
+    {
+      id: "tkt_simRrAbroadMalaysia",
+      number: 9001,
+      daysAgo: 12,
+      category: "missing_knowledge",
+      customerName: "Aisyah",
+      customerMessage:
+        "Halo, saya tinggal di Kuala Lumpur. Bisa kirim rak piring ke Malaysia?",
+      customerWants: "Wants a dish rack shipped to Kuala Lumpur, Malaysia",
+      escalationReason:
+        "The knowledge doesn't say whether orders ship outside Indonesia",
+      operatorReply:
+        "Maaf Kak, saat ini kami hanya mengirim ke alamat di Indonesia.",
+    },
+    {
+      id: "tkt_simRrAbroadSingapore",
+      number: 9002,
+      daysAgo: 6,
+      category: "missing_knowledge",
+      customerName: "Daniel",
+      customerMessage: "Ada pengiriman ke Singapura? Ongkirnya berapa?",
+      customerWants: "Asks whether orders can ship to Singapore and the cost",
+      escalationReason: "No information on international shipping",
+      operatorReply:
+        "Belum bisa Kak, pengiriman kami hanya untuk wilayah Indonesia.",
+    },
+    {
+      id: "tkt_simRrAbroadGeneric",
+      number: 9003,
+      daysAgo: 2,
+      category: "missing_knowledge",
+      customerName: "Mei",
+      customerMessage: "Kalau mau kirim ke luar negeri bisa nggak ya?",
+      customerWants: "Wants to know if Rumah Rapi ships abroad",
+      escalationReason: "The knowledge only covers delivery within Indonesia",
+      operatorReply:
+        "Untuk saat ini belum ada pengiriman ke luar negeri ya Kak.",
+    },
+    {
+      id: "tkt_simRrGiftWrap",
+      number: 9004,
+      daysAgo: 9,
+      category: "missing_knowledge",
+      customerName: "Putri",
+      customerMessage: "Pesanan saya buat hadiah, bisa dibungkus kado?",
+      customerWants: "Wants the order gift-wrapped as a present",
+      escalationReason: "Gift wrapping isn't mentioned in the knowledge",
+      operatorReply:
+        "Bisa Kak, tulis 'bungkus kado' di catatan pesanan saat checkout. Gratis.",
+    },
+    {
+      id: "tkt_simRrGiftWrapCard",
+      number: 9005,
+      daysAgo: 4,
+      category: "missing_knowledge",
+      customerName: "Bima",
+      customerMessage:
+        "Ada layanan gift wrap plus kartu ucapan? Mau kirim ke ibu saya.",
+      customerWants: "Asks for gift wrapping with a greeting card",
+      escalationReason: "No information about gift wrapping or cards",
+      operatorReply:
+        "Ada Kak, tulis pesan kartunya di catatan pesanan, kami bungkus gratis.",
+    },
+    {
+      id: "tkt_simRrBulkOffice",
+      number: 9006,
+      daysAgo: 3,
+      category: "missing_knowledge",
+      customerName: "Rudi",
+      customerMessage: "Kantor kami mau beli 50 set gelas, ada harga grosir?",
+      customerWants: "Asks for a bulk price for 50 glass sets for an office",
+      escalationReason: "The knowledge has no bulk or corporate pricing",
+      operatorReply:
+        "Untuk pembelian grosir, tim kami akan hubungi lewat email.",
+    },
+    {
+      id: "tkt_simRrChangeAddress",
+      number: 9007,
+      daysAgo: 1,
+      category: "needs_action",
+      customerName: "Sinta",
+      customerMessage: "Tolong ganti alamat pesanan RR-20877, saya pindah kos.",
+      customerWants: "Wants the delivery address of order RR-20877 changed",
+      escalationReason: "Only the team can change a delivery address",
+      operatorReply: "Sudah kami ubah alamatnya ya Kak.",
+    },
+    {
+      id: "tkt_simRrOldPromo",
+      number: 9008,
+      daysAgo: 40,
+      category: "missing_knowledge",
+      customerName: "Tono",
+      customerMessage: "Ada promo Harbolnas nggak?",
+      customerWants: "Asks about a Harbolnas promotion",
+      escalationReason: "Promotions aren't in the knowledge",
+      operatorReply: "Promo diumumkan di aplikasi ya Kak.",
+    },
+  ],
   scenarios: [
     {
       id: "late-delivery",
