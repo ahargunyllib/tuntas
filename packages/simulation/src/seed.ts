@@ -4,11 +4,12 @@ import {
   customersTable,
   knowledgeDocumentsTable,
   messagesTable,
+  operatorsTable,
   parseId,
   qaEntriesTable,
   ticketsTable,
 } from "@tuntas/db";
-import type { BusinessId, DB } from "@tuntas/db";
+import type { BusinessId, DB, OperatorId } from "@tuntas/db";
 import { sql } from "drizzle-orm";
 
 import type { SeededEscalation } from "./schema.ts";
@@ -22,6 +23,7 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 
 const escalationRows = (
   businessId: BusinessId,
+  operatorId: OperatorId,
   escalation: SeededEscalation,
   now: Date
 ) => {
@@ -67,6 +69,7 @@ const escalationRows = (
         businessId,
         conversationId,
         author: "operator" as const,
+        operatorId,
         body: escalation.operatorReply,
         createdAt: repliedAt,
       },
@@ -77,6 +80,7 @@ const escalationRows = (
       conversationId,
       number: escalation.number,
       status: "closed" as const,
+      ownerId: operatorId,
       escalationCategory: escalation.category,
       handoffSummary: {
         customerWants: escalation.customerWants,
@@ -96,8 +100,10 @@ const escalationRows = (
 };
 
 const seedEscalations = async (tx: Transaction, now: Date) => {
-  const rows = SIMULATED_BUSINESSES.flatMap(({ id, escalations }) =>
-    escalations.map((escalation) => escalationRows(id, escalation, now))
+  const rows = SIMULATED_BUSINESSES.flatMap(({ id, operator, escalations }) =>
+    escalations.map((escalation) =>
+      escalationRows(id, operator.id, escalation, now)
+    )
   );
 
   if (rows.length === 0) {
@@ -129,7 +135,11 @@ const seedEscalations = async (tx: Transaction, now: Date) => {
     .values(rows.flatMap(({ messages }) => messages))
     .onConflictDoUpdate({
       target: messagesTable.id,
-      set: { body: sql`excluded.body`, createdAt: sql`excluded.created_at` },
+      set: {
+        operatorId: sql`excluded.operator_id`,
+        body: sql`excluded.body`,
+        createdAt: sql`excluded.created_at`,
+      },
     });
 
   await tx
@@ -138,6 +148,7 @@ const seedEscalations = async (tx: Transaction, now: Date) => {
     .onConflictDoUpdate({
       target: ticketsTable.id,
       set: {
+        ownerId: sql`excluded.owner_id`,
         escalationCategory: sql`excluded.escalation_category`,
         handoffSummary: sql`excluded.handoff_summary`,
         queuedAt: sql`excluded.queued_at`,
@@ -157,6 +168,22 @@ export const seedSimulatedBusinesses = async (db: DB) =>
       .onConflictDoUpdate({
         target: businessesTable.id,
         set: { name: sql`excluded.name` },
+      });
+
+    await tx
+      .insert(operatorsTable)
+      .values(
+        SIMULATED_BUSINESSES.map(({ id, operator }) => ({
+          id: operator.id,
+          businessId: id,
+          channel: "discord" as const,
+          externalUserId: `sim-${operator.id}`,
+          displayName: operator.displayName,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: operatorsTable.id,
+        set: { displayName: sql`excluded.display_name` },
       });
 
     await tx

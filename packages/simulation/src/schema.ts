@@ -93,6 +93,10 @@ export const simulatedBusinessDefinitionSchema = z.object({
     id: z.string().startsWith("kdoc_"),
     title: z.string().trim().min(1),
   }),
+  operator: z.object({
+    id: z.string().startsWith("opr_"),
+    displayName: z.string().trim().min(1),
+  }),
   qaEntries: z
     .array(
       z.object({
