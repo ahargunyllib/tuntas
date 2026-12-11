@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Last updated:** 2026-12-10
+> **Last updated:** 2026-12-11
 
 The order in which the scope of [`docs/product.md`](product.md) gets built, and why. Each item is a GitHub issue; the issue's state is the item's status, and its blockers are GitHub issue dependencies.
 
@@ -61,6 +61,7 @@ Fixes the scenario runs and production pointed to, before more features build on
 - #126 Tell the AI when to answer and when to escalate a request it can answer
 - #160 The AI replies "I'll check" without calling the tool
 - #163 The Tagihin mock API returns invoices of another account
+- #169 Cache the stable part of the Agent run prompt
 - #107 stays deferred: knowledge is about a tenth of a run's cost. Its comment names when to open it again.
 
 ## 7. Knowledge gaps

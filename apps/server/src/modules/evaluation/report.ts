@@ -11,6 +11,8 @@ const scenarioRunSchema = z.object({
   costUsd: z.number().nullable(),
   inputTokens: z.number().nullable(),
   outputTokens: z.number().nullable(),
+  cacheReadTokens: z.number().nullable().default(null),
+  cacheWriteTokens: z.number().nullable().default(null),
   durationMs: z.number(),
 });
 

@@ -58,6 +58,8 @@ const runScenario = async (
       costUsd: usage?.costUsd ?? null,
       inputTokens: usage?.inputTokens ?? null,
       outputTokens: usage?.outputTokens ?? null,
+      cacheReadTokens: usage?.cacheReadTokens ?? null,
+      cacheWriteTokens: usage?.cacheWriteTokens ?? null,
       durationMs,
     };
   }
@@ -74,6 +76,8 @@ const runScenario = async (
     costUsd: usage.costUsd,
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
+    cacheReadTokens: usage.cacheReadTokens,
+    cacheWriteTokens: usage.cacheWriteTokens,
     durationMs,
   };
 };
@@ -87,6 +91,8 @@ const notRun = (maxCostUsd: number): ScenarioRun => ({
   costUsd: null,
   inputTokens: null,
   outputTokens: null,
+  cacheReadTokens: null,
+  cacheWriteTokens: null,
   durationMs: 0,
 });
 

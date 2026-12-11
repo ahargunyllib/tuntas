@@ -675,6 +675,42 @@ describe(runConversation, () => {
     );
   });
 
+  it("sends the rules and knowledge as one cached prefix that stays the same from run to run", async () => {
+    const { conversation } = await seedConversation([
+      customerAsked("Kapan pesanan saya dikirim?", SECONDS_AGO(12)),
+    ]);
+
+    const model = modelAnswering(REPLY);
+
+    await expect(run(conversation.id, model)).resolves.toBe("replied");
+
+    await db.insert(messagesTable).values({
+      businessId: conversation.businessId,
+      conversationId: conversation.id,
+      author: "customer",
+      body: "Bisa dikirim hari ini?",
+      createdAt: SECONDS_AGO(5),
+    });
+
+    await expect(run(conversation.id, model)).resolves.toBe("replied");
+
+    const [first = [], second = []] = model.doGenerateCalls.map(
+      ({ prompt }) => prompt
+    );
+
+    expect(JSON.stringify(first[0])).toContain(
+      "Pesanan dikirim dalam 2 hari kerja."
+    );
+    expect(second[0]).toStrictEqual(first[0]);
+    expect(
+      second.flatMap(({ role, providerOptions }) =>
+        providerOptions === undefined ? [] : [[role, providerOptions]]
+      )
+    ).toStrictEqual([
+      ["system", { openrouter: { cacheControl: { type: "ephemeral" } } }],
+    ]);
+  });
+
   it("answers a burst of Customer Messages in one run, and runs again only for a newer one", async () => {
     const { conversation } = await seedConversation([
       customerAsked("Halo", SECONDS_AGO(12)),
