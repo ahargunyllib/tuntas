@@ -1,6 +1,7 @@
 import {
   conversationIdSchema,
   knowledgeDocumentIdSchema,
+  knowledgeGapSuggestionIdSchema,
   knowledgeWarningIdSchema,
   mcpServerIdSchema,
   messageIdSchema,
@@ -16,6 +17,7 @@ import type {
   InternalNote,
   KnowledgeCheck,
   KnowledgeDocument,
+  KnowledgeGaps,
   KnowledgeWarning,
   McpServer,
   McpTool,
@@ -371,6 +373,62 @@ export const seedKnowledgeWarnings = (): KnowledgeWarning[] => [
     createdAt: minutesAgo(60 * 24 * 2 - 2),
   },
 ];
+
+export const seedKnowledgeGaps = (): KnowledgeGaps => ({
+  run: {
+    status: "succeeded",
+    startedAt: minutesAgo(60 * 3),
+    finishedAt: minutesAgo(60 * 3 - 1),
+  },
+  suggestions: [
+    {
+      knowledgeGapSuggestionId: knowledgeGapSuggestionIdSchema.parse(
+        "kgsug_seedGiftCard0000000000"
+      ),
+      question: "Can you add a handwritten card to a gift order?",
+      customersWanted:
+        "Customers sending coffee as a gift wanted a handwritten card with their message in the box.",
+      suggestedAt: minutesAgo(60 * 3 - 1),
+      tickets: [
+        { ticketNumber: "TCK-0987", openedAt: minutesAgo(60 * 24 * 9) },
+        { ticketNumber: "TCK-0995", openedAt: minutesAgo(60 * 24 * 4) },
+        { ticketNumber: "TCK-1006", openedAt: minutesAgo(29) },
+      ],
+      operatorReplies: [
+        {
+          ticketNumber: "TCK-0987",
+          body: "Yes, write the message in the order note and we'll handwrite the card for free.",
+          sentAt: minutesAgo(60 * 24 * 9 - 30),
+        },
+        {
+          ticketNumber: "TCK-0995",
+          body: "We can. Put the card message in the order note at checkout.",
+          sentAt: minutesAgo(60 * 24 * 4 - 30),
+        },
+      ],
+    },
+    {
+      knowledgeGapSuggestionId: knowledgeGapSuggestionIdSchema.parse(
+        "kgsug_seedAbroad000000000000"
+      ),
+      question: "Do you ship outside Indonesia?",
+      customersWanted:
+        "Customers in Malaysia and Singapore wanted to order and asked about the shipping cost.",
+      suggestedAt: minutesAgo(60 * 3 - 1),
+      tickets: [
+        { ticketNumber: "TCK-0979", openedAt: minutesAgo(60 * 24 * 14) },
+        { ticketNumber: "TCK-0991", openedAt: minutesAgo(60 * 24 * 6) },
+      ],
+      operatorReplies: [
+        {
+          ticketNumber: "TCK-0979",
+          body: "Sorry, we only ship within Indonesia for now.",
+          sentAt: minutesAgo(60 * 24 * 14 - 45),
+        },
+      ],
+    },
+  ],
+});
 
 export const seedConversations = (): Conversation[] => [
   conversation(

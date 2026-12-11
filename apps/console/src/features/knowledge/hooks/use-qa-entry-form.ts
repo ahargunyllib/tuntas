@@ -1,6 +1,10 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { QaEntry, QaEntryInput } from "@tuntas/contracts";
+import type {
+  KnowledgeGapSuggestion,
+  QaEntry,
+  QaEntryInput,
+} from "@tuntas/contracts";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -34,18 +38,33 @@ const qaEntryFormSchema = z.object({
 
 const emptyEntry: QaEntryInput = { question: "", answer: "" };
 
-export const useQaEntryForm = (
-  entry: QaEntry | null,
-  onSaved: () => void,
-  prefill: QaEntryInput = emptyEntry
-) => {
+export const useQaEntryForm = ({
+  entry,
+  onSaved,
+  prefill = emptyEntry,
+  knowledgeGapSuggestionId = null,
+}: {
+  entry: QaEntry | null;
+  onSaved: () => void;
+  prefill?: QaEntryInput | undefined;
+  knowledgeGapSuggestionId?:
+    | KnowledgeGapSuggestion["knowledgeGapSuggestionId"]
+    | null;
+}) => {
   const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const refresh = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: orpc.console.knowledge.list.key(),
-    });
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: orpc.console.knowledge.list.key(),
+      }),
+      knowledgeGapSuggestionId === null
+        ? null
+        : queryClient.invalidateQueries({
+            queryKey: orpc.console.knowledgeGaps.list.key(),
+          }),
+    ]);
   };
 
   const create = useMutation(
@@ -84,7 +103,10 @@ export const useQaEntryForm = (
       };
 
       if (entry === null) {
-        create.mutate(value, { onError, onSuccess });
+        create.mutate(
+          { ...value, knowledgeGapSuggestionId },
+          { onError, onSuccess }
+        );
 
         return;
       }

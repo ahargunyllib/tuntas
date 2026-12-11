@@ -22,6 +22,7 @@ import {
   seedCustomerTexts,
   seedKnowledgeCheck,
   seedKnowledgeDocuments,
+  seedKnowledgeGaps,
   seedKnowledgeWarnings,
   seedQaEntries,
   seedTickets,
@@ -97,6 +98,7 @@ export const createMockRouter = () => {
   let qaEntries = seedQaEntries();
   const knowledgeCheck = seedKnowledgeCheck();
   let knowledgeWarnings = seedKnowledgeWarnings();
+  let knowledgeGaps = seedKnowledgeGaps();
   let onboardingAnswers: OnboardingAnswers = {};
   let customerTexts = seedCustomerTexts();
   const conversations = seedConversations();
@@ -121,6 +123,22 @@ export const createMockRouter = () => {
     knowledgeDocuments = [...knowledgeDocuments, document];
 
     return document;
+  };
+
+  const findKnowledgeGapSuggestion = (knowledgeGapSuggestionId: string) =>
+    knowledgeGaps.suggestions.find(
+      (suggestion) =>
+        suggestion.knowledgeGapSuggestionId === knowledgeGapSuggestionId
+    );
+
+  const removeKnowledgeGapSuggestion = (knowledgeGapSuggestionId: string) => {
+    knowledgeGaps = {
+      ...knowledgeGaps,
+      suggestions: knowledgeGaps.suggestions.filter(
+        (suggestion) =>
+          suggestion.knowledgeGapSuggestionId !== knowledgeGapSuggestionId
+      ),
+    };
   };
 
   const findQaEntry = (qaEntryId: string) =>
@@ -319,16 +337,29 @@ export const createMockRouter = () => {
         ),
       },
       knowledgeGaps: {
-        list: os.console.knowledgeGaps.list.handler(() => ({
-          run: null,
-          suggestions: [],
-        })),
-        find: os.console.knowledgeGaps.find.handler(() => ({
-          outcome: "nothing_new" as const,
-        })),
-        dismiss: os.console.knowledgeGaps.dismiss.handler(({ errors }) => {
-          throw errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND();
+        list: os.console.knowledgeGaps.list.handler(() => knowledgeGaps),
+        find: os.console.knowledgeGaps.find.handler(() => {
+          const now = new Date().toISOString();
+
+          knowledgeGaps = {
+            ...knowledgeGaps,
+            run: { status: "succeeded", startedAt: now, finishedAt: now },
+          };
+
+          return { outcome: "nothing_new" as const };
         }),
+        dismiss: os.console.knowledgeGaps.dismiss.handler(
+          ({ input, errors }) => {
+            if (
+              findKnowledgeGapSuggestion(input.knowledgeGapSuggestionId) ===
+              undefined
+            ) {
+              throw errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND();
+            }
+
+            removeKnowledgeGapSuggestion(input.knowledgeGapSuggestionId);
+          }
+        ),
       },
       onboarding: {
         get: os.console.onboarding.get.handler(() => {
@@ -376,6 +407,14 @@ export const createMockRouter = () => {
       },
       qaEntries: {
         create: os.console.qaEntries.create.handler(({ input, errors }) => {
+          if (
+            input.knowledgeGapSuggestionId !== null &&
+            findKnowledgeGapSuggestion(input.knowledgeGapSuggestionId) ===
+              undefined
+          ) {
+            throw errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND();
+          }
+
           const characters =
             knowledgeCharacters() + input.question.length + input.answer.length;
 
@@ -393,6 +432,10 @@ export const createMockRouter = () => {
           };
 
           qaEntries = [...qaEntries, created];
+
+          if (input.knowledgeGapSuggestionId !== null) {
+            removeKnowledgeGapSuggestion(input.knowledgeGapSuggestionId);
+          }
 
           return created;
         }),

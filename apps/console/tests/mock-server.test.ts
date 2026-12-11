@@ -328,4 +328,36 @@ describe(createMockRouter, () => {
       week.conversations.aiAnswered + week.conversations.escalated
     );
   });
+
+  it("removes a knowledge-gap suggestion once it is dismissed or turned into a Q&A entry", async () => {
+    const client = createClient();
+
+    const {
+      suggestions: [first, second],
+    } = await client.console.knowledgeGaps.list();
+
+    if (first === undefined || second === undefined) {
+      throw new Error("The mock server should seed two suggestions.");
+    }
+
+    await client.console.knowledgeGaps.dismiss({
+      knowledgeGapSuggestionId: first.knowledgeGapSuggestionId,
+    });
+    await client.console.qaEntries.create({
+      question: second.question,
+      answer: "Not yet. We only ship within Indonesia.",
+      knowledgeGapSuggestionId: second.knowledgeGapSuggestionId,
+    });
+
+    const after = await client.console.knowledgeGaps.list();
+
+    expect(after.suggestions).toStrictEqual([]);
+    await expect(
+      client.console.qaEntries.create({
+        question: first.question,
+        answer: "Yes.",
+        knowledgeGapSuggestionId: first.knowledgeGapSuggestionId,
+      })
+    ).rejects.toMatchObject({ code: "KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND" });
+  });
 });

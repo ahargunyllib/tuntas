@@ -37,6 +37,10 @@ export const knowledgeSaveErrorMessage = (failure: Error) => {
       return `${failure.message}.`.replace(/\.\.$/u, ".");
     }
 
+    case "KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND": {
+      return "This suggestion was dismissed or already turned into a Q&A entry. Close this and check your Q&A entries.";
+    }
+
     case "QA_ENTRY_NOT_FOUND": {
       return "This Q&A entry was removed. Copy your text, then add it as a new entry.";
     }

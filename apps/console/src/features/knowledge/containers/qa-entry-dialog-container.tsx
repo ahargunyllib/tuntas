@@ -1,4 +1,8 @@
-import type { QaEntry, QaEntryInput } from "@tuntas/contracts";
+import type {
+  KnowledgeGapSuggestion,
+  QaEntry,
+  QaEntryInput,
+} from "@tuntas/contracts";
 import { useId, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -8,22 +12,27 @@ import { useQaEntryForm } from "../hooks/use-qa-entry-form";
 export const QaEntryDialogContainer = ({
   entry,
   prefill,
+  knowledgeGapSuggestionId = null,
   trigger,
 }: {
   entry: QaEntry | null;
   prefill?: QaEntryInput;
+  knowledgeGapSuggestionId?:
+    | KnowledgeGapSuggestion["knowledgeGapSuggestionId"]
+    | null;
   trigger: ReactElement;
 }) => {
   const formId = useId();
   const [open, setOpen] = useState(false);
 
-  const { form, isSaving, submitError, clearSubmitError } = useQaEntryForm(
+  const { form, isSaving, submitError, clearSubmitError } = useQaEntryForm({
     entry,
-    () => {
+    prefill,
+    knowledgeGapSuggestionId,
+    onSaved: () => {
       setOpen(false);
     },
-    prefill
-  );
+  });
 
   return (
     <QaEntryDialog
