@@ -3,7 +3,7 @@
 The three Simulated Businesses of `docs/product.md` (Section 4): Rumah Rapi, Tagihin, and Klinik Sehat Sentosa. Each has a folder in `src/businesses/` with:
 
 - `knowledge.md`: its Knowledge document, in Indonesian.
-- `business.ts`: its name, fixed IDs, and Test scenarios. `src/schema.ts` validates them when the package loads.
+- `business.ts`: its name, fixed IDs, Operator, seeded Tickets, and Test scenarios. `src/schema.ts` validates them when the package loads.
 - `mock-api.ts`: its Mock API: fixed data and the Tools over it, each with a Risk level and whether it needs a verified identity.
 
 ## Mock API
@@ -29,7 +29,7 @@ Open the `deep_link` it returns within 10 minutes. The bot replies that the acco
 
 ## Seeding
 
-`vp run db:seed` upserts the Businesses, their Knowledge documents, their Mock API's Tools, and their identity endpoint by fixed IDs, so running it again updates them instead of adding duplicates. Run it on local databases only. It registers the Tools through the server, so the credentials are encrypted, and it needs:
+`vp run db:seed` upserts the Businesses, their Knowledge documents, a fictional Operator who answers their seeded Tickets, their Mock API's Tools, and their identity endpoint by fixed IDs, so running it again updates them instead of adding duplicates. Run it on local databases only. It registers the Tools through the server, so the credentials are encrypted, and it needs:
 
 ```bash
 export TOOL_CREDENTIALS_KEY="$(openssl rand -base64 32)"  # the same key the server and evaluate use

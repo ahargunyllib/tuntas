@@ -7,6 +7,7 @@ export const klinikSehatSentosa = {
     id: "kdoc_simKlinikSehatSentosa",
     title: "Informasi pasien Klinik Sehat Sentosa",
   },
+  operator: { id: "opr_simKlinikSehatSentosa", displayName: "Rani" },
   scenarios: [
     {
       id: "lab-result-missing",

@@ -26,6 +26,9 @@ const simulatedBusinessSchema = simulatedBusinessDefinitionSchema.extend({
       id: parseId("knowledgeDocument", id),
       ...knowledge,
     })),
+  operator: simulatedBusinessDefinitionSchema.shape.operator.transform(
+    ({ id, ...operator }) => ({ id: parseId("operator", id), ...operator })
+  ),
   qaEntries: simulatedBusinessDefinitionSchema.shape.qaEntries.transform(
     (entries) =>
       entries.map(({ id, ...entry }) => ({

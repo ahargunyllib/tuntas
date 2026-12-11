@@ -4,6 +4,7 @@ export const rumahRapi = {
   id: "biz_simRumahRapi",
   name: "Rumah Rapi",
   knowledge: { id: "kdoc_simRumahRapi", title: "Panduan layanan Rumah Rapi" },
+  operator: { id: "opr_simRumahRapi", displayName: "Wulan" },
   escalations: [
     {
       id: "tkt_simRrAbroadMalaysia",

@@ -4,6 +4,7 @@ export const tagihin = {
   id: "biz_simTagihin",
   name: "Tagihin",
   knowledge: { id: "kdoc_simTagihin", title: "Pusat bantuan Tagihin" },
+  operator: { id: "opr_simTagihin", displayName: "Bayu" },
   qaEntries: [
     {
       id: "qa_simTagihinLogo",
