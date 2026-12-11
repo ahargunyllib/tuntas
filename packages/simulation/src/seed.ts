@@ -1,12 +1,153 @@
 import {
   businessesTable,
+  conversationsTable,
+  customersTable,
   knowledgeDocumentsTable,
+  messagesTable,
+  parseId,
   qaEntriesTable,
+  ticketsTable,
 } from "@tuntas/db";
-import type { DB } from "@tuntas/db";
+import type { BusinessId, DB } from "@tuntas/db";
 import { sql } from "drizzle-orm";
 
+import type { SeededEscalation } from "./schema.ts";
 import { SIMULATED_BUSINESSES } from "./simulated-businesses.ts";
+
+type Transaction = Parameters<Parameters<DB["transaction"]>[0]>[0];
+
+const MINUTE_MS = 60 * 1000;
+
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+const escalationRows = (
+  businessId: BusinessId,
+  escalation: SeededEscalation,
+  now: Date
+) => {
+  const name = escalation.id.slice("tkt_".length);
+  const openedAt = new Date(now.getTime() - escalation.daysAgo * DAY_MS);
+  const askedAt = new Date(openedAt.getTime() - 2 * MINUTE_MS);
+  const repliedAt = new Date(openedAt.getTime() + 30 * MINUTE_MS);
+  const closedAt = new Date(openedAt.getTime() + 60 * MINUTE_MS);
+  const customerId = parseId("customer", `cus_${name}`);
+  const conversationId = parseId("conversation", `cnv_${name}`);
+
+  return {
+    customer: {
+      id: customerId,
+      businessId,
+      channel: "telegram" as const,
+      externalUserId: `sim-${name}`,
+      displayName: escalation.customerName,
+    },
+    conversation: {
+      id: conversationId,
+      businessId,
+      customerId,
+      channel: "telegram" as const,
+      externalChatId: `sim-${name}`,
+      status: "closed" as const,
+      outcome: "escalated" as const,
+      lastMessageAt: repliedAt,
+      closedAt,
+      createdAt: askedAt,
+    },
+    messages: [
+      {
+        id: parseId("message", `msg_${name}Customer`),
+        businessId,
+        conversationId,
+        author: "customer" as const,
+        body: escalation.customerMessage,
+        createdAt: askedAt,
+      },
+      {
+        id: parseId("message", `msg_${name}Operator`),
+        businessId,
+        conversationId,
+        author: "operator" as const,
+        body: escalation.operatorReply,
+        createdAt: repliedAt,
+      },
+    ],
+    ticket: {
+      id: parseId("ticket", escalation.id),
+      businessId,
+      conversationId,
+      number: escalation.number,
+      status: "closed" as const,
+      escalationCategory: escalation.category,
+      handoffSummary: {
+        customerWants: escalation.customerWants,
+        aiChecked: [],
+        escalationReason: escalation.escalationReason,
+        suggestedNextSteps: [],
+        urgencyReason: "Nothing urgent",
+        toolCalls: [],
+      },
+      queuedAt: openedAt,
+      claimedAt: openedAt,
+      resolvedAt: closedAt,
+      closedAt,
+      createdAt: openedAt,
+    },
+  };
+};
+
+const seedEscalations = async (tx: Transaction, now: Date) => {
+  const rows = SIMULATED_BUSINESSES.flatMap(({ id, escalations }) =>
+    escalations.map((escalation) => escalationRows(id, escalation, now))
+  );
+
+  if (rows.length === 0) {
+    return;
+  }
+
+  await tx
+    .insert(customersTable)
+    .values(rows.map(({ customer }) => customer))
+    .onConflictDoUpdate({
+      target: customersTable.id,
+      set: { displayName: sql`excluded.display_name` },
+    });
+
+  await tx
+    .insert(conversationsTable)
+    .values(rows.map(({ conversation }) => conversation))
+    .onConflictDoUpdate({
+      target: conversationsTable.id,
+      set: {
+        lastMessageAt: sql`excluded.last_message_at`,
+        closedAt: sql`excluded.closed_at`,
+        createdAt: sql`excluded.created_at`,
+      },
+    });
+
+  await tx
+    .insert(messagesTable)
+    .values(rows.flatMap(({ messages }) => messages))
+    .onConflictDoUpdate({
+      target: messagesTable.id,
+      set: { body: sql`excluded.body`, createdAt: sql`excluded.created_at` },
+    });
+
+  await tx
+    .insert(ticketsTable)
+    .values(rows.map(({ ticket }) => ticket))
+    .onConflictDoUpdate({
+      target: ticketsTable.id,
+      set: {
+        escalationCategory: sql`excluded.escalation_category`,
+        handoffSummary: sql`excluded.handoff_summary`,
+        queuedAt: sql`excluded.queued_at`,
+        claimedAt: sql`excluded.claimed_at`,
+        resolvedAt: sql`excluded.resolved_at`,
+        closedAt: sql`excluded.closed_at`,
+        createdAt: sql`excluded.created_at`,
+      },
+    });
+};
 
 export const seedSimulatedBusinesses = async (db: DB) =>
   await db.transaction(async (tx) => {
@@ -49,6 +190,8 @@ export const seedSimulatedBusinesses = async (db: DB) =>
           },
         });
     }
+
+    await seedEscalations(tx, new Date());
 
     return SIMULATED_BUSINESSES;
   });

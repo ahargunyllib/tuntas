@@ -74,6 +74,18 @@ export const testScenarioSchema = z.object({
   expected: expectedOutcomeSchema,
 });
 
+const seededEscalationSchema = z.object({
+  id: z.string().regex(/^tkt_sim[A-Za-z0-9]+$/u),
+  number: z.int().min(9000),
+  daysAgo: z.int().min(0).max(90),
+  category: z.enum(ESCALATION_CATEGORIES),
+  customerName: z.string().trim().min(1),
+  customerMessage: z.string().trim().min(1),
+  customerWants: z.string().trim().min(1),
+  escalationReason: z.string().trim().min(1),
+  operatorReply: z.string().trim().min(1),
+});
+
 export const simulatedBusinessDefinitionSchema = z.object({
   id: z.string().startsWith("biz_"),
   name: z.string().trim().min(1),
@@ -90,6 +102,15 @@ export const simulatedBusinessDefinitionSchema = z.object({
       })
     )
     .default([]),
+  escalations: z
+    .array(seededEscalationSchema)
+    .default([])
+    .refine(
+      (escalations) =>
+        new Set(escalations.map(({ number }) => number)).size ===
+        escalations.length,
+      "Escalation Ticket numbers must be unique within a Business"
+    ),
   scenarios: z
     .array(testScenarioSchema)
     .min(1)
@@ -108,3 +129,5 @@ export type SimulatedBusinessDefinition = z.input<
 export type TestScenario = z.infer<typeof testScenarioSchema>;
 
 export type Fact = z.infer<typeof factSchema>;
+
+export type SeededEscalation = z.infer<typeof seededEscalationSchema>;
