@@ -3,6 +3,7 @@ import { ListChecksIcon, PlusIcon } from "lucide-react";
 
 import { ImportKnowledgeContainer } from "@/features/knowledge/containers/import-knowledge-container";
 import { KnowledgeDocumentsContainer } from "@/features/knowledge/containers/knowledge-documents-container";
+import { KnowledgeGapsContainer } from "@/features/knowledge/containers/knowledge-gaps-container";
 import { KnowledgeWarningsContainer } from "@/features/knowledge/containers/knowledge-warnings-container";
 import { QaEntriesContainer } from "@/features/knowledge/containers/qa-entries-container";
 import { Button } from "@/shared/components/ui/button";
@@ -30,6 +31,7 @@ const KnowledgePage = () => (
       </div>
     </div>
     <KnowledgeWarningsContainer />
+    <KnowledgeGapsContainer />
     <KnowledgeDocumentsContainer />
     <QaEntriesContainer />
   </>
