@@ -29,4 +29,4 @@
 
 ## Not decided here
 
-Prompt caching for Agent runs, which would lower the cost of every run, in production and in evaluations (#169).
+Prompt caching for Agent runs, which would lower the cost of every run, in production and in evaluations (#169, ADR-034).

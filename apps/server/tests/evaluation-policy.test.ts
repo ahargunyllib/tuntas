@@ -69,6 +69,8 @@ const run = (passed: boolean): ScenarioRun => ({
   costUsd: 0.0001,
   inputTokens: 900,
   outputTokens: 60,
+  cacheReadTokens: null,
+  cacheWriteTokens: null,
   durationMs: 1200,
 });
 

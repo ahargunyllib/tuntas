@@ -32,6 +32,10 @@ const MODEL_CALL_RETRIES = 2;
 
 const ERROR_TEXT_LIMIT = 500;
 
+const CACHED_THROUGH_HERE = {
+  openrouter: { cacheControl: { type: "ephemeral" } },
+};
+
 export interface ModelUsage {
   model: string;
   inputTokens: number | null;
@@ -187,7 +191,11 @@ export const decide = async (
     try: async () =>
       await generateText({
         model,
-        instructions: prompt.instructions,
+        instructions: {
+          role: "system",
+          content: prompt.instructions,
+          providerOptions: CACHED_THROUGH_HERE,
+        },
         messages: prompt.messages,
         tools: { ...tools, [DECISION_TOOL]: decisionTool },
         stopWhen: [decisionSent, isStepCount(MAX_TOOL_STEPS + 1)],
