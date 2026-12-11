@@ -219,6 +219,11 @@ export const createFakeServer = ({
         dismissWarning:
           os.console.knowledge.dismissWarning.handler(notImplemented),
       },
+      knowledgeGaps: {
+        list: os.console.knowledgeGaps.list.handler(notImplemented),
+        find: os.console.knowledgeGaps.find.handler(notImplemented),
+        dismiss: os.console.knowledgeGaps.dismiss.handler(notImplemented),
+      },
       onboarding: {
         get: os.console.onboarding.get.handler(notImplemented),
         save: os.console.onboarding.save.handler(notImplemented),

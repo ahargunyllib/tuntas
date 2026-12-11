@@ -17,6 +17,8 @@ const ID_PREFIXES = {
   qaEntry: "qa",
   knowledgeCheck: "kchk",
   knowledgeWarning: "kwarn",
+  knowledgeGapRun: "kgap",
+  knowledgeGapSuggestion: "kgsug",
   tool: "tool",
   toolCall: "tcall",
   approval: "apv",
@@ -59,6 +61,10 @@ export type KnowledgeCheckId = IdOf<"knowledgeCheck">;
 
 export type KnowledgeWarningId = IdOf<"knowledgeWarning">;
 
+export type KnowledgeGapRunId = IdOf<"knowledgeGapRun">;
+
+export type KnowledgeGapSuggestionId = IdOf<"knowledgeGapSuggestion">;
+
 export type ToolId = IdOf<"tool">;
 
 export type ToolCallId = IdOf<"toolCall">;
@@ -85,6 +91,8 @@ const idSchemas: IdSchemas = {
   qaEntry: z.string().brand<"QaEntryId">(),
   knowledgeCheck: z.string().brand<"KnowledgeCheckId">(),
   knowledgeWarning: z.string().brand<"KnowledgeWarningId">(),
+  knowledgeGapRun: z.string().brand<"KnowledgeGapRunId">(),
+  knowledgeGapSuggestion: z.string().brand<"KnowledgeGapSuggestionId">(),
   tool: z.string().brand<"ToolId">(),
   toolCall: z.string().brand<"ToolCallId">(),
   approval: z.string().brand<"ApprovalId">(),

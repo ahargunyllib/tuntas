@@ -4,6 +4,11 @@ import {
   saveIdentityEndpoint,
 } from "../identity/service.ts";
 import {
+  dismissKnowledgeGapSuggestion,
+  findKnowledgeGaps,
+  listKnowledgeGaps,
+} from "../knowledge-gaps/service.ts";
+import {
   dismissKnowledgeWarning,
   knowledgeHealth,
 } from "../knowledge/check-service.ts";
@@ -48,6 +53,7 @@ import {
   toKnowledgeCheck,
   toKnowledgeDocument,
   toKnowledgeDocumentSummary,
+  toKnowledgeGaps,
   toKnowledgeWarning,
   toAiReplyRating,
   toQaEntry,
@@ -294,6 +300,87 @@ export const consoleRouter = {
         context.log.set({ knowledgeWarning: { kind: dismissed.value.kind } });
       }),
   },
+  knowledgeGaps: {
+    list: consoleOs.knowledgeGaps.list
+      .use(consoleBusiness)
+      .handler(async ({ context }) => {
+        const gaps = await listKnowledgeGaps(context.db, context.business.id);
+
+        context.log.set({
+          knowledgeGaps: {
+            suggestions: gaps.suggestions.length,
+            run: gaps.run?.status ?? "none",
+          },
+        });
+
+        return toKnowledgeGaps(gaps);
+      }),
+    find: consoleOs.knowledgeGaps.find
+      .use(consoleBusiness)
+      .handler(async ({ context, errors, signal }) => {
+        if (context.model === null) {
+          throw errors.AI_UNAVAILABLE();
+        }
+
+        const found = await findKnowledgeGaps(
+          { db: context.db, model: context.model },
+          context.business,
+          signal ?? new AbortController().signal
+        );
+
+        if (found.isErr()) {
+          context.log.set({ knowledgeGaps: { error: found.error._tag } });
+
+          throw found.error.match({
+            KnowledgeGapsRunning: () => errors.KNOWLEDGE_GAPS_RUNNING(),
+            ModelCallFailed: () => errors.KNOWLEDGE_GAPS_FAILED(),
+            InvalidDecision: () => errors.KNOWLEDGE_GAPS_FAILED(),
+            RunTimedOut: () => errors.KNOWLEDGE_GAPS_FAILED(),
+          });
+        }
+
+        const finding = found.value;
+
+        context.log.set({
+          knowledgeGaps:
+            finding.outcome === "nothing_new"
+              ? { outcome: finding.outcome, tickets: finding.tickets }
+              : {
+                  outcome: finding.outcome,
+                  tickets: finding.tickets,
+                  groupsFound: finding.groupsFound,
+                  suggestionsRaised: finding.suggestionsRaised,
+                  model: finding.usage.model,
+                  inputTokens: finding.usage.inputTokens,
+                  outputTokens: finding.usage.outputTokens,
+                  costUsd: finding.usage.costUsd,
+                },
+        });
+
+        return { outcome: finding.outcome };
+      }),
+    dismiss: consoleOs.knowledgeGaps.dismiss
+      .use(consoleBusiness)
+      .handler(async ({ context, input, errors }) => {
+        context.log.set({
+          knowledgeGapSuggestion: { id: input.knowledgeGapSuggestionId },
+        });
+
+        const dismissed = await dismissKnowledgeGapSuggestion(
+          context.db,
+          context.business.id,
+          input.knowledgeGapSuggestionId,
+          context.businessAdmin.id
+        );
+
+        if (dismissed.isErr()) {
+          throw dismissed.error.match({
+            KnowledgeGapSuggestionNotFound: () =>
+              errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND(),
+          });
+        }
+      }),
+  },
   onboarding: {
     get: consoleOs.onboarding.get
       .use(consoleBusiness)
@@ -340,16 +427,30 @@ export const consoleRouter = {
     create: consoleOs.qaEntries.create
       .use(consoleBusiness)
       .handler(async ({ context, input, errors }) => {
-        const added = await addQaEntry(context.db, context.business.id, input);
+        const { knowledgeGapSuggestionId, ...entry } = input;
+
+        const added = await addQaEntry(
+          context.db,
+          context.business.id,
+          entry,
+          knowledgeGapSuggestionId
+        );
 
         if (added.isErr()) {
           throw added.error.match({
             KnowledgeLimitReached: ({ limit, characters }) =>
               errors.KNOWLEDGE_LIMIT_REACHED({ data: { limit, characters } }),
+            KnowledgeGapSuggestionNotFound: () =>
+              errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND(),
           });
         }
 
-        context.log.set({ qaEntry: { id: added.value.id } });
+        context.log.set({
+          qaEntry: {
+            id: added.value.id,
+            fromKnowledgeGapSuggestion: knowledgeGapSuggestionId,
+          },
+        });
 
         return toQaEntry(added.value);
       }),

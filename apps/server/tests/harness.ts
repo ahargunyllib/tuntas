@@ -15,6 +15,7 @@ import { testUtils } from "better-auth/plugins";
 import { Pool } from "pg";
 
 import { createApp } from "../src/app.ts";
+import type { AgentModel } from "../src/modules/agent-runs/model.ts";
 import { findSeededBusiness } from "../src/modules/console/business.ts";
 import { createOutboxRelay } from "../src/modules/outbox/relay.ts";
 import {
@@ -52,6 +53,7 @@ export const createHarness = () => {
     findConsoleBusiness: findSeededBusiness,
     consoleSignIn: consoleSignInFrom(db, {}),
     tools,
+    model: null,
   };
 
   const app = createApp(dependencies);
@@ -100,13 +102,17 @@ export const createHarness = () => {
     return Object.fromEntries(headers);
   };
 
-  const consoleClientFor = async (businessId: BusinessId) => {
+  const consoleClientFor = async (
+    businessId: BusinessId,
+    model: AgentModel | null = null
+  ) => {
     const email = uniqueEmail();
     const env = signInEnv([email]);
 
     return clientOf(
       createApp({
         ...dependencies,
+        model,
         consoleSignIn: consoleSignInFrom(db, env),
         findConsoleBusiness: async () =>
           await db.query.businessesTable.findFirst({

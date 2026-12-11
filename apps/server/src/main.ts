@@ -14,6 +14,7 @@ import {
   createOpenRouterModel,
   DEFAULT_AI_MODEL,
 } from "./modules/agent-runs/model.ts";
+import type { AgentModel } from "./modules/agent-runs/model.ts";
 import { AGENT_RUN_TIMEOUT_MS } from "./modules/agent-runs/policy.ts";
 import { startAgentRunWorker } from "./modules/agent-runs/service.ts";
 import { findSeededBusiness } from "./modules/console/business.ts";
@@ -50,8 +51,7 @@ const NO_REPLY_SWEEP_MS = 60_000;
 const UNCLAIMED_REMINDER_SWEEP_MS = 60_000;
 
 interface AgentRunSetup {
-  apiKey: string | undefined;
-  modelId: string;
+  model: AgentModel | null;
   db: DB;
   outboxRelay: OutboxRelay;
   tools: ToolAccess;
@@ -60,7 +60,9 @@ interface AgentRunSetup {
 }
 
 const startModelWorkers = async (setup: AgentRunSetup) => {
-  if (setup.apiKey === undefined) {
+  const { model } = setup;
+
+  if (model === null) {
     const log = createRequestLogger({ operation: "agent_runs" });
 
     log.warn(
@@ -70,8 +72,6 @@ const startModelWorkers = async (setup: AgentRunSetup) => {
 
     return null;
   }
-
-  const model = createOpenRouterModel(setup.apiKey, setup.modelId);
 
   setup.resources.use(
     await startKnowledgeCheckWorker(
@@ -179,9 +179,13 @@ const startServer = async () => {
     )
   );
 
+  const model =
+    env.OPENROUTER_API_KEY === undefined
+      ? null
+      : createOpenRouterModel(env.OPENROUTER_API_KEY, env.AI_MODEL);
+
   const wakeAgentRuns = await startModelWorkers({
-    apiKey: env.OPENROUTER_API_KEY,
-    modelId: env.AI_MODEL,
+    model,
     db,
     outboxRelay,
     tools,
@@ -207,6 +211,7 @@ const startServer = async () => {
       findConsoleBusiness: findSeededBusiness,
       consoleSignIn,
       tools,
+      model,
     }).fetch
   );
 

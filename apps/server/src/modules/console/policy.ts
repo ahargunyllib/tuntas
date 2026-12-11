@@ -8,6 +8,7 @@ import type {
   KnowledgeDocument,
   KnowledgeCheck,
   KnowledgeDocumentSummary,
+  KnowledgeGaps,
   KnowledgeWarning,
   QaEntry,
   QueuedTicket,
@@ -23,6 +24,7 @@ import type {
 } from "@tuntas/db";
 
 import { formatTicketNumber } from "../../shared/ticket-number.ts";
+import type { KnowledgeGapSuggestionView } from "../knowledge-gaps/policy.ts";
 import { sectionsOf } from "../knowledge/policy.ts";
 import type {
   ConversationSummaryRow,
@@ -84,6 +86,44 @@ export const toKnowledgeWarning = (
   passage: warning.passage,
   reason: warning.reason,
   createdAt: warning.createdAt.toISOString(),
+});
+
+export const toKnowledgeGaps = ({
+  run,
+  suggestions,
+}: {
+  run: {
+    status: "running" | "succeeded" | "failed";
+    startedAt: Date;
+    finishedAt: Date | null;
+  } | null;
+  suggestions: KnowledgeGapSuggestionView[];
+}): KnowledgeGaps => ({
+  run:
+    run === null
+      ? null
+      : {
+          status: run.status,
+          startedAt: run.startedAt.toISOString(),
+          finishedAt: run.finishedAt?.toISOString() ?? null,
+        },
+  suggestions: suggestions.map((suggestion) => ({
+    knowledgeGapSuggestionId: suggestion.id,
+    question: suggestion.question,
+    customersWanted: suggestion.customersWanted,
+    suggestedAt: suggestion.suggestedAt.toISOString(),
+    tickets: suggestion.tickets.map(({ number, openedAt }) => ({
+      ticketNumber: formatTicketNumber(number),
+      openedAt: openedAt.toISOString(),
+    })),
+    operatorReplies: suggestion.operatorReplies.map(
+      ({ ticketNumber, body, sentAt }) => ({
+        ticketNumber: formatTicketNumber(ticketNumber),
+        body,
+        sentAt: sentAt.toISOString(),
+      })
+    ),
+  })),
 });
 
 export const toCustomerTexts = (

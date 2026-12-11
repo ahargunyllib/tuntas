@@ -318,6 +318,18 @@ export const createMockRouter = () => {
           }
         ),
       },
+      knowledgeGaps: {
+        list: os.console.knowledgeGaps.list.handler(() => ({
+          run: null,
+          suggestions: [],
+        })),
+        find: os.console.knowledgeGaps.find.handler(() => ({
+          outcome: "nothing_new" as const,
+        })),
+        dismiss: os.console.knowledgeGaps.dismiss.handler(({ errors }) => {
+          throw errors.KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND();
+        }),
+      },
       onboarding: {
         get: os.console.onboarding.get.handler(() => {
           const document = knowledgeDocuments.find(
@@ -374,7 +386,8 @@ export const createMockRouter = () => {
           }
 
           const created = {
-            ...input,
+            question: input.question,
+            answer: input.answer,
             qaEntryId: qaEntryIdSchema.parse(`qa_mock${crypto.randomUUID()}`),
             updatedAt: new Date().toISOString(),
           };

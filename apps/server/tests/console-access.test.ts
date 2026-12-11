@@ -5,6 +5,7 @@ import {
   conversationIdSchema,
   messageIdSchema,
   knowledgeDocumentIdSchema,
+  knowledgeGapSuggestionIdSchema,
   knowledgeWarningIdSchema,
   mcpServerIdSchema,
   qaEntryIdSchema,
@@ -39,6 +40,9 @@ const MISSING_DOCUMENT = knowledgeDocumentIdSchema.parse("kdoc_missing");
 const MISSING_QA_ENTRY = qaEntryIdSchema.parse("qa_missing");
 
 const MISSING_WARNING = knowledgeWarningIdSchema.parse("kwarn_missing");
+
+const MISSING_SUGGESTION =
+  knowledgeGapSuggestionIdSchema.parse("kgsug_missing");
 
 const consoleCalls = (client: ServerClient) => ({
   "knowledge.list": async () => {
@@ -87,6 +91,17 @@ const consoleCalls = (client: ServerClient) => ({
   },
   "onboarding.save": async () => {
     await client.console.onboarding.save({ contact: "hello@example.com" });
+  },
+  "knowledgeGaps.list": async () => {
+    await client.console.knowledgeGaps.list();
+  },
+  "knowledgeGaps.find": async () => {
+    await client.console.knowledgeGaps.find();
+  },
+  "knowledgeGaps.dismiss": async () => {
+    await client.console.knowledgeGaps.dismiss({
+      knowledgeGapSuggestionId: MISSING_SUGGESTION,
+    });
   },
   "qaEntries.create": async () => {
     await client.console.qaEntries.create({
