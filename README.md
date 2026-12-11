@@ -39,6 +39,22 @@ Three simulated businesses run on the same platform with only configuration: an 
 
 ## Screenshots
 
+These come from real agent runs on Rumah Rapi with Claude Haiku 5.5. Customers write in Indonesian, so the AI answers in Indonesian.
+
+**A reply.** A verified customer asks where their order is. The AI looks it up with the `lihat_status_pesanan` tool, answers with the courier's note, and names the knowledge section it used.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-conversation-dark.png">
+  <img src="docs/images/console-conversation-light.png" alt="A conversation where the AI answers an order status question and names its source">
+</picture>
+
+**An escalation that needs approval.** A customer asks to cancel an order. Cancelling is a needs-approval tool, so the AI proposes the call, tells the customer the team will review it, and opens a ticket. The handoff summary tells the operator why, what to do next, and which tool waits for approval.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/console-ticket-dark.png">
+  <img src="docs/images/console-ticket-light.png" alt="A ticket with the conversation on the left and the AI's handoff summary on the right">
+</picture>
+
 **Knowledge.** The AI answers only from this, and names the source it used. Tuntas checks it for conflicts after every change, and groups questions that keep getting escalated into suggested Q&A entries, next to how operators answered them.
 
 <picture>
