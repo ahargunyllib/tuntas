@@ -1,0 +1,1042 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f4d9af54-d498-42ee-a9aa-bfae4d801536",
+  "prevIds": [
+    "a5f01f37-122e-4c28-bff9-8ccc5ce1e88a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_runs"
+      ],
+      "writes": [
+        "s|tbl|public.knowledge_gap_runs",
+        "n|tbl|public.knowledge_gap_runs",
+        "e|tbl|public.knowledge_gap_runs",
+        "n|rel|public.knowledge_gap_runs",
+        "n|type|public.knowledge_gap_runs",
+        "n|rel|public.knowledge_gap_runs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestion_tickets"
+      ],
+      "writes": [
+        "s|tbl|public.knowledge_gap_suggestion_tickets",
+        "n|tbl|public.knowledge_gap_suggestion_tickets",
+        "e|tbl|public.knowledge_gap_suggestion_tickets",
+        "n|rel|public.knowledge_gap_suggestion_tickets",
+        "n|type|public.knowledge_gap_suggestion_tickets",
+        "n|rel|public.knowledge_gap_suggestion_tickets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestions"
+      ],
+      "writes": [
+        "s|tbl|public.knowledge_gap_suggestions",
+        "n|tbl|public.knowledge_gap_suggestions",
+        "e|tbl|public.knowledge_gap_suggestions",
+        "n|rel|public.knowledge_gap_suggestions",
+        "n|type|public.knowledge_gap_suggestions",
+        "n|rel|public.knowledge_gap_suggestions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "knowledge_gap_runs",
+        "knowledge_gap_runs_one_running_idx"
+      ],
+      "writes": [
+        "s|idx|public.knowledge_gap_runs_one_running_idx",
+        "n|idx|public.knowledge_gap_runs_one_running_idx",
+        "e|idx|public.knowledge_gap_runs_one_running_idx",
+        "n|rel|public.knowledge_gap_runs_one_running_idx"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_runs",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_runs.business_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "knowledge_gap_runs",
+        "knowledge_gap_runs_business_idx"
+      ],
+      "writes": [
+        "s|idx|public.knowledge_gap_runs_business_idx",
+        "n|idx|public.knowledge_gap_runs_business_idx",
+        "e|idx|public.knowledge_gap_runs_business_idx",
+        "n|rel|public.knowledge_gap_runs_business_idx"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_runs",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_runs.business_id",
+        "n|col|public.knowledge_gap_runs.started_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "knowledge_gap_suggestion_tickets",
+        "knowledge_gap_suggestion_tickets_ticket_idx"
+      ],
+      "writes": [
+        "s|idx|public.knowledge_gap_suggestion_tickets_ticket_idx",
+        "n|idx|public.knowledge_gap_suggestion_tickets_ticket_idx",
+        "e|idx|public.knowledge_gap_suggestion_tickets_ticket_idx",
+        "n|rel|public.knowledge_gap_suggestion_tickets_ticket_idx"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestion_tickets",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestion_tickets.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "knowledge_gap_suggestions",
+        "knowledge_gap_suggestions_business_idx"
+      ],
+      "writes": [
+        "s|idx|public.knowledge_gap_suggestions_business_idx",
+        "n|idx|public.knowledge_gap_suggestions_business_idx",
+        "e|idx|public.knowledge_gap_suggestions_business_idx",
+        "n|rel|public.knowledge_gap_suggestions_business_idx"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestions.business_id",
+        "n|col|public.knowledge_gap_suggestions.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_runs"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_runs.knowledge_gap_runs_business_id_businesses_id_fkey",
+        "n|fk|public.knowledge_gap_runs.knowledge_gap_runs_business_id_businesses_id_fkey",
+        "e|fk|public.knowledge_gap_runs.knowledge_gap_runs_business_id_businesses_id_fkey",
+        "n|con|public.knowledge_gap_runs.knowledge_gap_runs_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_runs",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_runs.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestion_tickets"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_VrdUutZ204mn_fkey",
+        "n|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_VrdUutZ204mn_fkey",
+        "e|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_VrdUutZ204mn_fkey",
+        "n|con|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_VrdUutZ204mn_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestion_tickets",
+        "n|sch|public",
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_id",
+        "n|col|public.knowledge_gap_suggestions.id",
+        "e|uniqueness|public.knowledge_gap_suggestions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestion_tickets"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_ticket_id_tickets_id_fkey",
+        "n|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_ticket_id_tickets_id_fkey",
+        "e|fk|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_ticket_id_tickets_id_fkey",
+        "n|con|public.knowledge_gap_suggestion_tickets.knowledge_gap_suggestion_tickets_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestion_tickets",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestion_tickets.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestions"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_business_id_businesses_id_fkey",
+        "n|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_business_id_businesses_id_fkey",
+        "e|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_business_id_businesses_id_fkey",
+        "n|con|public.knowledge_gap_suggestions.knowledge_gap_suggestions_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestions.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestions"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_pMb455RcCgV4_fkey",
+        "n|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_pMb455RcCgV4_fkey",
+        "e|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_pMb455RcCgV4_fkey",
+        "n|con|public.knowledge_gap_suggestions.knowledge_gap_suggestions_pMb455RcCgV4_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|tbl|public.knowledge_gap_runs",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestions.knowledge_gap_run_id",
+        "n|col|public.knowledge_gap_runs.id",
+        "e|uniqueness|public.knowledge_gap_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestions"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_dismissed_by_auth_users_id_fkey",
+        "n|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_dismissed_by_auth_users_id_fkey",
+        "e|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_dismissed_by_auth_users_id_fkey",
+        "n|con|public.knowledge_gap_suggestions.knowledge_gap_suggestions_dismissed_by_auth_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|tbl|public.auth_users",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestions.dismissed_by",
+        "n|col|public.auth_users.id",
+        "e|uniqueness|public.auth_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "knowledge_gap_suggestions"
+      ],
+      "writes": [
+        "s|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_qa_entry_id_qa_entries_id_fkey",
+        "n|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_qa_entry_id_qa_entries_id_fkey",
+        "e|fk|public.knowledge_gap_suggestions.knowledge_gap_suggestions_qa_entry_id_qa_entries_id_fkey",
+        "n|con|public.knowledge_gap_suggestions.knowledge_gap_suggestions_qa_entry_id_qa_entries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_gap_suggestions",
+        "n|sch|public",
+        "n|tbl|public.qa_entries",
+        "n|sch|public",
+        "n|col|public.knowledge_gap_suggestions.qa_entry_id",
+        "n|col|public.qa_entries.id",
+        "e|uniqueness|public.qa_entries.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "knowledge_gap_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "knowledge_gap_suggestion_tickets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "knowledge_gap_suggestions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'running'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "tickets",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "model",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "input_tokens",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "output_tokens",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "cost_usd",
+        "type": "numeric(12,8)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "started_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "finished_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "knowledge_gap_suggestion_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "ticket_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "business_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_run_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "question",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "customers_wanted",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "dismissed_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "dismissed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "saved_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "qa_entry_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "knowledge_gap_runs_one_running_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'running'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "knowledge_gap_runs_business_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "started_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "knowledge_gap_suggestion_tickets_ticket_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_business_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "knowledge_gap_runs_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "knowledge_gap_suggestion_tickets_VrdUutZ204mn_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "knowledge_gap_suggestion_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "knowledge_gap_suggestions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "knowledge_gap_suggestion_tickets_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_pMb455RcCgV4_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "knowledge_gap_run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "knowledge_gap_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_dismissed_by_auth_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dismissed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "auth_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_qa_entry_id_qa_entries_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "qa_entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "qa_entries",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestion_tickets",
+        "name": "knowledge_gap_suggestion_tickets_pkey",
+        "columns": [
+          "knowledge_gap_suggestion_id",
+          "ticket_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_runs",
+        "name": "knowledge_gap_runs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "knowledge_gap_suggestions",
+        "name": "knowledge_gap_suggestions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -16,6 +16,8 @@ export type {
   InternalNoteId,
   KnowledgeCheckId,
   KnowledgeDocumentId,
+  KnowledgeGapRunId,
+  KnowledgeGapSuggestionId,
   KnowledgeWarningId,
   MessageId,
   OperatorId,

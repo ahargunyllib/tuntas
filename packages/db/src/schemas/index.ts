@@ -19,6 +19,8 @@ export * from "./knowledge.ts";
 
 export * from "./knowledge-checks.ts";
 
+export * from "./knowledge-gaps.ts";
+
 export * from "./operators.ts";
 
 export * from "./ratings.ts";

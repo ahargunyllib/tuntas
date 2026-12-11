@@ -4,6 +4,7 @@ import type { DB } from "@tuntas/db";
 import { evlog } from "evlog/orpc";
 import type { EvlogOrpcContext } from "evlog/orpc";
 
+import type { AgentModel } from "./modules/agent-runs/model.ts";
 import type { FindConsoleBusiness } from "./modules/console/business.ts";
 import type { OutboxRelay } from "./modules/outbox/relay.ts";
 import type { ConsoleSignIn } from "./modules/sign-in/auth.ts";
@@ -16,6 +17,7 @@ export interface ServerDependencies {
   findConsoleBusiness: FindConsoleBusiness;
   consoleSignIn: ConsoleSignIn;
   tools: ToolAccess;
+  model: AgentModel | null;
 }
 
 export type ServerContext = EvlogOrpcContext &

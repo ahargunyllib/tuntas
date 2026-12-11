@@ -82,6 +82,8 @@ Customer support for a business: an AI answers its customers, and operators take
 
 **Knowledge warning**: A problem a **Knowledge check** found: knowledge that conflicts, looks outdated, or is unclear, with the **Knowledge documents** and **Q&A entries** it concerns. A **Business admin** can dismiss it until one of those changes. _Avoid_: Issue, alert
 
+**Knowledge-gap suggestion**: A question that keeps coming back in **Tickets** escalated for missing knowledge, grouped by the AI when a **Business admin** asks. It shows the Tickets and how **Operators** answered them. The admin turns it into a **Q&A entry** or dismisses it until a new Ticket joins it. _Avoid_: FAQ suggestion, insight
+
 **Source**: A **Knowledge document**, and the section in it, or a **Q&A entry** that an **Agent run** answered from. The model names it by the label the prompt gave it, and the server checks it. _Avoid_: Citation, reference
 
 **Tool**: An HTTP endpoint a **Business** registers, or a tool from its **MCP server**, so the AI can read or change live data in the Business's own systems, such as an order's status. It has a name, a description, an input schema, credentials, and a **Risk level**. _Avoid_: Integration, action, function

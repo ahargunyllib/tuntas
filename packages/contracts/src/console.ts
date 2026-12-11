@@ -94,6 +94,44 @@ const knowledgeCheckSchema = z.object({
   finishedAt: z.iso.datetime().nullable(),
 });
 
+export const knowledgeGapSuggestionIdSchema = z
+  .string()
+  .min(1)
+  .brand<"KnowledgeGapSuggestionId">();
+
+const knowledgeGapSuggestionSchema = z.object({
+  knowledgeGapSuggestionId: knowledgeGapSuggestionIdSchema,
+  question: z.string().min(1),
+  customersWanted: z.string().min(1),
+  suggestedAt: z.iso.datetime(),
+  tickets: z
+    .array(
+      z.object({
+        ticketNumber: ticketNumberSchema,
+        openedAt: z.iso.datetime(),
+      })
+    )
+    .min(1),
+  operatorReplies: z.array(
+    z.object({
+      ticketNumber: ticketNumberSchema,
+      body: z.string(),
+      sentAt: z.iso.datetime(),
+    })
+  ),
+});
+
+const knowledgeGapsSchema = z.object({
+  run: z
+    .object({
+      status: z.enum(["running", "succeeded", "failed"]),
+      startedAt: z.iso.datetime(),
+      finishedAt: z.iso.datetime().nullable(),
+    })
+    .nullable(),
+  suggestions: z.array(knowledgeGapSuggestionSchema),
+});
+
 const knowledgeSchema = z.object({
   documents: z.array(knowledgeDocumentSummarySchema),
   qaEntries: z.array(qaEntrySchema),
@@ -477,8 +515,17 @@ export const consoleProcedures = {
   },
   qaEntries: {
     create: consoleProcedure
-      .errors({ KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError })
-      .input(qaEntryInputSchema)
+      .errors({
+        KNOWLEDGE_LIMIT_REACHED: knowledgeLimitReachedError,
+        KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND: { status: 404 },
+      })
+      .input(
+        qaEntryInputSchema.extend({
+          knowledgeGapSuggestionId: knowledgeGapSuggestionIdSchema
+            .nullable()
+            .default(null),
+        })
+      )
       .output(qaEntrySchema),
     update: consoleProcedure
       .errors({
@@ -490,6 +537,21 @@ export const consoleProcedures = {
     remove: consoleProcedure
       .errors({ QA_ENTRY_NOT_FOUND: { status: 404 } })
       .input(z.object({ qaEntryId: qaEntryIdSchema })),
+  },
+  knowledgeGaps: {
+    list: consoleProcedure.output(knowledgeGapsSchema),
+    find: consoleProcedure
+      .errors({
+        AI_UNAVAILABLE: { status: 503 },
+        KNOWLEDGE_GAPS_RUNNING: { status: 409 },
+        KNOWLEDGE_GAPS_FAILED: { status: 502 },
+      })
+      .output(z.object({ outcome: z.enum(["grouped", "nothing_new"]) })),
+    dismiss: consoleProcedure
+      .errors({ KNOWLEDGE_GAP_SUGGESTION_NOT_FOUND: { status: 404 } })
+      .input(
+        z.object({ knowledgeGapSuggestionId: knowledgeGapSuggestionIdSchema })
+      ),
   },
   customerTexts: {
     get: consoleProcedure.output(customerTextsSchema),
@@ -645,6 +707,12 @@ export type KnowledgeWarningSource = z.infer<
 >;
 
 export type KnowledgeCheck = z.infer<typeof knowledgeCheckSchema>;
+
+export type KnowledgeGaps = z.infer<typeof knowledgeGapsSchema>;
+
+export type KnowledgeGapSuggestion = z.infer<
+  typeof knowledgeGapSuggestionSchema
+>;
 
 export type QaEntry = z.infer<typeof qaEntrySchema>;
 

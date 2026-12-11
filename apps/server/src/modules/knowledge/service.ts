@@ -3,6 +3,7 @@ import type {
   DB,
   InsertKnowledgeDocument,
   KnowledgeDocumentId,
+  KnowledgeGapSuggestionId,
   QaEntryId,
   SelectKnowledgeDocument,
   SelectQaEntry,
@@ -10,6 +11,10 @@ import type {
 import { Result } from "better-result";
 
 import type { Executor, Transaction } from "../../shared/database.ts";
+import {
+  answerKnowledgeGapSuggestion,
+  lockKnowledgeGapSuggestion,
+} from "../knowledge-gaps/service.ts";
 import type { ToolHttpClient } from "../tools/http.ts";
 import { KNOWLEDGE_CHECK_DELAY_MS } from "./check-policy.ts";
 import {
@@ -213,10 +218,23 @@ export const removeKnowledgeDocument = async (
 export const addQaEntry = async (
   db: DB,
   businessId: BusinessId,
-  entry: QaEntryText
+  entry: QaEntryText,
+  fromSuggestion: KnowledgeGapSuggestionId | null = null
 ) =>
   await db.transaction(async (tx) => {
     await lockBusinessKnowledge(tx, businessId);
+
+    if (fromSuggestion !== null) {
+      const suggestion = await lockKnowledgeGapSuggestion(
+        tx,
+        businessId,
+        fromSuggestion
+      );
+
+      if (suggestion.isErr()) {
+        return Result.err(suggestion.error);
+      }
+    }
 
     const room = await charactersAfter(tx, businessId, {
       kind: "qa_entry",
@@ -230,7 +248,13 @@ export const addQaEntry = async (
 
     await scheduleCheck(tx, businessId);
 
-    return Result.ok(await insertQaEntry(tx, { ...entry, businessId }));
+    const added = await insertQaEntry(tx, { ...entry, businessId });
+
+    if (fromSuggestion !== null) {
+      await answerKnowledgeGapSuggestion(tx, fromSuggestion, added.id);
+    }
+
+    return Result.ok(added);
   });
 
 export const editQaEntry = async (
