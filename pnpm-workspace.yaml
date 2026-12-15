@@ -23,7 +23,7 @@ catalog:
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
   # Hono 4 until 5 settles (ADR-004).
-  hono: ^4.13.23
+  hono: ^5.0.2
   nanoid: ^6.0.2
   pg: ^8.23.1
   react: ^19.3.1
