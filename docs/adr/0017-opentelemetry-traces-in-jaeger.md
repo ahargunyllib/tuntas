@@ -19,6 +19,7 @@
   - Each library's own integration is used where one exists: `@orpc/otel` for a span per procedure and its steps, and `@ai-sdk/otel` (`registerTelemetry`) for model calls. The AI SDK records prompts and outputs by default, so every call passes `recordInputs: false` and `recordOutputs: false`.
   - No add-on for the rest: `@hono/otel` would duplicate the HTTP server span on Node, Drizzle's tracing is compiled out of its published build (queries appear through `pg`), and evlog, grammY, and discord.js have none.
   - Each background unit of work (an agent run, an outbox delivery) is a root span, the same unit as its wide event.
+  - Database queries are traced only inside another span (`requireParentSpan`). A worker's sweep that finds no work makes no trace. Without this, every sweep became a trace of its own, about 180 a minute, and Jaeger's storage reached 2.9 GB in under five days.
 - **Logs link to traces.** The wide event records `traceId`. Logs stay on stdout with evlog (ADR-011), and Jaeger stores only traces.
 - **Export OTLP over HTTP** to `jaeger:4318` on the Compose network. Only the production image loads the SDK. `vp run dev` and tests don't, so they need no Jaeger.
 - **Jaeger v2 all-in-one** runs as a Compose service, with Badger storage on a volume and a fixed retention.
