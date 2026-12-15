@@ -22,7 +22,7 @@ const telemetry = startNodeSdk({
     new HttpInstrumentation({
       ignoreIncomingRequestHook: (request) => request.url === HEALTH_CHECK_PATH,
     }),
-    new PgInstrumentation(),
+    new PgInstrumentation({ requireParentSpan: true }),
     new UndiciInstrumentation(),
     new ORPCInstrumentation(),
   ],
