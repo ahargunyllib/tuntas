@@ -76,7 +76,7 @@ catalog:
   "@ai-sdk/otel": ^1.0.191
   "@openrouter/ai-sdk-provider": ^3.1.0
   # undici 7 matches the fetch built into Node 24.
-  undici: ^7.30.5
+  undici: ^8.14.1
   "@modelcontextprotocol/client": ^2.4.0
   "@modelcontextprotocol/server": ^2.4.0
   "@mozilla/readability": ^0.6.0
