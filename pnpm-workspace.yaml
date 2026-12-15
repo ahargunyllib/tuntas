@@ -12,7 +12,7 @@ catalog:
   "@orpc/otel": ^1.17.3
   "@orpc/server": ^1.17.3
   "@orpc/tanstack-query": ^1.17.3
-  "@tanstack/react-query": ^5.108.2
+  "@tanstack/react-query": ^5.108.7
   "@tanstack/react-router": ^1.171.0
   "@tanstack/router-plugin": ^1.170.1
   "@types/react": ^19.3.3
@@ -38,7 +38,7 @@ catalog:
   class-variance-authority: ^0.7.1
   cn: ^0.5.2
   date-fns: ^4.4.0
-  lucide-react: ^1.88.0
+  lucide-react: ^1.91.0
   react-day-picker: ^10.0.2
   recharts: 3.11.3
   shadcn: ^4.24.1
@@ -46,7 +46,7 @@ catalog:
   tw-animate-css: ^1.4.0
   # Must match the Node major in .node-version.
   "@types/node": ^24
-  knip: ^6.50.0
+  knip: ^6.55.0
   oxfmt: ^0.81.0
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
@@ -55,7 +55,7 @@ catalog:
   # Must match the vite-plus-core version that vite-plus pins (Dependabot leaves it alone).
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
-  evlog: ^2.39.0
+  evlog: ^2.40.1
   # discord.js 14 until 15 is released (ADR-009).
   discord.js: ^14.28.1
   # OpenTelemetry (ADR-017). The 0.x packages are experimental: bump them together.
@@ -72,17 +72,17 @@ catalog:
   better-auth: ^1.7.30
   better-result: ^3.0.1
   grammy: ^1.48.0
-  ai: ^7.1.1
-  "@ai-sdk/otel": ^1.0.191
+  ai: ^7.1.5
+  "@ai-sdk/otel": ^1.0.196
   "@openrouter/ai-sdk-provider": ^3.1.0
   # undici 7 matches the fetch built into Node 24.
   undici: ^7.30.5
-  "@modelcontextprotocol/client": ^2.4.0
-  "@modelcontextprotocol/server": ^2.4.0
+  "@modelcontextprotocol/client": ^2.5.0
+  "@modelcontextprotocol/server": ^2.5.0
   "@mozilla/readability": ^0.6.0
   linkedom: ^0.18.15
   turndown: ^7.2.5
-  unpdf: ^3.0.0
+  unpdf: ^3.1.0
   "@types/turndown": ^5.0.6
 overrides:
   vite@*: "catalog:"
