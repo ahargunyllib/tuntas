@@ -116,6 +116,58 @@ rm /tmp/tuntas-ci /tmp/tuntas-ci.pub
 
 Check the `ssh-keyscan` output against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host, so CI trusts the right key. Revoke CI by deleting `keys/github-actions.pub` and running `main.yml`.
 
+## Take down and bring back
+
+The VPS IP is the `DEPLOY_HOST` variable (`gh variable list`). Everything on the host comes from this repo and GHCR, except the database. The database is only in the `postgres-data` volume, so back it up before you delete anything.
+
+Keep `.vault-password` safe. GitHub keeps a copy in `ANSIBLE_VAULT_PASSWORD`, but a secret can't be read back.
+
+### Back up and restore the database
+
+```bash
+ssh deploy@<ip> 'cd /opt/tuntas && docker compose exec -T postgres pg_dump -U tuntas -Fc tuntas' > tuntas.dump
+```
+
+The dump holds customer messages, so keep it out of git and delete it once you no longer need it. To restore it into a running stack, stop the apps, restore over the schema `migrate` made, then start them again:
+
+```bash
+scp tuntas.dump deploy@<ip>:/opt/tuntas/
+ssh deploy@<ip>
+cd /opt/tuntas
+docker compose stop web server discord-bot telegram-bot
+docker compose exec -T postgres pg_restore -U tuntas -d tuntas --clean --if-exists --no-owner < tuntas.dump
+docker compose up --detach
+rm tuntas.dump
+```
+
+`up` runs `migrate` again, which applies any migration newer than the dump. Restore with the same `tool_credentials_key` the dump was made with, or every Tool loses its credentials (ADR-022).
+
+### Stop the app but keep the host
+
+```bash
+gh variable delete DEPLOY_HOST                       # or the next merge to main starts it again
+ssh deploy@<ip> 'cd /opt/tuntas && docker compose down'
+```
+
+Never add `-v`: it deletes the volumes, and the database with them. To bring the app back, run `deploy.yml` and set `DEPLOY_HOST` again.
+
+While the app is down, the firewall still opens only 22, 80, and 443. For anything else on the host, add its ports to `firewall_open_ports` and run `main.yml`, so a rebuilt host opens them too. A port a container publishes skips the firewall either way.
+
+### Rebuild on a new VPS
+
+1. Back up the database, as above.
+2. Follow [Provision a new VPS](#provision-a-new-vps) with the new IP in `inventory/hosts.ini` and in the Cloudflare `A` record.
+3. Run `deploy.yml`. Caddy gets a new certificate by itself.
+4. Restore the dump, as above. Without a dump, the database starts empty: run `connection-keys`, put the new keys in the vault, and deploy again, or the bots stay idle.
+5. Point CI at the new host:
+
+   ```bash
+   gh variable set DEPLOY_HOST --body <new-ip>
+   ssh-keyscan -t ed25519 <new-ip> | gh secret set DEPLOY_KNOWN_HOSTS --env production
+   ```
+
+Google sign-in keeps working, because the domain stays the same.
+
 ## Things to know
 
 - **Docker-published ports bypass UFW.** Only Caddy publishes public ports (80 and 443). Jaeger's UI binds to `127.0.0.1:16686` only (ADR-017). Other services stay on the Compose network. Never publish PostgreSQL.
