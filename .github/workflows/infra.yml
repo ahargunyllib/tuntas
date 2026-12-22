@@ -21,7 +21,7 @@ jobs:
         working-directory: infra
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@v32.1.1
       - name: Secrets are encrypted
         run: |
           if [ -f vars/secrets.yml ] && ! head -n 1 vars/secrets.yml | grep -q "^\$ANSIBLE_VAULT;"; then
