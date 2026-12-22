@@ -6,16 +6,16 @@ packages:
 catalogMode: prefer
 
 catalog:
-  "@hono/node-server": ^2.1.11
-  "@orpc/client": ^1.17.3
-  "@orpc/contract": ^1.17.3
-  "@orpc/otel": ^1.17.3
-  "@orpc/server": ^1.17.3
-  "@orpc/tanstack-query": ^1.17.3
-  "@tanstack/react-query": ^5.108.2
+  "@hono/node-server": ^2.1.13
+  "@orpc/client": ^1.17.4
+  "@orpc/contract": ^1.17.4
+  "@orpc/otel": ^1.17.4
+  "@orpc/server": ^1.17.4
+  "@orpc/tanstack-query": ^1.17.4
+  "@tanstack/react-query": ^5.108.9
   "@tanstack/react-router": ^1.171.0
   "@tanstack/router-plugin": ^1.170.1
-  "@types/react": ^19.3.3
+  "@types/react": ^19.3.4
   "@types/pg": ^8.23.1
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
@@ -29,7 +29,7 @@ catalog:
   react: ^19.3.1
   react-dom: ^19.3.1
   zod: ^4.6.7
-  "@base-ui/react": ^1.9.0
+  "@base-ui/react": ^1.10.0
   "@fontsource-variable/jetbrains-mono": ^5.3.1
   "@fontsource-variable/plus-jakarta-sans": ^5.3.1
   "@tailwindcss/vite": ^4.3.5
@@ -38,51 +38,51 @@ catalog:
   class-variance-authority: ^0.7.1
   cn: ^0.5.2
   date-fns: ^4.4.0
-  lucide-react: ^1.88.0
-  react-day-picker: ^10.0.2
+  lucide-react: ^1.94.0
+  react-day-picker: ^10.0.3
   recharts: 3.11.3
   shadcn: ^4.24.1
   tailwindcss: ^4.3.5
-  tw-animate-css: ^1.4.0
+  tw-animate-css: ^1.5.0
   # Must match the Node major in .node-version.
   "@types/node": ^24
-  knip: ^6.50.0
+  knip: ^6.57.0
   oxfmt: ^0.81.0
   oxlint: ^1.96.0
   oxlint-tsgolint: ^7.0.2009
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   ultracite: 8.3.2
   # Must match the vite-plus-core version that vite-plus pins (Dependabot leaves it alone).
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
-  evlog: ^2.39.0
+  evlog: ^2.41.0
   # discord.js 14 until 15 is released (ADR-009).
   discord.js: ^14.28.1
   # OpenTelemetry (ADR-017). The 0.x packages are experimental: bump them together.
   "@opentelemetry/api": ^1.10.0
-  "@opentelemetry/instrumentation": ^0.302.0
-  "@opentelemetry/instrumentation-http": ^0.302.0
-  "@opentelemetry/instrumentation-pg": ^0.79.1
-  "@opentelemetry/instrumentation-undici": ^0.36.1
-  "@opentelemetry/sdk-node": ^0.302.0
-  "@opentelemetry/sdk-trace-node": ^2.12.0
+  "@opentelemetry/instrumentation": ^0.303.0
+  "@opentelemetry/instrumentation-http": ^0.303.0
+  "@opentelemetry/instrumentation-pg": ^0.80.0
+  "@opentelemetry/instrumentation-undici": ^0.37.0
+  "@opentelemetry/sdk-node": ^0.303.0
+  "@opentelemetry/sdk-trace-node": ^2.12.2
   "@grammyjs/auto-retry": ^2.0.2
   # Better Auth and its Drizzle adapter release together: bump both (ADR-019).
-  "@better-auth/drizzle-adapter": ^1.7.30
-  better-auth: ^1.7.30
+  "@better-auth/drizzle-adapter": ^1.7.31
+  better-auth: ^1.7.31
   better-result: ^3.0.1
   grammy: ^1.48.0
-  ai: ^7.1.1
-  "@ai-sdk/otel": ^1.0.191
+  ai: ^7.1.15
+  "@ai-sdk/otel": ^1.0.206
   "@openrouter/ai-sdk-provider": ^3.1.0
   # undici 7 matches the fetch built into Node 24.
   undici: ^7.30.5
-  "@modelcontextprotocol/client": ^2.4.0
-  "@modelcontextprotocol/server": ^2.4.0
+  "@modelcontextprotocol/client": ^2.6.0
+  "@modelcontextprotocol/server": ^2.6.0
   "@mozilla/readability": ^0.6.0
   linkedom: ^0.18.15
   turndown: ^7.2.5
-  unpdf: ^3.0.0
+  unpdf: ^3.1.0
   "@types/turndown": ^5.0.6
 overrides:
   vite@*: "catalog:"
